@@ -18,12 +18,13 @@ Build IRISORA into a polished, reliable, privacy-conscious Android visual-comic 
 
 1. Support manga, manhwa, manhua, webtoons, and future image-based comic formats equally.
 2. Provide both a floating screen overlay and an image translation studio.
-3. Keep core workflows offline-first wherever practical; online services are optional and clearly disclosed.
-4. Preserve original artwork and reading order. Translation should not destroy source images.
-5. Favor accurate OCR, context-aware translation, readable typesetting, and high-quality background restoration.
-6. Provide user control: manual OCR correction, glossary, language selection, scan-area control, history, batch operations, and export.
-7. Protect user data and API credentials. Never hardcode secrets or silently upload private comic images.
-8. Prefer free/open-source and on-device capabilities; paid services must never be mandatory.
+3. **Zero-retention is the default translation contract.** A one-click translation is a temporary session, not a saved project.
+4. Never automatically save source captures, imported page copies, translated images, OCR text, translation text, thumbnails, logs containing page content, or per-page metadata to persistent app storage, device storage, gallery, library, or history.
+5. Process page content in memory where practical. If temporary files are unavoidable, keep them in a private cache, exclude them from backup, and delete them on completion, cancellation, failure, session exit, and next startup recovery. Cleanup must run in `finally`/lifecycle-safe paths and must not rely only on a normal close event.
+6. Do not upload comic images or extracted text to cloud services by default. Any cloud translation must be a separately disclosed, explicit user choice for that session; send only the minimum required payload and do not retain it server-side where the provider supports that guarantee.
+7. Preserve original artwork during the active session; never overwrite the user's source file. Do not persist translated results unless a future explicit user-initiated export/save action is deliberately added and approved.
+8. Translation models and app binaries are distinct from comic content: any installed model pack must be disclosed, size-visible, removable, and never contain user page data. If strict no-residual-storage mode is selected, use a non-persistent model strategy and explain the online dependency.
+9. Favor accurate OCR, readable typesetting, privacy, and low-storage operation. Paid services must never be mandatory.
 
 ## Engineering standards
 
@@ -33,7 +34,8 @@ Build IRISORA into a polished, reliable, privacy-conscious Android visual-comic 
 - Handle empty input, malformed provider responses, network timeouts, cancellation, model download failures, and unsupported languages.
 - Bound memory use for large comic pages and release bitmaps, recognizers, translators, and other closeable resources.
 - Keep UI responsive, accessible, adaptive to phone/tablet and different aspect ratios, and consistent with the monochrome IRISORA identity.
-- Persist user preferences safely and migrate old settings without data loss.
+- Persist only non-content preferences required for app operation. Do not persist translation content or session artifacts.
+- Add automated zero-retention tests: verify no page content enters databases, DataStore, files, logs, backups, gallery, or history; verify temporary cache cleanup after success, cancellation, errors, process death, and restart.
 - Add tests for pure logic and regression-prone behavior. Add instrumentation or manual verification steps where automation cannot cover Android system flows.
 - Keep dependencies current only when compatible and justified. Do not introduce paid SDKs or mandatory cloud dependencies.
 - Do not commit generated secrets, API keys, private user content, or local build artifacts.
@@ -77,5 +79,6 @@ A queued or running workflow is not a successful build. Never claim an APK is do
 ## Cost and privacy constraints
 
 - Prefer ₱0/free tools, local processing, and open-source libraries.
-- Optional online providers must be opt-in and clearly identified.
-- Never send images or text to a provider without the user's configured workflow requiring it.
+- Optional online providers must be opt-in per translation session and clearly identified before any upload.
+- Never send images or text to a provider without an explicit user action for that session.
+- No automatic cloud backup, account sync, analytics payload containing page content, translation history, or cloud retention.
