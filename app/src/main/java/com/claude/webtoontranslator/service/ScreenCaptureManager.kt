@@ -1,6 +1,7 @@
 package com.claude.webtoontranslator.service
 
 import android.graphics.Bitmap
+import android.content.Context
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
@@ -10,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.DisplayMetrics
 import android.view.Display
+import android.view.WindowManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -20,18 +22,20 @@ import kotlinx.coroutines.withContext
  * current screen geometry.
  */
 class ScreenCaptureManager(
+    private val context: Context,
     private val mediaProjection: MediaProjection,
-    private val initialMetrics: DisplayMetrics,
     private val displayManager: DisplayManager
 ) {
+    private val windowManager = context.getSystemService(WindowManager::class.java)
+        ?: throw IllegalStateException("Window manager unavailable")
     private val captureLock = Any()
     private val handler = Handler(Looper.getMainLooper())
 
     @Volatile private var imageReader: ImageReader? = null
     @Volatile private var geometry = CaptureDisplayGeometry(
-        initialMetrics.widthPixels,
-        initialMetrics.heightPixels,
-        initialMetrics.densityDpi
+        context.resources.displayMetrics.widthPixels,
+        context.resources.displayMetrics.heightPixels,
+        context.resources.configuration.densityDpi
     )
     @Volatile private var capturedContentSize: Pair<Int, Int>? = null
     private var virtualDisplay: VirtualDisplay? = null
@@ -84,15 +88,30 @@ class ScreenCaptureManager(
     }
 
     private fun readCurrentGeometry(): CaptureDisplayGeometry? {
+        val densityDpi = context.resources.configuration.densityDpi
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // MediaProjection needs the largest display area, not the app's
+            // current multi-window bounds. Android 11+ exposes this directly.
+            val bounds = windowManager.getMaximumWindowMetrics().bounds
+            return CaptureDisplayGeometryPolicy.fromBounds(
+                bounds.width(),
+                bounds.height(),
+                densityDpi
+            )
+        }
+
+        // Keep Android 7–10 support without depending on deprecated display
+        // metrics APIs on newer platform versions.
         val display = displayManager.getDisplay(Display.DEFAULT_DISPLAY) ?: return null
         val current = DisplayMetrics()
         @Suppress("DEPRECATION")
         display.getRealMetrics(current)
-        return CaptureDisplayGeometry(
+        return CaptureDisplayGeometryPolicy.fromBounds(
             current.widthPixels,
             current.heightPixels,
-            current.densityDpi
-        ).takeIf { it.isValid() }
+            densityDpi
+        )
     }
 
     private fun newImageReader(target: CaptureDisplayGeometry): ImageReader =
