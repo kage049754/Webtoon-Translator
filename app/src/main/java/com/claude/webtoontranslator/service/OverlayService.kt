@@ -177,7 +177,7 @@ class OverlayService : Service() {
         holdCloseTriggered = true
         Toast.makeText(
             this,
-            "Closing Webtoon Translator",
+            "Closing IRISORA",
             Toast.LENGTH_SHORT
         ).show()
         stopSelf()
@@ -408,16 +408,17 @@ state = State.READY
                 textSize = 20f
 
                 gravity = Gravity.CENTER
+                contentDescription = "Translate current screen with IRISORA"
 
                 val background =
                     GradientDrawable().apply {
                         shape =
                             GradientDrawable.OVAL
 
-                        setColor(
-                            Color.parseColor(
-                                "#6750A4"
-                            )
+                        setColor(Color.parseColor("#111111"))
+                        setStroke(
+                            (2 * resources.displayMetrics.density).toInt().coerceAtLeast(1),
+                            Color.WHITE
                         )
                     }
 
