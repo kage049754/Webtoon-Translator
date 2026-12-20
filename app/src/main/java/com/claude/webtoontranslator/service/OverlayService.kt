@@ -81,7 +81,8 @@ class OverlayService : Service() {
         START,
         READY,
         WORKING,
-        SHOWING
+        SHOWING,
+        SELECTING_AREA
     }
 
     private lateinit var windowManager: WindowManager
@@ -555,8 +556,8 @@ state = State.READY
                 runCaptureAndTranslate()
             }
 
-            State.WORKING -> {
-                // Ignore taps while a scan is running.
+            State.WORKING, State.SELECTING_AREA -> {
+                // Ignore taps while a scan or area selection is active.
             }
 
             State.SHOWING -> {
@@ -613,9 +614,9 @@ state = State.READY
                      * User selected "Select Area".
                      * Show selector first.
                      */
-                    state = State.READY
+                    state = State.SELECTING_AREA
 
-                    setButtonLabel("🔍")
+                    setButtonLabel("▣")
 
                     showAreaSelector(
                         fullBitmap
@@ -902,6 +903,89 @@ state = State.READY
     // AREA SELECTOR
     // =========================================================
 
+    private fun startAreaScan(rect: Rect) {
+        state = State.WORKING
+        setButtonLabel("…")
+
+        serviceScope.launch {
+            var fullBitmap: Bitmap? = null
+            var scanBitmap: Bitmap? = null
+
+            try {
+                settingsDataStore.saveScanArea(
+                    rect.left,
+                    rect.top,
+                    rect.right,
+                    rect.bottom
+                )
+
+                removeAreaSelector()
+
+                Toast.makeText(
+                    this@OverlayService,
+                    "Scan area saved",
+                    Toast.LENGTH_SHORT
+                ).show()
+
+                val frame = captureManager?.captureFrame()
+                fullBitmap = frame
+
+                if (frame == null) {
+                    state = State.READY
+                    setButtonLabel("🔍")
+                    return@launch
+                }
+
+                val scanData = prepareScanBitmap(
+                    frame,
+                    "last_selected_area"
+                )
+
+                if (scanData == null) {
+                    state = State.READY
+                    setButtonLabel("🔍")
+                    Toast.makeText(
+                        this@OverlayService,
+                        "The selected scan area is no longer available.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@launch
+                }
+
+                val croppedBitmap = scanData.bitmap
+                scanBitmap = croppedBitmap
+
+                processBitmap(
+                    croppedBitmap,
+                    scanData.offsetX,
+                    scanData.offsetY,
+                    frame
+                )
+
+                // processBitmap owns and releases both bitmaps.
+                scanBitmap = null
+                fullBitmap = null
+            } catch (cancelled: CancellationException) {
+                removeAreaSelector()
+                throw cancelled
+            } catch (e: Exception) {
+                removeAreaSelector()
+                state = State.READY
+                setButtonLabel("!")
+                Toast.makeText(
+                    this@OverlayService,
+                    "Area scan failed: ${e.message}",
+                    Toast.LENGTH_LONG
+                ).show()
+            } finally {
+                recycleTemporaryBitmap(scanBitmap)
+                if (fullBitmap !== scanBitmap) {
+                    recycleTemporaryBitmap(fullBitmap)
+                }
+            }
+        }
+    }
+
     private fun showAreaSelector(
         bitmap: Bitmap
     ) {
@@ -913,102 +997,30 @@ state = State.READY
                 this
             )
 
-        selector.onSelectionComplete =
-            { rect ->
-
-                serviceScope.launch {
-                    var fullBitmap: Bitmap? = null
-                    var scanBitmap: Bitmap? = null
-
-                    try {
-                        settingsDataStore.saveScanArea(
-                            rect.left,
-                            rect.top,
-                            rect.right,
-                            rect.bottom
-                        )
-
-                        removeAreaSelector()
-
-                        Toast.makeText(
-                            this@OverlayService,
-                            "Scan area saved",
-                            Toast.LENGTH_SHORT
-                        ).show()
-
-                        val frame = captureManager?.captureFrame()
-                        fullBitmap = frame
-
-                        if (frame == null) {
-                            state = State.READY
-                            setButtonLabel("🔍")
-                            return@launch
-                        }
-
-                        val scanData = prepareScanBitmap(
-                            frame,
-                            "last_selected_area"
-                        )
-
-                        if (scanData == null) {
-                            state = State.READY
-                            setButtonLabel("🔍")
-                            Toast.makeText(
-                                this@OverlayService,
-                                "The selected scan area is no longer available.",
-                                Toast.LENGTH_LONG
-                            ).show()
-                            return@launch
-                        }
-
-                        val croppedBitmap = scanData.bitmap
-                        scanBitmap = croppedBitmap
-
-                        state = State.WORKING
-                        setButtonLabel("…")
-
-                        processBitmap(
-                            croppedBitmap,
-                            scanData.offsetX,
-                            scanData.offsetY,
-                            frame
-                        )
-
-                        // processBitmap owns and releases both bitmaps.
-                        scanBitmap = null
-                        fullBitmap = null
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (e: Exception) {
-                        state = State.READY
-                        setButtonLabel("!")
-                        Toast.makeText(
-                            this@OverlayService,
-                            "Area scan failed: ${e.message}",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    } finally {
-                        recycleTemporaryBitmap(scanBitmap)
-                        if (fullBitmap !== scanBitmap) {
-                            recycleTemporaryBitmap(fullBitmap)
-                        }
-                    }
-                }
+        selector.onSelectionComplete = { rect ->
+            // Claim the scan state synchronously before launching work. This blocks
+            // repeated selector callbacks and taps on the floating button while the
+            // selected-area capture is still being prepared.
+            if (state == State.SELECTING_AREA) {
+                startAreaScan(rect)
             }
+        }
 
         selector.onSelectionCancelled =
             {
+                // A late cancel callback must not reset a scan that has already
+                // claimed WORKING after a successful selection.
+                if (state == State.SELECTING_AREA) {
+                    removeAreaSelector()
+                    state = State.READY
+                    setButtonLabel("🔍")
 
-                removeAreaSelector()
-
-                state = State.READY
-                setButtonLabel("🔍")
-
-                Toast.makeText(
-                    this,
-                    "Area selection cancelled",
-                    Toast.LENGTH_SHORT
-                ).show()
+                    Toast.makeText(
+                        this,
+                        "Area selection cancelled",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             }
 
         val overlayType =
