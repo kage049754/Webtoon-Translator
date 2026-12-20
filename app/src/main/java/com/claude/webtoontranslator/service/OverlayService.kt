@@ -119,64 +119,6 @@ class OverlayService : Service() {
     private var state = State.READY
     private var allowOnlineTranslationForSession = false
 
-    private var lastFrameSignature: IntArray? = null
-    private var lastFrameWidth = 0
-    private var lastFrameHeight = 0
-    private var lastOverlayItems: List<OverlayItem> = emptyList()
-
-    // Live mode re-scans at a modest interval so newly scrolled content is
-    // translated while the floating control remains available for cancellation.
-    private val liveScanHandler = Handler(Looper.getMainLooper())
-    private var liveScanEnabled = false
-    private val liveScanRunnable: Runnable = object : Runnable {
-        override fun run() {
-            if (!liveScanEnabled || state != State.SHOWING) return
-            serviceScope.launch {
-                var frame: Bitmap? = null
-                try {
-                    val capture = captureManager ?: return@launch
-                    frame = capture.captureFrame() ?: return@launch
-                    val mode = settingsDataStore.scanMode.first()
-                    val scanData = prepareScanBitmap(frame, mode)
-                    if (scanData == null) {
-                        recycleTemporaryBitmap(frame)
-                        frame = null
-                        return@launch
-                    }
-                    processBitmap(scanData.bitmap, scanData.offsetX, scanData.offsetY, frame)
-                    frame = null // processBitmap owns and releases both bitmaps.
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    // Keep live mode resilient to transient capture/OCR failures.
-                } finally {
-                    recycleTemporaryBitmap(frame)
-                    if (liveScanEnabled && state == State.SHOWING) {
-                        scheduleNextLiveScan()
-                    }
-                }
-            }
-        }
-    }
-
-    private fun scheduleNextLiveScan() {
-        if (liveScanEnabled && state == State.SHOWING) {
-            liveScanHandler.postDelayed(liveScanRunnable, 1600L)
-        }
-    }
-
-    private fun startLiveTranslation() {
-        if (liveScanEnabled) return
-        liveScanEnabled = true
-        liveScanHandler.removeCallbacks(liveScanRunnable)
-        liveScanHandler.postDelayed(liveScanRunnable, 900L)
-    }
-
-    private fun stopLiveTranslation() {
-        liveScanEnabled = false
-        liveScanHandler.removeCallbacks(liveScanRunnable)
-    }
-
     private val holdCloseHandler = Handler(Looper.getMainLooper())
     private var holdCloseTriggered = false
     private val closeByHoldRunnable = Runnable {
@@ -342,7 +284,6 @@ class OverlayService : Service() {
                 object : MediaProjection.Callback() {
 
                     override fun onStop() {
-                        stopLiveTranslation()
                         captureManager?.stop()
                         captureManager = null
                         clearOverlay()
@@ -877,7 +818,6 @@ state = State.READY
         val overlayItems =
             newOverlayItems.distinctBy { it.box.toString() + ":" + it.translatedText }
 
-        updateFrameCache(bitmap, overlayItems, performanceMode)
 
         if (
             overlayItems.isEmpty()
@@ -916,71 +856,6 @@ state = State.READY
         if (bitmap != null && !bitmap.isRecycled) {
             bitmap.recycle()
         }
-    }
-
-    private data class ChangeResult(val isUnchanged: Boolean, val region: Rect?)
-
-    private fun detectChangedRegion(bitmap: Bitmap, performanceMode: String): ChangeResult {
-        val grid = if (performanceMode == "fast") 24 else 32
-        val signature = IntArray(grid * grid)
-        for (y in 0 until grid) {
-            val py = ((y + 0.5f) * bitmap.height / grid).toInt().coerceIn(0, bitmap.height - 1)
-            for (x in 0 until grid) {
-                val px = ((x + 0.5f) * bitmap.width / grid).toInt().coerceIn(0, bitmap.width - 1)
-                signature[y * grid + x] = bitmap.getPixel(px, py)
-            }
-        }
-        val old = lastFrameSignature
-        if (old != null && lastFrameWidth == bitmap.width && lastFrameHeight == bitmap.height && old.contentEquals(signature)) {
-            return ChangeResult(true, null)
-        }
-        if (old == null || lastFrameWidth != bitmap.width || lastFrameHeight != bitmap.height || old.size != signature.size) {
-            return ChangeResult(false, Rect(0, 0, bitmap.width, bitmap.height))
-        }
-        var minX = grid; var minY = grid; var maxX = -1; var maxY = -1; var changed = 0
-        for (i in signature.indices) {
-            val a = old[i]; val b = signature[i]
-            val distance = kotlin.math.abs(Color.red(a) - Color.red(b)) +
-                kotlin.math.abs(Color.green(a) - Color.green(b)) +
-                kotlin.math.abs(Color.blue(a) - Color.blue(b))
-            if (distance > 45) {
-                val x = i % grid; val y = i / grid
-                minX = minOf(minX, x); minY = minOf(minY, y)
-                maxX = maxOf(maxX, x); maxY = maxOf(maxY, y); changed++
-            }
-        }
-        if (changed == 0) return ChangeResult(true, null)
-        if (changed.toFloat() / signature.size >= 0.65f) {
-            return ChangeResult(false, Rect(0, 0, bitmap.width, bitmap.height))
-        }
-        val left = (maxOf(0, minX - 1) * bitmap.width / grid)
-        val top = (maxOf(0, minY - 1) * bitmap.height / grid)
-        val right = (minOf(grid, maxX + 2) * bitmap.width / grid).coerceAtMost(bitmap.width)
-        val bottom = (minOf(grid, maxY + 2) * bitmap.height / grid).coerceAtMost(bitmap.height)
-        return ChangeResult(false, Rect(left, top, maxOf(left + 1, right), maxOf(top + 1, bottom)))
-    }
-
-    private fun updateFrameCache(bitmap: Bitmap, items: List<OverlayItem>, performanceMode: String) {
-        val grid = if (performanceMode == "fast") 24 else 32
-        val signature = IntArray(grid * grid)
-        for (y in 0 until grid) {
-            val py = ((y + 0.5f) * bitmap.height / grid).toInt().coerceIn(0, bitmap.height - 1)
-            for (x in 0 until grid) {
-                val px = ((x + 0.5f) * bitmap.width / grid).toInt().coerceIn(0, bitmap.width - 1)
-                signature[y * grid + x] = bitmap.getPixel(px, py)
-            }
-        }
-        lastFrameSignature = signature
-        lastFrameWidth = bitmap.width
-        lastFrameHeight = bitmap.height
-        lastOverlayItems = items
-    }
-
-    private fun clearFrameCache() {
-        lastFrameSignature = null
-        lastFrameWidth = 0
-        lastFrameHeight = 0
-        lastOverlayItems = emptyList()
     }
 
     // =========================================================
@@ -1408,11 +1283,7 @@ state = State.READY
     }
 
     private fun clearOverlay() {
-
-        stopLiveTranslation()
         removeOverlayView()
-        clearFrameCache()
-
         setButtonLabel("🔍")
 
         state = State.READY
@@ -1526,8 +1397,6 @@ state = State.READY
     override fun onDestroy() {
 
         holdCloseHandler.removeCallbacks(closeByHoldRunnable)
-        stopLiveTranslation()
-
         removeAreaSelector()
 
         removeOverlayView()
@@ -1544,9 +1413,6 @@ state = State.READY
         }
 
         buttonView = null
-
-        clearFrameCache()
-
         captureManager?.stop()
         captureManager = null
 
