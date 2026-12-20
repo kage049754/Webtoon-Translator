@@ -27,7 +27,8 @@ Last updated: 2026-12-20
 ## Latest verified overlay-branch CI
 
 - Branch: `improve/irisora-overlay-polish`
-- Commit: `34dd0cff61e57686ba9deddc01527acdadf9ff30`
+- Source commit: `34dd0cff61e57686ba9deddc01527acdadf9ff30`
+- Verification documentation commit: `72610acf6bf7c9741aba375dae003705f2062933`
 - Workflow run: #208 / ID `50646199550`
 - Result: success; all workflow steps completed.
 - Command: `gradle clean testDebugUnitTest assembleDebug --no-daemon --stacktrace`
