@@ -36,6 +36,7 @@ import com.claude.webtoontranslator.ocr.TextRecognitionManager
 import com.claude.webtoontranslator.ocr.TranslationManager
 import com.claude.webtoontranslator.ocr.GeminiTranslationManager
 import com.claude.webtoontranslator.util.SettingsDataStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -333,6 +334,12 @@ class OverlayService : Service() {
                 object : MediaProjection.Callback() {
 
                     override fun onStop() {
+                        stopLiveTranslation()
+                        captureManager?.stop()
+                        captureManager = null
+                        clearOverlay()
+                        removeAreaSelector()
+                        mediaProjection = null
                         stopSelf()
                     }
 
@@ -980,66 +987,82 @@ state = State.READY
             { rect ->
 
                 serviceScope.launch {
+                    var fullBitmap: Bitmap? = null
+                    var scanBitmap: Bitmap? = null
 
-                    settingsDataStore
-                        .saveScanArea(
+                    try {
+                        settingsDataStore.saveScanArea(
                             rect.left,
                             rect.top,
                             rect.right,
                             rect.bottom
                         )
 
-                    removeAreaSelector()
+                        removeAreaSelector()
 
-                    Toast.makeText(
-                        this@OverlayService,
-                        "Scan area saved",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                        Toast.makeText(
+                            this@OverlayService,
+                            "Scan area saved",
+                            Toast.LENGTH_SHORT
+                        ).show()
 
-                    /*
-                     * Immediately scan the newly
-                     * selected area.
-                     */
-                    val fullBitmap =
-                        captureManager
-                            ?.captureFrame()
+                        val frame = captureManager?.captureFrame()
+                        fullBitmap = frame
 
-                    if (
-                        fullBitmap == null
-                    ) {
+                        if (frame == null) {
+                            state = State.READY
+                            setButtonLabel("🔍")
+                            return@launch
+                        }
 
-                        state = State.READY
-                        setButtonLabel("🔍")
-
-                        return@launch
-                    }
-
-                    val scanData =
-                        prepareScanBitmap(
-                            fullBitmap,
+                        val scanData = prepareScanBitmap(
+                            frame,
                             "last_selected_area"
                         )
 
-                    if (
-                        scanData == null
-                    ) {
+                        if (scanData == null) {
+                            state = State.READY
+                            setButtonLabel("🔍")
+                            Toast.makeText(
+                                this@OverlayService,
+                                "The selected scan area is no longer available.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                            return@launch
+                        }
 
+                        val croppedBitmap = scanData.bitmap
+                        scanBitmap = croppedBitmap
+
+                        state = State.WORKING
+                        setButtonLabel("…")
+
+                        processBitmap(
+                            croppedBitmap,
+                            scanData.offsetX,
+                            scanData.offsetY,
+                            frame
+                        )
+
+                        // processBitmap owns and releases both bitmaps.
+                        scanBitmap = null
+                        fullBitmap = null
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (e: Exception) {
                         state = State.READY
-                        setButtonLabel("🔍")
-
-                        return@launch
+                        setButtonLabel("!")
+                        Toast.makeText(
+                            this@OverlayService,
+                            "Area scan failed: ${e.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    } finally {
+                        recycleTemporaryBitmap(scanBitmap)
+                        if (fullBitmap !== scanBitmap) {
+                            recycleTemporaryBitmap(fullBitmap)
+                        }
                     }
-
-                    state = State.WORKING
-                    setButtonLabel("…")
-
-                    processBitmap(
-                        scanData.bitmap,
-                        scanData.offsetX,
-                        scanData.offsetY,
-                        fullBitmap
-                    )
                 }
             }
 
