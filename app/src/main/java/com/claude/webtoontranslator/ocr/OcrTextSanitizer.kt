@@ -5,7 +5,7 @@ internal object OcrTextSanitizer {
     fun normalize(text: String): String = text
         .replace("\u0000", "")
         .replace(Regex("[\t\r\n]+"), " ")
-        .replace(Regex("\s{2,}"), " ")
+        .replace(Regex("\\s{2,}"), " ")
         .trim()
 
     /** Preserve meaningful single CJK glyphs while rejecting common OCR artifacts. */
