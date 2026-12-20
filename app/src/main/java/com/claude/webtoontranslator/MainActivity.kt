@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.claude.webtoontranslator.ocr.OnlineTranslationManager
 import com.claude.webtoontranslator.ocr.OfflineLanguageModelManager
+import com.claude.webtoontranslator.ocr.preserveCancellationOrDefault
 import com.claude.webtoontranslator.service.OverlayService
 import com.claude.webtoontranslator.util.SettingsDataStore
 import kotlinx.coroutines.launch
@@ -883,11 +884,16 @@ fun MainScreen(
                                                     downloadingModels = true
                                                     scope.launch {
                                                         try {
-                                                            offlineModelManager.remove(language.code)
-                                                            installedOfflineLanguages = offlineModelManager.installedLanguages()
-                                                            Toast.makeText(context, "${language.label} model removed.", Toast.LENGTH_SHORT).show()
-                                                        } catch (_: Exception) {
-                                                            Toast.makeText(context, "Couldn't remove the model.", Toast.LENGTH_LONG).show()
+                                                            val removed = preserveCancellationOrDefault(defaultValue = false) {
+                                                                offlineModelManager.remove(language.code)
+                                                                installedOfflineLanguages = offlineModelManager.installedLanguages()
+                                                                true
+                                                            }
+                                                            if (removed) {
+                                                                Toast.makeText(context, "${language.label} model removed.", Toast.LENGTH_SHORT).show()
+                                                            } else {
+                                                                Toast.makeText(context, "Couldn't remove the model.", Toast.LENGTH_LONG).show()
+                                                            }
                                                         } finally {
                                                             downloadingModels = false
                                                         }
@@ -903,11 +909,16 @@ fun MainScreen(
                                                     downloadingModels = true
                                                     scope.launch {
                                                         try {
-                                                            offlineModelManager.install(language.code)
-                                                            installedOfflineLanguages = offlineModelManager.installedLanguages()
-                                                            Toast.makeText(context, "${language.label} model installed.", Toast.LENGTH_SHORT).show()
-                                                        } catch (_: Exception) {
-                                                            Toast.makeText(context, "Download failed. Check your internet connection.", Toast.LENGTH_LONG).show()
+                                                            val installed = preserveCancellationOrDefault(defaultValue = false) {
+                                                                offlineModelManager.install(language.code)
+                                                                installedOfflineLanguages = offlineModelManager.installedLanguages()
+                                                                true
+                                                            }
+                                                            if (installed) {
+                                                                Toast.makeText(context, "${language.label} model installed.", Toast.LENGTH_SHORT).show()
+                                                            } else {
+                                                                Toast.makeText(context, "Download failed. Check your internet connection.", Toast.LENGTH_LONG).show()
+                                                            }
                                                         } finally {
                                                             downloadingModels = false
                                                         }
