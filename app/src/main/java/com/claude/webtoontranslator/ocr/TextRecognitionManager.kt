@@ -179,18 +179,9 @@ class TextRecognitionManager {
 
     private fun updatePreferredScript(blocks: List<TextBlockResult>) {
         if (blocks.isEmpty()) return
-        val counts = mutableMapOf("japanese" to 0, "korean" to 0, "chinese" to 0, "latin" to 0)
-        for (block in blocks) {
-            for (c in block.text) {
-                when {
-                    c in '぀'..'ヿ' -> counts["japanese"] = counts.getValue("japanese") + 1
-                    c in '가'..'힯' -> counts["korean"] = counts.getValue("korean") + 1
-                    c in '一'..'鿿' -> counts["chinese"] = counts.getValue("chinese") + 1
-                    c.isLetter() -> counts["latin"] = counts.getValue("latin") + 1
-                }
-            }
-        }
-        preferredScript = counts.maxByOrNull { it.value }?.key
+        preferredScript = OcrScriptDetectionPolicy.detect(
+            blocks.joinToString(" ") { it.text }
+        )
     }
 
     private fun mergeNearbyLines(lines: List<TextBlockResult>): List<TextBlockResult> {
