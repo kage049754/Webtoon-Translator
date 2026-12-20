@@ -6,7 +6,7 @@ Last updated: 2026-12-21
 
 - Repository: https://github.com/kage049754/Webtoon-Translator
 - Active development branch: `improve/irisora-overlay-polish`; focused changes are validated on PR branches before merge.
-- Latest merged implementation commit: `f7c5595b03e2ab63e7b1a955ecf3c0c94ef4dc2a` (capture teardown hardening via PR #2). Latest validated OCR change: `87bdb0f4e88cbe01c5cbed1227ee7551376adb3d` (PR #3 open). Architecture documentation commit: `623f5e637c0ccaa3d3b6e5615ea31f04f798211c`.
+- Latest merged implementation commit: `c90fad7f4363e840b63c838e0dd4be713681d22e` (Japanese OCR script detection via PR #3; capture teardown via PR #2). Offline model cancellation fix is validated on PR #4 and awaiting merge. Architecture documentation commit: `623f5e637c0ccaa3d3b6e5615ea31f04f798211c`.
 - Android stack: Kotlin, Jetpack Compose, AndroidX DataStore, ML Kit OCR and on-device translation.
 - Implemented user-facing capability: floating MediaProjection overlay, scan-area selection, offline translation, optional MyMemory/Gemini online providers, secure Gemini key storage, overlay typography and background settings.
 - The image translation studio, reader, and batch workflows are roadmap items, not implemented features.
@@ -28,6 +28,14 @@ Latest documentation validation:
 - Result: **success** — unit tests and zero-retention source guard passed.
 - The milestone APK job was skipped.
 - Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50691518010
+
+Latest offline-model cancellation validation:
+- Run #262 / ID `50691611787`, commit `c5a816f32674132c4f690f8b86923a22e73b3beb` on `fix/irisora-model-download-cancellation` (PR #4 open).
+- Result: **success** — unit tests and zero-retention source guard passed.
+- Command: `gradle testDebugUnitTest --no-daemon --stacktrace`; output: `BUILD SUCCESSFUL in 1m 44s`.
+- Guard output: 17 production Kotlin files and 20 reviewed DataStore settings keys scanned; no prohibited page-content persistence or logging APIs detected.
+- The milestone APK job was skipped.
+- Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50691611787
 
 Earlier capture teardown validation:
 - Run #248 / ID `50691056057`, commit `6726084763976bd80fa2941cea387c502aefadb0`.
@@ -65,8 +73,9 @@ Earlier capture teardown validation:
 - Performance settings now expose only the two implemented behaviors: Fast and Full coverage. Legacy `balanced` and `quality` preferences normalize to Full coverage; Fast prioritizes Japanese/Korean after initial detection and falls back when needed. Both the home screen and Settings use the same options.
 - The custom translation overlay now exposes a screen-reader description that joins translated bubbles in reading order, ignores blank items, and announces content changes through a polite accessibility live region. Three pure Kotlin tests cover summary generation; per-bubble virtual accessibility nodes and physical-device TalkBack behavior remain unverified.
 - Fast OCR mode now prioritizes the previous Japanese or Korean script together with Latin OCR after the initial scan. If the distinctive script is absent or the other script appears, the remaining recognizers run as a fallback. Chinese keeps full recognizer coverage because Han characters overlap with Japanese. Nine policy tests cover selection, script changes, mixed Japanese/Korean text, and fallback behavior.
-- Japanese OCR script detection now prioritizes kana even when kanji is more frequent, preventing Japanese manga from being misclassified as Chinese solely by character counts. Hangul identifies Korean; Han-only text remains ambiguous. Five regression tests cover these rules (PR #3; run #255 passed).
-- The latest code fast-validation run is #255 (see evidence above).
+- Japanese OCR script detection now prioritizes kana even when kanji is more frequent, preventing Japanese manga from being misclassified as Chinese solely by character counts. Hangul identifies Korean; Han-only text remains ambiguous. Five regression tests cover these rules (PR #3 merged; run #255 and PR check #263 passed).
+- Offline model inventory now preserves coroutine cancellation while continuing to treat ordinary model-query errors as unavailable. Three regression tests cover success, ordinary failure, and cancellation propagation (PR #4; run #262 passed).
+- The latest code validations are #255 (OCR script detection) and #262 (offline model cancellation); see evidence above.
 
 ## Static zero-retention guard
 
