@@ -65,7 +65,7 @@ class TextRecognitionManager {
             // OCR sometimes returns random punctuation/digits/box artifacts.
             // They are not translatable dialogue, so never send them to a
             // translator or draw an overlay for them.
-            .filter { isPlausibleText(it.text) }
+            .filter { OcrTextSanitizer.isPlausibleText(it.text) }
             .filter { it.text.replace("\\s".toRegex(), "").length >= minConfidentLength }
 
         val deduplicated = deduplicateOverlapping(cleaned)
@@ -94,11 +94,7 @@ class TextRecognitionManager {
     }
 
     private fun normalize(block: TextBlockResult): TextBlockResult? {
-        val text = block.text
-            .replace("\u0000", "")
-            .replace(Regex("[\\t\\r\\n]+"), " ")
-            .replace(Regex("\\s{2,}"), " ")
-            .trim()
+        val text = OcrTextSanitizer.normalize(block.text)
         if (text.isBlank()) return null
         return TextBlockResult(text, Rect(block.boundingBox))
     }
@@ -139,32 +135,9 @@ class TextRecognitionManager {
         return when {
             bb.length > aa.length -> b.text
             aa.length > bb.length -> a.text
-            containsTargetScript(bb) && !containsTargetScript(aa) -> b.text
+            OcrTextSanitizer.containsTargetScript(bb) && !OcrTextSanitizer.containsTargetScript(aa) -> b.text
             else -> a.text
         }
-    }
-
-    /**
-     * Reject OCR noise such as isolated punctuation, digits, and symbol
-     * clusters before they reach translation. A single CJK character can be
-     * meaningful dialogue, while isolated Latin glyphs are usually OCR noise.
-     */
-    private fun isPlausibleText(text: String): Boolean {
-        val compact = text.filterNot { it.isWhitespace() }
-        if (compact.isEmpty()) return false
-        val letters = compact.count { it.isLetter() }
-        if (letters == 0) return false
-        val cjk = compact.any {
-            it in '\u3040'..'\u30FF' ||
-                it in '\uAC00'..'\uD7AF' ||
-                it in '\u4E00'..'\u9FFF'
-        }
-        val digits = compact.count { it.isDigit() }
-        val symbols = compact.length - letters - digits
-        if (symbols.toFloat() / compact.length > 0.45f) return false
-        if (digits > (letters * 0.6f).toInt()) return false
-        if (!cjk && letters < 2 && compact !in setOf("I", "A", "a")) return false
-        return true
     }
 
     private fun selectRecognizers(performanceMode: String): List<Pair<String, TextRecognizer>> {
@@ -192,13 +165,6 @@ class TextRecognitionManager {
         }
         preferredScript = counts.maxByOrNull { it.value }?.key
     }
-
-    private fun containsTargetScript(text: String): Boolean =
-        text.any {
-            it in '\u3040'..'\u30FF' ||
-                it in '\uAC00'..'\uD7AF' ||
-                it in '\u4E00'..'\u9FFF'
-        }
 
     private fun mergeNearbyLines(lines: List<TextBlockResult>): List<TextBlockResult> {
         if (lines.isEmpty()) return emptyList()
