@@ -85,21 +85,34 @@ class ScreenCaptureManager(
             } else {
                 source.also { paddedBitmap = null }
             }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            // Never convert coroutine cancellation into an ordinary empty frame.
+            throw cancelled
         } catch (_: Exception) {
             null
         } finally {
             // ImageReader buffers and temporary padded bitmaps must be released
             // on every exit path, including invalid frame dimensions.
-            image?.close()
-            paddedBitmap?.let { if (!it.isRecycled) it.recycle() }
+            runCatching { image?.close() }
+            paddedBitmap?.let { bitmap ->
+                if (!bitmap.isRecycled) runCatching { bitmap.recycle() }
+            }
             paddedBitmap = null
         }
     }
 
     fun stop() {
-        virtualDisplay?.release()
-        imageReader?.close()
-        virtualDisplay = null
-        imageReader = null
+        // Release independently: a failure in one platform resource must not
+        // prevent the other resource from being closed.
+        try {
+            virtualDisplay?.release()
+        } finally {
+            virtualDisplay = null
+            try {
+                imageReader?.close()
+            } finally {
+                imageReader = null
+            }
+        }
     }
 }
