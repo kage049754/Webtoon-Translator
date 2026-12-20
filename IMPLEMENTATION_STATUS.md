@@ -6,7 +6,7 @@ Last updated: 2026-12-21
 
 - Repository: https://github.com/kage049754/Webtoon-Translator
 - Active development branch: `improve/irisora-overlay-polish`; focused changes are validated on PR branches before merge.
-- Latest merged implementation commit: `c90fad7f4363e840b63c838e0dd4be713681d22e` (Japanese OCR script detection via PR #3; capture teardown via PR #2). Offline model cancellation fix is validated on PR #4 and awaiting merge. Architecture documentation commit: `623f5e637c0ccaa3d3b6e5615ea31f04f798211c`.
+- Latest merged implementation commit: `4fcef527c8fb59acd4c0f2b03721d24adcbd7fc5` (offline model cancellation fix via PR #4; Japanese OCR script detection via PR #3; capture teardown via PR #2). Architecture documentation commit: `623f5e637c0ccaa3d3b6e5615ea31f04f798211c`.
 - Android stack: Kotlin, Jetpack Compose, AndroidX DataStore, ML Kit OCR and on-device translation.
 - Implemented user-facing capability: floating MediaProjection overlay, scan-area selection, offline translation, optional MyMemory/Gemini online providers, secure Gemini key storage, overlay typography and background settings.
 - The image translation studio, reader, and batch workflows are roadmap items, not implemented features.
@@ -15,8 +15,8 @@ Last updated: 2026-12-21
 
 ### Fast validation
 
-- Latest code validation: run #255 / ID `50691455246`.
-- Commit: `87bdb0f4e88cbe01c5cbed1227ee7551376adb3d` on `fix/irisora-script-detection` (PR #3 open against the active development branch).
+- Latest code validation before the model-cancellation merge: run #262 / ID `50691611787`; the active branch was independently validated at run #266 / ID `50691864218` after PR #3 merged.
+- Commit: `87bdb0f4e88cbe01c5cbed1227ee7551376adb3d` on `fix/irisora-script-detection` (PR #3 merged).
 - Result: **success** — unit tests and zero-retention source guard both passed.
 - Command: `gradle testDebugUnitTest --no-daemon --stacktrace`; output: `BUILD SUCCESSFUL in 1m 34s`.
 - Guard output: 17 production Kotlin files and 20 reviewed DataStore settings keys scanned; no prohibited page-content persistence or logging APIs detected.
@@ -30,7 +30,7 @@ Latest documentation validation:
 - Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50691518010
 
 Latest offline-model cancellation validation:
-- Run #262 / ID `50691611787`, commit `c5a816f32674132c4f690f8b86923a22e73b3beb` on `fix/irisora-model-download-cancellation` (PR #4 open).
+- Run #262 / ID `50691611787`, commit `c5a816f32674132c4f690f8b86923a22e73b3beb` on `fix/irisora-model-download-cancellation` (PR #4 merged).
 - Result: **success** — unit tests and zero-retention source guard passed.
 - Command: `gradle testDebugUnitTest --no-daemon --stacktrace`; output: `BUILD SUCCESSFUL in 1m 44s`.
 - Guard output: 17 production Kotlin files and 20 reviewed DataStore settings keys scanned; no prohibited page-content persistence or logging APIs detected.
@@ -80,7 +80,7 @@ Earlier capture teardown validation:
 ## Static zero-retention guard
 
 - `scripts/verify_zero_retention.py` is included in fast validation and passed run #230 / ID `50652900251` on commit `9d6655dea36a87dbf0d2a600d17c2c3c3aa6b29f`.
-- The guard scanned all 17 production Kotlin files and 20 reviewed DataStore settings keys. It found no prohibited page-content persistence, media-library, database, app cache/file, analytics, or logging APIs. It also verified Android Keystore AES-GCM key storage, `allowBackup=false`, and `usesCleartextTraffic=false`.
+- The guard scanned 17 production Kotlin files and 20 reviewed DataStore settings keys on runs #255 and #262. The merged combined branch still needs a fresh source-guard run. It found no prohibited page-content persistence, media-library, database, app cache/file, analytics, or logging APIs. It also verified Android Keystore AES-GCM key storage, `allowBackup=false`, and `usesCleartextTraffic=false`.
 - This is a static source regression check; it does not replace physical-device, process-death, SDK-internal-storage, or provider-retention verification.
 
 ## Audit findings — outstanding

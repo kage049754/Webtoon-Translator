@@ -16,6 +16,7 @@ When the user says **ARISE**, resume IRISORA development from the latest GitHub 
 10. Update IMPLEMENTATION_STATUS.md and ROADMAP.md with commit, workflow, test, artifact, checksum, and runtime evidence. Mark unverified behavior as unverified.
 11. Automatically select and begin the next unfinished task after each completed batch or milestone while the conversation remains active. Do not ask for permission to continue or stop after one feature, commit, build, or roadmap item.
 12. While a workflow is queued or running, work on independent safe tasks in parallel where practical, then return to the actual result. Do not endlessly poll a stuck workflow or claim a queued/running workflow passed.
+13. Do not end an active development turn merely because one feature, commit, PR, or build step is finished. If a relevant workflow is still running and the session can continue, keep checking it while progressing on independent roadmap work. Before ending, resolve every available result, record genuine blockers, and identify the next task; never present pending CI as the stopping point.
 
 ## Failure behavior
 
