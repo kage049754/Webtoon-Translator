@@ -6,7 +6,7 @@ Last updated: 2026-12-21
 
 - Repository: https://github.com/kage049754/Webtoon-Translator
 - Active branch: `improve/irisora-overlay-polish`
-- Latest implementation commit: `7aeee3f62f4431092b192da5ec27bc658ebe267c`
+- Latest implementation commit: `9d6655dea36a87dbf0d2a600d17c2c3c3aa6b29f`
 - Android stack: Kotlin, Jetpack Compose, AndroidX DataStore, ML Kit OCR and on-device translation.
 - Implemented user-facing capability: floating MediaProjection overlay, scan-area selection, offline translation, optional MyMemory/Gemini online providers, secure Gemini key storage, overlay typography and background settings.
 - The image translation studio, reader, and batch workflows are roadmap items, not implemented features.
@@ -59,8 +59,9 @@ Last updated: 2026-12-21
 
 ## Static zero-retention guard
 
-- Added `scripts/verify_zero_retention.py` to reject common file/cache/media/database/logging persistence APIs in production Kotlin source, restrict DataStore to an explicit settings-key allowlist, and verify Android backup and cleartext settings.
-- The guard is included in fast validation. Its first CI result is pending; it does not replace physical-device, process-death, SDK-internal-storage, or provider-retention verification.
+- `scripts/verify_zero_retention.py` is included in fast validation and passed run #230 / ID `50652900251` on commit `9d6655dea36a87dbf0d2a600d17c2c3c3aa6b29f`.
+- The guard scanned all 15 production Kotlin files and 20 reviewed DataStore settings keys. It found no prohibited page-content persistence, media-library, database, app cache/file, analytics, or logging APIs. It also verified Android Keystore AES-GCM key storage, `allowBackup=false`, and `usesCleartextTraffic=false`.
+- This is a static source regression check; it does not replace physical-device, process-death, SDK-internal-storage, or provider-retention verification.
 
 ## Audit findings — outstanding
 
