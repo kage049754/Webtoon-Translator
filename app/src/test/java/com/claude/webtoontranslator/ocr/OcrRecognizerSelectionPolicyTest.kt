@@ -11,9 +11,7 @@ class OcrRecognizerSelectionPolicyTest {
     @Test fun fastModePrioritizesPreviousCjkScriptAndLatin() {
         assertEquals(
             listOf("japanese", "latin"),
-            OcrRecognizerSelectionPolicy.selectRecognizerNames(
-                "fast", "japanese", allRecognizers
-            )
+            OcrRecognizerSelectionPolicy.selectRecognizerNames("fast", "japanese", allRecognizers)
         )
     }
 
@@ -49,10 +47,24 @@ class OcrRecognizerSelectionPolicyTest {
         assertTrue(OcrRecognizerSelectionPolicy.shouldFallback("fast", "chinese", "こんにちは"))
     }
 
+    @Test fun fastModeFallsBackForMixedJapaneseAndKoreanText() {
+        assertTrue(
+            OcrRecognizerSelectionPolicy.shouldFallback(
+                "fast", "japanese", "こんにちは안녕하세요"
+            )
+        )
+        assertTrue(
+            OcrRecognizerSelectionPolicy.shouldFallback(
+                "fast", "korean", "안녕하세요こんにちは"
+            )
+        )
+    }
+
     @Test fun fastModeAvoidsFallbackWhenThePreferredScriptIsDetected() {
         assertFalse(OcrRecognizerSelectionPolicy.shouldFallback("fast", "korean", "안녕하세요"))
         assertFalse(OcrRecognizerSelectionPolicy.shouldFallback("fast", "japanese", "こんにちは"))
         assertFalse(OcrRecognizerSelectionPolicy.shouldFallback("fast", "chinese", "你好世界"))
+        assertFalse(OcrRecognizerSelectionPolicy.shouldFallback("fast", "japanese", "今日は世界"))
     }
 
     @Test fun nonFastModesNeverNeedTheFastModeFallback() {
