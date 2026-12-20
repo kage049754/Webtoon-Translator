@@ -19,8 +19,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 class MultilingualOcrFixtureTest {
     @Test
     fun recognizesSpanishLatinText() = assertRecognized(
-        text = "HOLA MUNDO",
-        expected = listOf("HOLA", "MUNDO")
+        text = "¡HOLA, MUNDO! ¿CÓMO ESTÁS?",
+        expected = listOf("HOLA", "MUNDO", "CÓMO", "ESTÁS")
     )
 
     @Test
