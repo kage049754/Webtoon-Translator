@@ -6,7 +6,7 @@ Last updated: 2026-12-21
 
 - Repository: https://github.com/kage049754/Webtoon-Translator
 - Active development branch: `improve/irisora-overlay-polish`; focused changes are validated on PR branches before merge.
-- Latest implementation commit: `25c1f0f8baf38536be79390eb24e2f39c0dac957` (PRs #2–#9 merged; capture teardown/rotation, OCR and translation script detection, cancellation-safe model inventory, ML Kit shutdown, monochrome notification branding, architecture/privacy docs, and continuous ARISE governance).
+- Latest implementation commit: `fff5d5dae573f1238a6d1655264885b66cd1da4a` (PRs #2–#16 merged; capture teardown, full-display/app-window resize, duplicate-session and scan-state guards, bounded OCR concurrency, notification branding, CI deduplication, and area-selection capture optimization).
 - Android stack: Kotlin, Jetpack Compose, AndroidX DataStore, ML Kit OCR and on-device translation.
 - Implemented user-facing capability: floating MediaProjection overlay, scan-area selection, offline translation, optional MyMemory/Gemini online providers, secure Gemini key storage, overlay typography and background settings.
 - The image translation studio, reader, and batch workflows are roadmap items, not implemented features.
@@ -22,7 +22,7 @@ Last updated: 2026-12-21
 - APK SHA-256: `f4605f49497ec072a71b02b3beaf7200ab8a7797f4405dfa1a1c8d2b23887508`; size 123,325,520 bytes.
 - Artifact: `irisora-debug-apk`, ID `17393048109`; ZIP SHA-256 `36ced0cfd86bbe2ec3ae624fe9cb9b303293cd68a0200b86e6608b52d77b166a`.
 - Download: https://github.com/kage049754/Webtoon-Translator/actions/runs/50693251738/artifacts/17393048109
-- This APK predates PR #7 rotation support, PR #8 Latin-language identification, and PR #9 notification branding.
+- This APK predates PRs #7–#16 and is not a valid artifact for the current merged implementation.
 
 ### Latest merged-code validation
 
@@ -33,8 +33,18 @@ Last updated: 2026-12-21
 - Guard: 21 production Kotlin files and 20 reviewed settings keys scanned; no prohibited page-content persistence or logging APIs detected.
 - PR #8: Latin-script Spanish/French text now uses ML Kit Language ID instead of being prematurely classified as English; six tests passed.
 - PR #9: foreground notification now uses the monochrome IRISORA open-book mark.
-- A fresh milestone APK build including PRs #7–#9 is triggered by this commit.
+- This run validated source changes only; its milestone APK job was skipped. A new combined-code APK milestone is being triggered after PRs #10–#16.
 
+### PRs #10–#16 — lifecycle, capture, OCR, and CI hardening
+
+- PR #10 merged: https://github.com/kage049754/Webtoon-Translator/pull/10. Duplicate service start commands are rejected while a projection or capture manager is active, preserving the current session and its explicit online-translation consent. Four policy tests passed in run #300 / ID `50694959241`; zero-retention guard passed.
+- PR #11 merged: https://github.com/kage049754/Webtoon-Translator/pull/11. Area selection now has a dedicated SELECTING_AREA state; taps and late selector callbacks cannot launch overlapping scans or reset an active scan. Selector cleanup runs on cancellation and failure. Runs #311 / ID `50695276931` and #312 / ID `50695281266` passed.
+- PR #13 merged: https://github.com/kage049754/Webtoon-Translator/pull/13. CI concurrency groups use the source branch name so push and pull-request events for the same branch supersede duplicate work. Run #315 / ID `50695349125` passed.
+- PR #14 merged: https://github.com/kage049754/Webtoon-Translator/pull/14. Android 14+ MediaProjection.Callback.onCapturedContentResize() resizes the virtual display and ImageReader for app-window sharing; the host activity is explicitly resizable. Two geometry tests passed in run #321 / ID `50695596072`; physical app-window behavior remains unverified.
+- PR #15 merged: https://github.com/kage049754/Webtoon-Translator/pull/15. ML Kit recognizer requests are limited to two concurrent operations. Two tests verify the configured concurrency bound and permit release after cancellation. Run #326 / ID `50695791737` passed; the zero-retention guard scanned 23 production Kotlin files and 20 reviewed settings keys.
+- PR #16 merged: https://github.com/kage049754/Webtoon-Translator/pull/16. Select Area mode opens the selector before taking a screenshot, avoiding a full-screen bitmap that was immediately discarded. Bitmap ownership was simplified. Run #330 / ID `50695951138` passed; the zero-retention guard scanned 22 production Kotlin files and 20 reviewed settings keys.
+- These PR checks are fast-validation results, not APK verification. The combined-code milestone APK is being rebuilt after this documentation update.
+- No physical-device or TalkBack runtime test is claimed.
 ### Merged manager shutdown hardening
 
 - PR #6 merged: https://github.com/kage049754/Webtoon-Translator/pull/6
@@ -77,7 +87,7 @@ Last updated: 2026-12-21
 - PR #7 (merged) updates the capture pipeline on default-display rotation/density changes and swaps the ImageReader surface safely; five geometry policy tests passed on run #287.
 - PR #8 (merged) routes Latin-script text through ML Kit language identification so Spanish/French are not automatically treated as English; six tests passed on run #297.
 - PR #9 (merged) replaces the generic foreground-service notification glyph with a white monochrome IRISORA open-book mark.
-- The latest APK artifact is run #273 and predates PR #6. PR #6 passed validation on #275 and has now merged; this commit triggers a fresh APK build with the full merged code.
+- The previously verified APK artifact is run #279 and predates PRs #7–#16. It must not be treated as the current release candidate; the combined-code milestone build is being triggered now.
 
 ## Static zero-retention guard
 
@@ -89,7 +99,7 @@ Last updated: 2026-12-21
 
 - Unused live-scan and frame-signature code, including the unused in-memory `lastOverlayItems` translation cache, has been removed. Live scanning and unchanged-frame skipping are not implemented; do not claim those features exist.
 - Balanced and Quality currently retain full recognizer coverage; their recognition behavior is not yet materially differentiated. Fast mode only reduces recognizer work for repeated Japanese/Korean scans after a script has been detected.
-- Rotation, density changes, foldables, overlay geometry/clipping, accessibility, and physical-device behavior remain unverified.
+- Default-display rotation/density and Android 14 captured-app-window resizing are implemented; physical-device behavior, foldables, overlay clipping, and full accessibility remain unverified.
 - Static audit of 16 key Android source/config files found no page-content writes through file-output APIs, MediaStore, Room/SQLite, app cache/file directories, or logging APIs. DataStore stores preferences, translation settings, scan-area coordinates, and the encrypted Gemini API-key setting; the manifest disables Android backup and cleartext traffic. This is source inspection only, not a complete zero-retention proof.
 - A full zero-retention audit across SDK-internal storage, process-death recovery, crash reporting, runtime file-system behavior, and provider-side retention remains pending.
 - No physical Android device runtime test has been recorded in this session.

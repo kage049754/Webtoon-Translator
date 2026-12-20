@@ -7,10 +7,11 @@ IRISORA is an Android visual-comic translation app for webtoons, manhwa, manga, 
 ## Current capabilities
 
 - Floating screen translation overlay using Android MediaProjection.
-- ML Kit OCR for Latin, Korean, Japanese, and Chinese scripts.
+- ML Kit OCR for Latin, Korean, Japanese, and Chinese scripts, with bounded recognizer concurrency.
 - On-device translation models for supported source languages.
 - Optional online translation providers with explicit per-session approval.
 - Configurable scan areas, overlay typography, masking, and appearance.
+- MediaProjection capture resize handling for display rotation/density and Android 14 app-window sharing.
 - Screen-reader summary and polite accessibility updates for translated overlay content.
 - Secure storage for the optional Gemini API key.
 - Japanese/Korean Fast OCR prioritization with a multilingual fallback; Chinese retains full recognizer coverage.

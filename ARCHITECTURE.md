@@ -16,8 +16,8 @@ This document describes the implementation currently present in the Android app.
 |---|---|
 | `MainActivity` / `MainScreen` | Settings and consent UI; requests overlay, notification, and screen-capture permissions; starts the overlay service. |
 | `OverlayService` | Owns the floating control, scan-area selection, translation session state, foreground notification, and visible translated overlay. |
-| `ScreenCaptureManager` | Creates a MediaProjection virtual display and ImageReader, then copies one current frame into a bitmap for OCR. |
-| `TextRecognitionManager` | Runs ML Kit Latin, Korean, Japanese, and Chinese recognizers; normalizes, deduplicates, orders, and merges OCR lines. |
+| `ScreenCaptureManager` | Creates a MediaProjection virtual display and ImageReader, tracks default-display rotation/density and Android 14 captured-app-window size changes, then copies one current frame into a bitmap for OCR. |
+| `TextRecognitionManager` | Runs ML Kit Latin, Korean, Japanese, and Chinese recognizers through a two-request concurrency gate; normalizes, deduplicates, orders, and merges OCR lines. |
 | `TranslationManager` | Uses ML Kit language identification and on-device translation models for offline translation. |
 | `OfflineLanguageModelManager` | Lists, installs, and removes supported ML Kit source-language model packs. |
 | `OnlineTranslationManager` | Detects language and submits OCR text to the MyMemory translation endpoint. |
@@ -31,7 +31,7 @@ This document describes the implementation currently present in the Android app.
 2. Starting the overlay requests Android's display-over-other-apps permission if it is not already granted.
 3. On Android 13 and later, the app requests notification permission.
 4. The app launches Android's MediaProjection consent screen. A successful result is passed to the non-exported `OverlayService`.
-5. The service enters foreground mode with the media-projection service type on Android 10 and later, registers a projection-stop callback, creates the capture pipeline, and only then exposes the ready-to-scan control.
+5. The service enters foreground mode with the media-projection service type on Android 10 and later, registers projection callbacks, creates the capture pipeline, and only then exposes the ready-to-scan control. Duplicate start commands are rejected while a projection/capture session is active.
 6. If online mode was selected, the app first displays a session-specific disclosure and requires the user to select **Allow for this session**. The consent bit is passed to the service as an intent extra and is not persisted as authorization.
 
 Declared permissions:
@@ -85,16 +85,18 @@ This boundary is a design and source-review requirement. Static source guards do
 ## Lifecycle and resource ownership
 
 - `OverlayService` owns `ScreenCaptureManager` and the active `MediaProjection`.
-- `ScreenCaptureManager` owns its `VirtualDisplay` and `ImageReader`; capture closes the acquired `Image` and recycles temporary padded bitmaps in a `finally` path.
+- `ScreenCaptureManager` owns its `VirtualDisplay` and `ImageReader`; capture closes the acquired `Image` and recycles temporary padded bitmaps in a `finally` path. Default-display changes and Android 14 onCapturedContentResize events resize the existing virtual display and replace its surface/reader together; a failed reconfiguration rolls back to the previous surface.
 - Projection stop and service destruction must be safe if they race. Cleanup should clear references before calling platform release methods and attempt each resource independently so one exception cannot skip the rest.
 - OCR and translation managers own ML Kit clients and must be closed when the service is destroyed.
 - Coroutine cancellation must propagate; it must not be converted into an ordinary empty OCR/capture result.
+- OCR recognizer work is bounded to two concurrent ML Kit requests to reduce native memory pressure; measured latency and memory impact remain unprofiled.
+- The overlay uses a dedicated area-selection state, rejects repeated starts/selection callbacks, and opens the selector without allocating a screenshot that would immediately be discarded.
 
 ## Current limitations and verification gaps
 
 - The image translation studio, local comic reader, and ephemeral batch workflow are roadmap items, not implemented features.
 - The current app is an overlay-first translator; it does not yet provide a general image-import pipeline.
-- Rotation, density changes, foldables, overlay geometry, and physical-device behavior still require validation.
+- Default-display rotation/density and Android 14 app-window resize handling are implemented and unit-tested, but physical rotation/app-window capture, foldables, overlay clipping, and device-specific behavior still require runtime validation.
 - Static zero-retention checks do not replace runtime inspection of SDK-internal storage, crash/process-death recovery, or provider-side retention.
 - No physical-device verification should be claimed without a recorded device test.
 
