@@ -13,6 +13,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Rect
+import android.hardware.display.DisplayManager
 import android.graphics.drawable.GradientDrawable
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
@@ -310,7 +311,8 @@ class OverlayService : Service() {
                 val capture =
                     ScreenCaptureManager(
                         projectionInstance,
-                        metrics
+                        metrics,
+                        getSystemService(DISPLAY_SERVICE) as DisplayManager
                     )
 
                 capture.start()
