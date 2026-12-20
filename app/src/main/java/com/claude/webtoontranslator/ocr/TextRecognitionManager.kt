@@ -44,22 +44,20 @@ class TextRecognitionManager {
 
     suspend fun recognize(bitmap: Bitmap, performanceMode: String = "balanced"): List<TextBlockResult> {
         val image = InputImage.fromBitmap(bitmap, 0)
-        val allLines = mutableListOf<TextBlockResult>()
-
         val selected = selectRecognizers(performanceMode)
-        coroutineScope {
-            selected.map { (_, recognizer) ->
-                async {
-                    try {
-                        extractLines(recognizer.process(image).await())
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        emptyList()
-                    }
-                }
-            }.awaitAll().forEach { allLines += it }
+        val firstPass = recognizeWith(selected, image)
+        val selectedNames = selected.mapTo(mutableSetOf()) { it.first }
+        val shouldRunFallback = OcrRecognizerSelectionPolicy.shouldFallback(
+            performanceMode = performanceMode,
+            preferredScript = preferredScript,
+            recognizedText = firstPass.joinToString(" ") { it.text }
+        )
+        val fallbackLines = if (shouldRunFallback) {
+            recognizeWith(recognizers.filterNot { it.first in selectedNames }, image)
+        } else {
+            emptyList()
         }
+        val allLines = firstPass + fallbackLines
 
         if (allLines.isEmpty()) return emptyList()
 
@@ -152,13 +150,31 @@ class TextRecognitionManager {
     }
 
     private fun selectRecognizers(performanceMode: String): List<Pair<String, TextRecognizer>> {
-        // The old Fast mode locked onto the previous page's detected script.
-        // A Chinese page after a Korean page could therefore be missed entirely.
-        // Keep every script recognizer available in all modes; the ML Kit calls
-        // run concurrently. The preferred script is retained for ordering only.
-        val preferred = preferredScript
-        return if (preferred == null) recognizers
-        else recognizers.sortedBy { if (it.first == preferred) 0 else 1 }
+        val selectedNames = OcrRecognizerSelectionPolicy.selectRecognizerNames(
+            performanceMode = performanceMode,
+            preferredScript = preferredScript,
+            availableNames = recognizers.map { it.first }
+        )
+        return selectedNames.mapNotNull { name ->
+            recognizers.firstOrNull { it.first == name }
+        }
+    }
+
+    private suspend fun recognizeWith(
+        selected: List<Pair<String, TextRecognizer>>,
+        image: InputImage
+    ): List<TextBlockResult> = coroutineScope {
+        selected.map { (_, recognizer) ->
+            async {
+                try {
+                    extractLines(recognizer.process(image).await())
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    emptyList()
+                }
+            }
+        }.awaitAll().flatten()
     }
 
     private fun updatePreferredScript(blocks: List<TextBlockResult>) {

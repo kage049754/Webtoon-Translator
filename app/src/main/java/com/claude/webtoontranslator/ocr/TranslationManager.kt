@@ -18,8 +18,8 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Offline manga translation.
  *
- * Adds script fallback for short OCR snippets and a process-local translation
- * memory so repeated names/phrases are translated consistently during a chapter.
+ * Uses script-aware language detection and lazily opens on-device translators
+ * only for language models that the user has installed.
  */
 class TranslationManager {
 

@@ -543,7 +543,7 @@ fun MainScreen(
                 }
                 Text(
                     when (performanceMode) {
-                        "fast" -> "Skip repeated OCR when the screen has not changed."
+                        "fast" -> "Prioritizes the last detected CJK script and automatically checks other scripts when the page changes."
                         "quality" -> "Thorough recognition for difficult text; may take longer."
                         else -> "Recommended balance of speed and recognition accuracy."
                     },
