@@ -8,8 +8,8 @@ import android.media.projection.MediaProjection
 import android.os.Handler
 import android.os.Looper
 import android.util.DisplayMetrics
-import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Wraps MediaProjection + ImageReader to grab a single screen frame on demand.
@@ -41,61 +41,37 @@ class ScreenCaptureManager(
         )
     }
 
-    suspend fun captureFrame(): Bitmap? = suspendCoroutine { cont ->
-        val reader = imageReader
-        if (reader == null) {
-            cont.resume(null)
-            return@suspendCoroutine
-        }
-
+    suspend fun captureFrame(): Bitmap? = withContext(Dispatchers.Default) {
+        val reader = imageReader ?: return@withContext null
         var image: android.media.Image? = null
         var paddedBitmap: Bitmap? = null
+
         try {
-            // Drain to the freshest available frame.
+            // Drain to the freshest available frame. Pixel copying and bitmap
+            // allocation run off the main thread to keep the overlay responsive.
             image = reader.acquireLatestImage()
-            val frame = image
-            if (frame == null) {
-                cont.resume(null)
-                return@suspendCoroutine
-            }
-
-            val plane = frame.planes.firstOrNull()
-            if (plane == null) {
-                cont.resume(null)
-                return@suspendCoroutine
-            }
-
+            val frame = image ?: return@withContext null
+            val plane = frame.planes.firstOrNull() ?: return@withContext null
             val pixelStride = plane.pixelStride
-            if (pixelStride <= 0) {
-                cont.resume(null)
-                return@suspendCoroutine
-            }
-            val rowPadding = plane.rowStride - pixelStride * frame.width
-            val paddedWidth = frame.width + (rowPadding / pixelStride)
-            if (paddedWidth <= 0 || frame.height <= 0) {
-                cont.resume(null)
-                return@suspendCoroutine
-            }
+            if (pixelStride <= 0) return@withContext null
 
-            paddedBitmap = Bitmap.createBitmap(
+            val rowPadding = plane.rowStride - pixelStride * frame.width
+            val paddedWidth = frame.width + rowPadding / pixelStride
+            if (paddedWidth <= 0 || frame.height <= 0) return@withContext null
+
+            val source = Bitmap.createBitmap(
                 paddedWidth,
                 frame.height,
                 Bitmap.Config.ARGB_8888
             )
-            paddedBitmap?.copyPixelsFromBuffer(plane.buffer)
+            paddedBitmap = source
+            source.copyPixelsFromBuffer(plane.buffer)
 
-            val source = paddedBitmap ?: run {
-                cont.resume(null)
-                return@suspendCoroutine
-            }
             val cropWidth = metrics.widthPixels.coerceAtMost(source.width)
             val cropHeight = metrics.heightPixels.coerceAtMost(source.height)
-            if (cropWidth <= 0 || cropHeight <= 0) {
-                cont.resume(null)
-                return@suspendCoroutine
-            }
+            if (cropWidth <= 0 || cropHeight <= 0) return@withContext null
 
-            val result = if (source.width != cropWidth || source.height != cropHeight) {
+            if (source.width != cropWidth || source.height != cropHeight) {
                 Bitmap.createBitmap(source, 0, 0, cropWidth, cropHeight).also {
                     source.recycle()
                     paddedBitmap = null
@@ -103,14 +79,11 @@ class ScreenCaptureManager(
             } else {
                 source.also { paddedBitmap = null }
             }
-            cont.resume(result)
         } catch (_: Exception) {
-            paddedBitmap?.let { if (!it.isRecycled) it.recycle() }
-            paddedBitmap = null
-            cont.resume(null)
+            null
         } finally {
-            // ImageReader buffers must be released even if bitmap allocation or
-            // pixel copying fails; otherwise repeated captures can stall.
+            // ImageReader buffers and temporary padded bitmaps must be released
+            // on every exit path, including invalid frame dimensions.
             image?.close()
             paddedBitmap?.let { if (!it.isRecycled) it.recycle() }
             paddedBitmap = null
