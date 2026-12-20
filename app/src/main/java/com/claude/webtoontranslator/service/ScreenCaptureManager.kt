@@ -102,17 +102,14 @@ class ScreenCaptureManager(
     }
 
     fun stop() {
-        // Release independently: a failure in one platform resource must not
-        // prevent the other resource from being closed.
-        try {
-            virtualDisplay?.release()
-        } finally {
-            virtualDisplay = null
-            try {
-                imageReader?.close()
-            } finally {
-                imageReader = null
-            }
-        }
+        // Clear references first so stop() remains idempotent even if a platform
+        // release call throws. Each resource is closed independently.
+        val display = virtualDisplay
+        virtualDisplay = null
+        runCatching { display?.release() }
+
+        val reader = imageReader
+        imageReader = null
+        runCatching { reader?.close() }
     }
 }

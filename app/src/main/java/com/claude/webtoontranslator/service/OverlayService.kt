@@ -284,11 +284,12 @@ class OverlayService : Service() {
                 object : MediaProjection.Callback() {
 
                     override fun onStop() {
-                        captureManager?.stop()
-                        captureManager = null
-                        clearOverlay()
-                        removeAreaSelector()
-                        mediaProjection = null
+                        // Projection callbacks can race service teardown. Release each
+                        // resource independently so one platform exception cannot leave
+                        // the overlay or its session state alive.
+                        releaseCaptureResources(stopProjection = false)
+                        runCatching { clearOverlay() }
+                        runCatching { removeAreaSelector() }
                         allowOnlineTranslationForSession = false
                         stopSelf()
                     }
@@ -322,10 +323,7 @@ class OverlayService : Service() {
             // A projection without a working capture pipeline cannot provide
             // translations. Tear down the partially initialized session instead
             // of falling through into State.READY with a dead capture manager.
-            captureManager?.stop()
-            captureManager = null
-            mediaProjection?.stop()
-            mediaProjection = null
+            releaseCaptureResources()
 
             Toast.makeText(
                 this,
@@ -344,6 +342,23 @@ class OverlayService : Service() {
 state = State.READY
 
         return START_NOT_STICKY
+    }
+
+    /**
+     * Idempotently tears down the capture session. Null references before invoking
+     * platform cleanup because MediaProjection.stop() may synchronously trigger
+     * its registered onStop callback.
+     */
+    private fun releaseCaptureResources(stopProjection: Boolean = true) {
+        val capture = captureManager
+        captureManager = null
+        runCatching { capture?.stop() }
+
+        val projection = mediaProjection
+        mediaProjection = null
+        if (stopProjection) {
+            runCatching { projection?.stop() }
+        }
     }
 
     private fun foregroundServiceType(): Int {
@@ -1417,17 +1432,14 @@ state = State.READY
         }
 
         buttonView = null
-        captureManager?.stop()
-        captureManager = null
+        releaseCaptureResources()
 
-        mediaProjection?.stop()
-        mediaProjection = null
-
-        textRecognitionManager.close()
-
-        translationManager.close()
-        onlineTranslationManager.close()
-        geminiTranslationManager.close()
+        // Close each recognizer/provider independently; cleanup of one SDK must
+        // not prevent the remaining session resources from being released.
+        runCatching { textRecognitionManager.close() }
+        runCatching { translationManager.close() }
+        runCatching { onlineTranslationManager.close() }
+        runCatching { geminiTranslationManager.close() }
         allowOnlineTranslationForSession = false
 
         serviceScope.cancel()
