@@ -31,14 +31,20 @@ class ScreenCaptureManager(
         val density = metrics.densityDpi
 
         val reader = ImageReader.newInstance(width, height, android.graphics.PixelFormat.RGBA_8888, 2)
-        imageReader = reader
+        try {
+            val display = mediaProjection.createVirtualDisplay(
+                "IRISORA-Capture",
+                width, height, density,
+                android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                reader.surface, null, handler
+            ) ?: throw IllegalStateException("MediaProjection did not create a virtual display")
 
-        virtualDisplay = mediaProjection.createVirtualDisplay(
-            "WebtoonTranslatorCapture",
-            width, height, density,
-            android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-            reader.surface, null, handler
-        )
+            imageReader = reader
+            virtualDisplay = display
+        } catch (failure: Throwable) {
+            runCatching { reader.close() }
+            throw failure
+        }
     }
 
     suspend fun captureFrame(): Bitmap? = withContext(Dispatchers.Default) {
