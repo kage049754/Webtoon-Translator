@@ -269,6 +269,6 @@ class TextRecognitionManager {
     }
 
     fun close() {
-        recognizers.forEach { it.second.close() }
+        closeEachSafely(recognizers) { it.second.close() }
     }
 }

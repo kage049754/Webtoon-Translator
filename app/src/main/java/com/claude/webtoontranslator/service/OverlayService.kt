@@ -1415,6 +1415,9 @@ state = State.READY
 
     override fun onDestroy() {
 
+        // Signal cancellation before releasing clients used by active scan jobs.
+        serviceScope.cancel()
+
         holdCloseHandler.removeCallbacks(closeByHoldRunnable)
         removeAreaSelector()
 
@@ -1441,8 +1444,6 @@ state = State.READY
         runCatching { onlineTranslationManager.close() }
         runCatching { geminiTranslationManager.close() }
         allowOnlineTranslationForSession = false
-
-        serviceScope.cancel()
 
         super.onDestroy()
     }

@@ -162,8 +162,8 @@ class TranslationManager {
     }
 
     fun close() {
-        languageIdentifier.close()
-        translators.values.forEach { it.close() }
+        closeEachSafely(listOf(languageIdentifier)) { it.close() }
+        closeEachSafely(translators.values) { it.close() }
         translators.clear()
         modelReady.clear()
     }
