@@ -669,14 +669,23 @@ fun MainScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(if (mode == "online") "Online mode" else "Offline mode", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                         Text(
-                            if (mode == "online") "Sends recognized text to the selected provider only after you approve each overlay session." else "Uses downloaded on-device translation models. No comic text is uploaded.",
+                            if (mode == "online") "Recognized text is sent only after you approve when starting an overlay session. If the current overlay started in Offline mode, restart it to enable Online." else "Uses downloaded on-device translation models. No comic text is uploaded.",
                             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Switch(
                         checked = mode == "online",
                         onCheckedChange = { isOnline ->
-                            scope.launch { settingsDataStore.setTranslationMode(if (isOnline) "online" else "offline") }
+                            scope.launch {
+                                settingsDataStore.setTranslationMode(if (isOnline) "online" else "offline")
+                            }
+                            if (isOnline) {
+                                Toast.makeText(
+                                    context,
+                                    "Online mode requires approval when you start the next overlay session.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
                         },
                         colors = SwitchDefaults.colors()
                     )
