@@ -6,62 +6,52 @@ Last updated: 2026-12-21
 
 - Repository: https://github.com/kage049754/Webtoon-Translator
 - Active development branch: `improve/irisora-overlay-polish`; focused changes are validated on PR branches before merge.
-- Latest implementation commit: `fff5d5dae573f1238a6d1655264885b66cd1da4a` (PRs #2–#16 merged; capture teardown, full-display/app-window resize, duplicate-session and scan-state guards, bounded OCR concurrency, notification branding, CI deduplication, and area-selection capture optimization).
+- Latest implementation commit: `9d73c7079e13f3aede4306e0682df76300c7f810` (PRs #2–#17 merged; capture lifecycle/geometry, app-window sharing, OCR and translation detection, bounded concurrency, area-selection optimization, notification branding, CI deduplication, and multilingual instrumentation fixtures).
 - Android stack: Kotlin, Jetpack Compose, AndroidX DataStore, ML Kit OCR and on-device translation.
 - Implemented user-facing capability: floating MediaProjection overlay, scan-area selection, offline translation, optional MyMemory/Gemini online providers, secure Gemini key storage, overlay typography and background settings.
 - The image translation studio, reader, and batch workflows are roadmap items, not implemented features.
 
 ## Latest verified CI
 
-### Previous combined-code milestone APK (before PRs #7–#9)
+### Latest milestone APK
 
 - Workflow: Validate and Build Milestone APK
-- Run: #279 / ID `50693251738`
-- Commit: `d38728a5156982be6eb01a1a5bda1a10aa5a1b8b` on `improve/irisora-overlay-polish` (PRs #2–#6 merged).
-- Result: **success** — unit tests, zero-retention source guard, debug APK assembly, APK verification, and artifact upload all completed.
-- APK SHA-256: `f4605f49497ec072a71b02b3beaf7200ab8a7797f4405dfa1a1c8d2b23887508`; size 123,325,520 bytes.
-- Artifact: `irisora-debug-apk`, ID `17393048109`; ZIP SHA-256 `36ced0cfd86bbe2ec3ae624fe9cb9b303293cd68a0200b86e6608b52d77b166a`.
-- Download: https://github.com/kage049754/Webtoon-Translator/actions/runs/50693251738/artifacts/17393048109
-- This APK predates PRs #7–#16 and is not a valid artifact for the current merged implementation.
+- Run: #333 / ID `50696286366`, attempt 2.
+- Commit: `35f41ad866f4cff24a14d3d294974287eab92386` on `improve/irisora-overlay-polish` (PRs #2–#16 merged; PR #17 adds test-only CI/instrumentation support).
+- Result: **success** — unit tests, zero-retention source guard, debug APK assembly, checksum verification, and artifact upload all completed.
+- First attempt failed because Maven Central returned HTTP 429 during dependency resolution; rerunning the same commit succeeded without source changes.
+- Unit-test output: `BUILD SUCCESSFUL in 1m 10s`.
+- Guard: 23 production Kotlin files and 20 reviewed settings keys scanned; no prohibited page-content persistence or logging APIs detected.
+- APK: `app-debug.apk`, 123,342,770 bytes (about 118 MiB).
+- APK SHA-256: `fc1cfea41a343f7aa45cb8e44aae665cd602e203c1b74da699710e56d155efb8`.
+- Artifact: `irisora-debug-apk`, ID `17395050480`, ZIP size 61,898,905 bytes.
+- Artifact ZIP SHA-256: `f461a145b720552d29adbbe3ddfd542d0afd5fa8623f930e3dfd0fcd8ec98f36`.
+- Verification: downloaded and extracted the artifact, confirmed APK archive integrity, and independently matched the APK SHA-256 to CI.
+- Download: https://github.com/kage049754/Webtoon-Translator/actions/runs/50696286366/artifacts/17395050480
+- Artifact expires: 2027-01-03.
+- This APK contains the merged app code through PR #16. PR #17 changes test/CI configuration, not app runtime code; a fresh milestone build is triggered after the PR #17 merge to validate the updated pipeline.
+- Physical-device installation and runtime behavior remain unverified.
 
-### Latest merged-code validation
+### Multilingual OCR instrumentation coverage (PR #17, merged)
 
-- Run: #297 / ID `50694851003`
-- Commit: `25c1f0f8baf38536be79390eb24e2f39c0dac957` on `improve/irisora-overlay-polish`.
-- Result: **success** — unit tests and zero-retention source guard passed.
-- Build output: `BUILD SUCCESSFUL in 1m 27s`.
-- Guard: 21 production Kotlin files and 20 reviewed settings keys scanned; no prohibited page-content persistence or logging APIs detected.
-- PR #8: Latin-script Spanish/French text now uses ML Kit Language ID instead of being prematurely classified as English; six tests passed.
-- PR #9: foreground notification now uses the monochrome IRISORA open-book mark.
-- This run validated source changes only; its milestone APK job was skipped. A new combined-code APK milestone is being triggered after PRs #10–#16.
-
-### PRs #10–#16 — lifecycle, capture, OCR, and CI hardening
-
-- PR #10 merged: https://github.com/kage049754/Webtoon-Translator/pull/10. Duplicate service start commands are rejected while a projection or capture manager is active, preserving the current session and its explicit online-translation consent. Four policy tests passed in run #300 / ID `50694959241`; zero-retention guard passed.
-- PR #11 merged: https://github.com/kage049754/Webtoon-Translator/pull/11. Area selection now has a dedicated SELECTING_AREA state; taps and late selector callbacks cannot launch overlapping scans or reset an active scan. Selector cleanup runs on cancellation and failure. Runs #311 / ID `50695276931` and #312 / ID `50695281266` passed.
-- PR #13 merged: https://github.com/kage049754/Webtoon-Translator/pull/13. CI concurrency groups use the source branch name so push and pull-request events for the same branch supersede duplicate work. Run #315 / ID `50695349125` passed.
-- PR #14 merged: https://github.com/kage049754/Webtoon-Translator/pull/14. Android 14+ MediaProjection.Callback.onCapturedContentResize() resizes the virtual display and ImageReader for app-window sharing; the host activity is explicitly resizable. Two geometry tests passed in run #321 / ID `50695596072`; physical app-window behavior remains unverified.
-- PR #15 merged: https://github.com/kage049754/Webtoon-Translator/pull/15. ML Kit recognizer requests are limited to two concurrent operations. Two tests verify the configured concurrency bound and permit release after cancellation. Run #326 / ID `50695791737` passed; the zero-retention guard scanned 23 production Kotlin files and 20 reviewed settings keys.
-- PR #16 merged: https://github.com/kage049754/Webtoon-Translator/pull/16. Select Area mode opens the selector before taking a screenshot, avoiding a full-screen bitmap that was immediately discarded. Bitmap ownership was simplified. Run #330 / ID `50695951138` passed; the zero-retention guard scanned 22 production Kotlin files and 20 reviewed settings keys.
-- These PR checks are fast-validation results, not APK verification. The combined-code milestone APK is being rebuilt after this documentation update.
-- No physical-device or TalkBack runtime test is claimed.
-### Merged manager shutdown hardening
-
-- PR #6 merged: https://github.com/kage049754/Webtoon-Translator/pull/6
-- Run: #275 / ID `50692675300`, commit `61acd4a06c9acbfbf81ed0092da5fce321ffcf25`.
-- Result: **success** — unit tests and zero-retention source guard passed.
-- Build output: `BUILD SUCCESSFUL in 1m 16s`.
-- Guard: 19 production Kotlin files and 20 reviewed settings keys scanned.
-- Changes: cancel scan jobs before SDK cleanup; close each recognizer/translator independently; add three close-failure regression tests.
+- PR: https://github.com/kage049754/Webtoon-Translator/pull/17
+- Merge commit: `9d73c7079e13f3aede4306e0682df76300c7f810`.
+- Run: #338 / ID `50696641820`, PR head `5108a072a41ccca27544c8bad8a50e09b690263d`.
+- Result: **success** — `testDebugUnitTest`, `assembleDebugAndroidTest`, and the zero-retention source guard passed.
+- The instrumentation APK compiled successfully. Four in-memory fixtures cover accented Spanish/Latin, Korean/Hangul, Japanese/Kana, and Chinese/Han.
+- Guard scanned 23 production Kotlin files and 20 reviewed settings keys.
+- The instrumentation tests were compiled, not executed on an emulator or physical device. Do not claim OCR accuracy until `connectedDebugAndroidTest` has actual device results.
+- `TESTING.md` documents the commands and verification boundary.
 
 ### Supporting merged-code validations
 
-- Run #273 / ID `50692578481`: **success**, previous APK milestone before PR #6.
-- Run #269 / ID `50692091001`: **success**, `BUILD SUCCESSFUL in 1m 33s`; 18 production Kotlin files and 20 settings keys scanned.
-- Run #270 / ID `50692248991`: **success**, architecture and ARISE documentation; `BUILD SUCCESSFUL in 1m 20s`.
-- Run #262 / ID `50691611787`: **success**, offline model cancellation tests; PR #4 merged.
-- Run #255 / ID `50691455246`: **success**, Japanese OCR script detection tests; PR #3 merged.
-- Run #248 / ID `50691056057`: **success**, capture teardown hardening; PR #2 merged.
+- PRs #10–#16 are merged; details and focused validation runs are recorded below.
+- Run #310 / ID `50695236663`: **success**, active branch after PR #10.
+- Run #312 / ID `50695281266`: **success**, area-selection guard changes for PR #11.
+- Run #315 / ID `50695349125`: **success**, CI concurrency deduplication for PR #13.
+- Run #321 / ID `50695596072`: **success**, Android 14 captured-content resize for PR #14.
+- Run #326 / ID `50695791737`: **success**, bounded OCR concurrency for PR #15.
+- Run #330 / ID `50695951138`: **success**, skip unnecessary pre-selection capture for PR #16.
 
 ## Verified implementation improvements
 
