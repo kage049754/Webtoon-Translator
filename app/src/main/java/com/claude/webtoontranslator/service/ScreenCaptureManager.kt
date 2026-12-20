@@ -1,6 +1,7 @@
 package com.claude.webtoontranslator.service
 
 import android.graphics.Bitmap
+import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.ImageReader
@@ -8,55 +9,171 @@ import android.media.projection.MediaProjection
 import android.os.Handler
 import android.os.Looper
 import android.util.DisplayMetrics
+import android.view.Display
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Wraps MediaProjection + ImageReader to grab a single screen frame on demand.
- * The virtual display stays alive for the life of the projection session (required
- * by the platform); we simply pull the latest frame each time [captureFrame] is
- * called rather than tearing everything down between captures.
+ * Captures the current physical display through a persistent MediaProjection
+ * virtual display. When the device rotates or its density changes, the virtual
+ * display and ImageReader are resized together so captures keep matching the
+ * current screen geometry.
  */
 class ScreenCaptureManager(
     private val mediaProjection: MediaProjection,
-    private val metrics: DisplayMetrics
+    private val initialMetrics: DisplayMetrics,
+    private val displayManager: DisplayManager
 ) {
-    private var imageReader: ImageReader? = null
-    private var virtualDisplay: VirtualDisplay? = null
+    private val captureLock = Any()
     private val handler = Handler(Looper.getMainLooper())
 
-    fun start() {
-        val width = metrics.widthPixels
-        val height = metrics.heightPixels
-        val density = metrics.densityDpi
+    @Volatile private var imageReader: ImageReader? = null
+    @Volatile private var geometry = CaptureDisplayGeometry(
+        initialMetrics.widthPixels,
+        initialMetrics.heightPixels,
+        initialMetrics.densityDpi
+    )
+    private var virtualDisplay: VirtualDisplay? = null
+    private var displayListenerRegistered = false
 
-        val reader = ImageReader.newInstance(width, height, android.graphics.PixelFormat.RGBA_8888, 2)
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) = Unit
+        override fun onDisplayRemoved(displayId: Int) = Unit
+
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId == Display.DEFAULT_DISPLAY) {
+                updateDisplayGeometry()
+            }
+        }
+    }
+
+    fun start() {
+        if (virtualDisplay != null) return
+
+        displayManager.registerDisplayListener(displayListener, handler)
+        displayListenerRegistered = true
+
+        var reader: ImageReader? = null
         try {
+            val startGeometry = readCurrentGeometry() ?: geometry
+            require(startGeometry.isValid()) { "Display geometry is invalid" }
+            reader = newImageReader(startGeometry)
+
             val display = mediaProjection.createVirtualDisplay(
                 "IRISORA-Capture",
-                width, height, density,
-                android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                reader.surface, null, handler
+                startGeometry.widthPixels,
+                startGeometry.heightPixels,
+                startGeometry.densityDpi,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                reader.surface,
+                null,
+                handler
             ) ?: throw IllegalStateException("MediaProjection did not create a virtual display")
 
-            imageReader = reader
-            virtualDisplay = display
+            synchronized(captureLock) {
+                geometry = startGeometry
+                imageReader = reader
+                virtualDisplay = display
+            }
         } catch (failure: Throwable) {
-            runCatching { reader.close() }
+            runCatching { reader?.close() }
+            unregisterDisplayListener()
             throw failure
         }
     }
 
+    private fun readCurrentGeometry(): CaptureDisplayGeometry? {
+        val display = displayManager.getDisplay(Display.DEFAULT_DISPLAY) ?: return null
+        val current = DisplayMetrics()
+        @Suppress("DEPRECATION")
+        display.getRealMetrics(current)
+        return CaptureDisplayGeometry(
+            current.widthPixels,
+            current.heightPixels,
+            current.densityDpi
+        ).takeIf { it.isValid() }
+    }
+
+    private fun newImageReader(target: CaptureDisplayGeometry): ImageReader =
+        ImageReader.newInstance(
+            target.widthPixels,
+            target.heightPixels,
+            PixelFormat.RGBA_8888,
+            2
+        )
+
+    /**
+     * Swap to a reader with the new geometry before closing the old reader.
+     * captureFrame acquires its Image while holding captureLock, so a rotation
+     * cannot close a reader between selecting it and acquiring the frame.
+     */
+    private fun updateDisplayGeometry() {
+        val nextGeometry = readCurrentGeometry() ?: return
+        val currentGeometry = geometry
+        if (!CaptureDisplayGeometryPolicy.requiresReconfigure(currentGeometry, nextGeometry)) return
+
+        val nextReader = try {
+            newImageReader(nextGeometry)
+        } catch (_: Exception) {
+            return
+        }
+
+        synchronized(captureLock) {
+            val display = virtualDisplay
+            val previousReader = imageReader
+            val previousGeometry = geometry
+            if (display == null || previousReader == null) {
+                runCatching { nextReader.close() }
+                return
+            }
+
+            try {
+                display.resize(
+                    nextGeometry.widthPixels,
+                    nextGeometry.heightPixels,
+                    nextGeometry.densityDpi
+                )
+                display.setSurface(nextReader.surface)
+
+                imageReader = nextReader
+                geometry = nextGeometry
+                runCatching { previousReader.close() }
+            } catch (_: Exception) {
+                // Roll back to the last known working surface/size if the
+                // platform rejects a rotation update.
+                runCatching {
+                    display.resize(
+                        previousGeometry.widthPixels,
+                        previousGeometry.heightPixels,
+                        previousGeometry.densityDpi
+                    )
+                }
+                runCatching { display.setSurface(previousReader.surface) }
+                runCatching { nextReader.close() }
+            }
+        }
+    }
+
+    private fun unregisterDisplayListener() {
+        if (!displayListenerRegistered) return
+        displayListenerRegistered = false
+        runCatching { displayManager.unregisterDisplayListener(displayListener) }
+    }
+
     suspend fun captureFrame(): Bitmap? = withContext(Dispatchers.Default) {
-        val reader = imageReader ?: return@withContext null
         var image: android.media.Image? = null
         var paddedBitmap: Bitmap? = null
 
         try {
-            // Drain to the freshest available frame. Pixel copying and bitmap
-            // allocation run off the main thread to keep the overlay responsive.
-            image = reader.acquireLatestImage()
-            val frame = image ?: return@withContext null
+            val snapshot = synchronized(captureLock) {
+                val reader = imageReader ?: return@synchronized null
+                val frame = reader.acquireLatestImage() ?: return@synchronized null
+                frame to geometry
+            } ?: return@withContext null
+
+            image = snapshot.first
+            val frameGeometry = snapshot.second
+            val frame = snapshot.first
             val plane = frame.planes.firstOrNull() ?: return@withContext null
             val pixelStride = plane.pixelStride
             if (pixelStride <= 0) return@withContext null
@@ -73,8 +190,8 @@ class ScreenCaptureManager(
             paddedBitmap = source
             source.copyPixelsFromBuffer(plane.buffer)
 
-            val cropWidth = metrics.widthPixels.coerceAtMost(source.width)
-            val cropHeight = metrics.heightPixels.coerceAtMost(source.height)
+            val cropWidth = CaptureDisplayGeometryPolicy.cropWidth(source.width, frameGeometry)
+            val cropHeight = CaptureDisplayGeometryPolicy.cropHeight(source.height, frameGeometry)
             if (cropWidth <= 0 || cropHeight <= 0) return@withContext null
 
             if (source.width != cropWidth || source.height != cropHeight) {
@@ -86,13 +203,10 @@ class ScreenCaptureManager(
                 source.also { paddedBitmap = null }
             }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
-            // Never convert coroutine cancellation into an ordinary empty frame.
             throw cancelled
         } catch (_: Exception) {
             null
         } finally {
-            // ImageReader buffers and temporary padded bitmaps must be released
-            // on every exit path, including invalid frame dimensions.
             runCatching { image?.close() }
             paddedBitmap?.let { bitmap ->
                 if (!bitmap.isRecycled) runCatching { bitmap.recycle() }
@@ -102,14 +216,15 @@ class ScreenCaptureManager(
     }
 
     fun stop() {
-        // Clear references first so stop() remains idempotent even if a platform
-        // release call throws. Each resource is closed independently.
-        val display = virtualDisplay
-        virtualDisplay = null
-        runCatching { display?.release() }
+        unregisterDisplayListener()
+        synchronized(captureLock) {
+            val display = virtualDisplay
+            virtualDisplay = null
+            runCatching { display?.release() }
 
-        val reader = imageReader
-        imageReader = null
-        runCatching { reader?.close() }
+            val reader = imageReader
+            imageReader = null
+            runCatching { reader?.close() }
+        }
     }
 }
