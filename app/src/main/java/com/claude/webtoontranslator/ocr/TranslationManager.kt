@@ -137,29 +137,9 @@ class TranslationManager {
         else -> null
     }
 
-    private fun detectScriptLanguage(text: String): String? {
-        var japanese = 0
-        var korean = 0
-        var chinese = 0
-        var latin = 0
-
-        for (c in text) {
-            when {
-                c in '\u3040'..'\u30FF' -> japanese++
-                c in '\uAC00'..'\uD7AF' -> korean++
-                c in '\u4E00'..'\u9FFF' -> chinese++
-                c.isLetter() && c.code < 0x0250 -> latin++
-            }
-        }
-
-        return when {
-            japanese > 0 -> TranslateLanguage.JAPANESE
-            korean > 0 -> TranslateLanguage.KOREAN
-            chinese > 0 -> TranslateLanguage.CHINESE
-            latin > 0 -> TranslateLanguage.ENGLISH
-            else -> null
-        }
-    }
+    private fun detectScriptLanguage(text: String): String? =
+        TranslationScriptDetectionPolicy.detectLanguageCode(text)
+            ?.let(::mapToMlKitLanguage)
 
     fun close() {
         closeEachSafely(listOf(languageIdentifier)) { it.close() }
