@@ -33,6 +33,7 @@ import com.claude.webtoontranslator.R
 import com.claude.webtoontranslator.ocr.OnlineTranslationManager
 import com.claude.webtoontranslator.ocr.TextBlockResult
 import com.claude.webtoontranslator.ocr.TextRecognitionManager
+import com.claude.webtoontranslator.ocr.TranslationModePolicy
 import com.claude.webtoontranslator.ocr.TranslationManager
 import com.claude.webtoontranslator.ocr.GeminiTranslationManager
 import com.claude.webtoontranslator.util.SettingsDataStore
@@ -56,6 +57,7 @@ class OverlayService : Service() {
     companion object {
         const val EXTRA_RESULT_CODE = "extra_result_code"
         const val EXTRA_RESULT_DATA = "extra_result_data"
+        const val EXTRA_ALLOW_ONLINE_TRANSLATION = "extra_allow_online_translation"
         const val CHANNEL_ID = "overlay_translator_channel"
         const val NOTIFICATION_ID = 1001
 
@@ -115,6 +117,7 @@ class OverlayService : Service() {
     private var areaSelectorParams: WindowManager.LayoutParams? = null
 
     private var state = State.READY
+    private var allowOnlineTranslationForSession = false
 
     private var lastFrameSignature: IntArray? = null
     private var lastFrameWidth = 0
@@ -217,6 +220,9 @@ class OverlayService : Service() {
                 buildNotification()
             )
         }
+
+        allowOnlineTranslationForSession =
+            intent?.getBooleanExtra(EXTRA_ALLOW_ONLINE_TRANSLATION, false) == true
 
         val resultCode =
             intent?.getIntExtra(
@@ -340,6 +346,7 @@ class OverlayService : Service() {
                         clearOverlay()
                         removeAreaSelector()
                         mediaProjection = null
+                        allowOnlineTranslationForSession = false
                         stopSelf()
                     }
 
@@ -828,10 +835,11 @@ state = State.READY
                 )
             }
 
-        val mode =
-            settingsDataStore
-                .translationMode
-                .first()
+        val requestedMode = settingsDataStore.translationMode.first()
+        val mode = TranslationModePolicy.resolve(
+            requestedMode,
+            allowOnlineTranslationForSession
+        )
 
         val newOverlayItems =
             if (
@@ -1528,6 +1536,7 @@ state = State.READY
         translationManager.close()
         onlineTranslationManager.close()
         geminiTranslationManager.close()
+        allowOnlineTranslationForSession = false
 
         serviceScope.cancel()
 

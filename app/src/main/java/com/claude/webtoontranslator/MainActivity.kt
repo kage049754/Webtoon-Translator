@@ -37,6 +37,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
 
     private var pendingStartAfterOverlayPermission = false
+    private var pendingAllowOnlineTranslationForSession = false
 
     private val notificationPermissionLauncher =
         registerForActivityResult(
@@ -70,6 +71,11 @@ class MainActivity : ComponentActivity() {
                             OverlayService.EXTRA_RESULT_DATA,
                             result.data
                         )
+
+                        putExtra(
+                            OverlayService.EXTRA_ALLOW_ONLINE_TRANSLATION,
+                            pendingAllowOnlineTranslationForSession
+                        )
                     }
 
                 try {
@@ -78,6 +84,7 @@ class MainActivity : ComponentActivity() {
                         this,
                         intent
                     )
+                    pendingAllowOnlineTranslationForSession = false
 
                     Toast.makeText(
                         this,
@@ -86,6 +93,7 @@ class MainActivity : ComponentActivity() {
                     ).show()
 
                 } catch (e: Exception) {
+                    pendingAllowOnlineTranslationForSession = false
 
                     Toast.makeText(
                         this,
@@ -95,6 +103,7 @@ class MainActivity : ComponentActivity() {
                 }
 
             } else {
+                pendingAllowOnlineTranslationForSession = false
 
                 Toast.makeText(
                     this,
@@ -148,7 +157,7 @@ class MainActivity : ComponentActivity() {
             }
             MaterialTheme(colorScheme = scheme) {
                 MainScreen(
-                    onStartOverlay = { startOverlayFlow() },
+                    onStartOverlay = { allowOnline -> startOverlayFlow(allowOnline) },
                     settingsDataStore = settingsDataStore
                 )
             }
@@ -191,6 +200,7 @@ class MainActivity : ComponentActivity() {
 
             pendingStartAfterOverlayPermission =
                 false
+            pendingAllowOnlineTranslationForSession = false
 
             Toast.makeText(
                 this,
@@ -212,7 +222,8 @@ class MainActivity : ComponentActivity() {
         }, 400)
     }
 
-    private fun startOverlayFlow() {
+    private fun startOverlayFlow(allowOnlineTranslation: Boolean) {
+        pendingAllowOnlineTranslationForSession = allowOnlineTranslation
 
         Toast.makeText(
             this,
@@ -243,6 +254,7 @@ class MainActivity : ComponentActivity() {
 
                 pendingStartAfterOverlayPermission =
                     false
+                pendingAllowOnlineTranslationForSession = false
 
                 Toast.makeText(
                     this,
@@ -298,6 +310,7 @@ class MainActivity : ComponentActivity() {
             )
 
         } catch (e: Exception) {
+            pendingAllowOnlineTranslationForSession = false
 
             Toast.makeText(
                 this,
@@ -310,7 +323,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun MainScreen(
-    onStartOverlay: () -> Unit,
+    onStartOverlay: (Boolean) -> Unit,
     settingsDataStore: SettingsDataStore
 ) {
 
@@ -358,6 +371,7 @@ fun MainScreen(
     val offlineModelManager = remember { OfflineLanguageModelManager() }
     var installedOfflineLanguages by remember { mutableStateOf<Set<String>>(emptySet()) }
     var showSettings by remember { mutableStateOf(false) }
+    var showOnlineConsent by remember { mutableStateOf(false) }
     var geminiKeyInput by remember(geminiApiKey) { mutableStateOf(geminiApiKey) }
     var showGeminiKey by remember { mutableStateOf(false) }
     var showTargetLanguageMenu by remember { mutableStateOf(false) }
@@ -551,7 +565,13 @@ fun MainScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Button(
-                    onClick = onStartOverlay,
+                    onClick = {
+                        if (mode == "online") {
+                            showOnlineConsent = true
+                        } else {
+                            onStartOverlay(false)
+                        }
+                    },
                     modifier = Modifier
                         .weight(1.35f)
                         .height(56.dp),
@@ -652,14 +672,27 @@ fun MainScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(if (mode == "online") "Online mode" else "Offline mode", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                         Text(
-                            if (mode == "online") "Uses Gemini or the free fallback." else "Uses downloaded on-device translation models.",
+                            if (mode == "online") {
+                                "Recognized OCR text is sent to the selected provider only after you approve each overlay session."
+                            } else {
+                                "Uses downloaded on-device translation models. Comic text stays on this device."
+                            },
                             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Switch(
                         checked = mode == "online",
                         onCheckedChange = { isOnline ->
-                            scope.launch { settingsDataStore.setTranslationMode(if (isOnline) "online" else "offline") }
+                            scope.launch {
+                                settingsDataStore.setTranslationMode(if (isOnline) "online" else "offline")
+                            }
+                            if (isOnline) {
+                                Toast.makeText(
+                                    context,
+                                    "Online mode requires approval when you start each overlay session.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
                         },
                         colors = SwitchDefaults.colors()
                     )
@@ -876,6 +909,35 @@ fun MainScreen(
                         TextButton(onClick = { showSettings = false }) { Text("Done") }
                     },
                     shape = RoundedCornerShape(28.dp),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    textContentColor = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            if (showOnlineConsent) {
+                val providerName = if (onlineProvider == "gemini") "Google Gemini" else "MyMemory"
+                val fallbackDisclosure = if (onlineProvider == "gemini") " MyMemory may also receive text if Gemini returns an unusable result." else ""
+                AlertDialog(
+                    onDismissRequest = { showOnlineConsent = false },
+                    title = { Text("Allow online translation for this session?") },
+                    text = {
+                        Text(
+                            "IRISORA will send recognized OCR text to $providerName when you scan.$fallbackDisclosure The captured screenshot itself is not sent through this text-translation path. The provider may process or retain submitted text under its own terms. IRISORA keeps results only in the active session and discards them when the session ends."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                showOnlineConsent = false
+                                onStartOverlay(true)
+                            }
+                        ) { Text("Allow for this session") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showOnlineConsent = false }) { Text("Cancel") }
+                    },
+                    shape = RoundedCornerShape(24.dp),
                     containerColor = MaterialTheme.colorScheme.surface,
                     titleContentColor = MaterialTheme.colorScheme.onSurface,
                     textContentColor = MaterialTheme.colorScheme.onSurface
