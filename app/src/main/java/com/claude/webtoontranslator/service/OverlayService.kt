@@ -128,15 +128,23 @@ class OverlayService : Service() {
         override fun run() {
             if (!liveScanEnabled || state != State.SHOWING) return
             serviceScope.launch {
+                var frame: Bitmap? = null
                 try {
                     val capture = captureManager ?: return@launch
-                    val frame = capture.captureFrame() ?: return@launch
+                    frame = capture.captureFrame() ?: return@launch
                     val mode = settingsDataStore.scanMode.first()
-                    val scanData = prepareScanBitmap(frame, mode) ?: return@launch
+                    val scanData = prepareScanBitmap(frame, mode)
+                    if (scanData == null) {
+                        recycleTemporaryBitmap(frame)
+                        frame = null
+                        return@launch
+                    }
                     processBitmap(scanData.bitmap, scanData.offsetX, scanData.offsetY, frame)
+                    frame = null // processBitmap owns and releases both bitmaps.
                 } catch (_: Exception) {
                     // Keep live mode resilient to transient capture/OCR failures.
                 } finally {
+                    recycleTemporaryBitmap(frame)
                     if (liveScanEnabled && state == State.SHOWING) {
                         scheduleNextLiveScan()
                     }
@@ -564,9 +572,10 @@ state = State.READY
 
         serviceScope.launch {
 
+            var fullBitmap: Bitmap? = null
             try {
 
-                val fullBitmap =
+                fullBitmap =
                     capture.captureFrame()
 
                 if (fullBitmap == null) {
@@ -601,6 +610,8 @@ state = State.READY
                     showAreaSelector(
                         fullBitmap
                     )
+                    recycleTemporaryBitmap(fullBitmap)
+                    fullBitmap = null
 
                     return@launch
                 }
@@ -612,6 +623,8 @@ state = State.READY
                     )
 
                 if (scanData == null) {
+                    recycleTemporaryBitmap(fullBitmap)
+                    fullBitmap = null
 
                     state = State.READY
                     setButtonLabel("🔍")
@@ -631,8 +644,10 @@ state = State.READY
                     scanData.offsetY,
                     fullBitmap
                 )
+                fullBitmap = null // processBitmap owns and releases both bitmaps.
 
             } catch (e: Exception) {
+                recycleTemporaryBitmap(fullBitmap)
 
                 setButtonLabel("!")
                 state = State.READY
