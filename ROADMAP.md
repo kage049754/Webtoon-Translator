@@ -22,24 +22,26 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [ ] Preview, zoom, pan, and crop comic pages.
 - [ ] OCR blocks with editable text and bounding boxes.
 - [ ] Manual OCR correction and re-run translation.
-- [ ] Export translated image without modifying the original.
+- [ ] Display translated result as a session-only overlay/preview; do not write it to gallery or persistent storage.
+- [ ] If explicit export is ever offered, require a deliberate save action and keep it outside the default one-click flow.
 
 ## Phase 3 — Translation quality
 - [ ] Context-aware translation using neighboring bubbles and reading order.
 - [ ] Glossary and user terminology overrides.
-- [ ] Translation history and per-page correction memory.
+- [ ] Remove/disable automatic translation history and per-page correction persistence; keep corrections in-session only.
 - [ ] Better text layout for vertical writing, CJK line breaking, and mixed scripts.
 - [ ] Advanced background restoration/inpainting with a safe fallback.
 
 ## Phase 4 — Reader and batch workflows
 - [ ] Built-in comic reader for local folders and supported archives.
-- [ ] Batch page translation with progress, cancellation, and resumability.
-- [ ] Export formats and quality settings.
+- [ ] Batch translation only as an ephemeral active session; cancellation or exit must purge all intermediate page data (no resumable persistent queue).
+- [ ] Do not provide automatic export; any future export must be explicit, opt-in, and user-triggered.
 - [ ] Series-level language and glossary preferences.
 
 ## Phase 5 — Performance, privacy, and release readiness
 - [ ] Profile OCR/translation latency, memory, battery, and large-page behavior.
-- [ ] Offline-first audit and explicit online data disclosures.
+- [ ] Zero-retention audit across files, databases, cache, logs, backups, gallery, and process-death recovery.
+- [ ] Per-session disclosure and explicit opt-in for any cloud translation; no default uploads or server-side retention.
 - [ ] Tablet, foldable, landscape, and accessibility validation.
 - [ ] Release signing and reproducible release workflow.
 - [ ] Physical-device smoke tests and crash-free verification.
