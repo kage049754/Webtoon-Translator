@@ -949,8 +949,10 @@ state = State.READY
                 scanBitmap = null
                 fullBitmap = null
             } catch (cancelled: CancellationException) {
+                removeAreaSelector()
                 throw cancelled
             } catch (e: Exception) {
+                removeAreaSelector()
                 state = State.READY
                 setButtonLabel("!")
                 Toast.makeText(
@@ -989,17 +991,19 @@ state = State.READY
 
         selector.onSelectionCancelled =
             {
+                // A late cancel callback must not reset a scan that has already
+                // claimed WORKING after a successful selection.
+                if (state == State.SELECTING_AREA) {
+                    removeAreaSelector()
+                    state = State.READY
+                    setButtonLabel("🔍")
 
-                removeAreaSelector()
-
-                state = State.READY
-                setButtonLabel("🔍")
-
-                Toast.makeText(
-                    this,
-                    "Area selection cancelled",
-                    Toast.LENGTH_SHORT
-                ).show()
+                    Toast.makeText(
+                        this,
+                        "Area selection cancelled",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             }
 
         val overlayType =
