@@ -319,13 +319,22 @@ class OverlayService : Service() {
 
         } catch (e: Exception) {
 
-            setButtonLabel("!")
+            // A projection without a working capture pipeline cannot provide
+            // translations. Tear down the partially initialized session instead
+            // of falling through into State.READY with a dead capture manager.
+            captureManager?.stop()
+            captureManager = null
+            mediaProjection?.stop()
+            mediaProjection = null
 
             Toast.makeText(
                 this,
-                "Screen capture setup failed: ${e.message}",
+                "Screen capture setup failed: ${e.message}. Start the overlay again to retry.",
                 Toast.LENGTH_LONG
             ).show()
+
+            stopSelf()
+            return START_NOT_STICKY
         }
 
         // Offline language packs are not downloaded automatically at overlay startup.
