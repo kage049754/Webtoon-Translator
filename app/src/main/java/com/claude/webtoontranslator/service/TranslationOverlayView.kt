@@ -30,8 +30,17 @@ class TranslationOverlayView(context: Context) : View(context) {
     var items: List<OverlayItem> = emptyList()
         set(value) {
             field = value
+            contentDescription = OverlayAccessibilitySummary.from(
+                value.map { it.translatedText }
+            )
             invalidate()
         }
+
+    init {
+        isFocusable = true
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+    }
 
     var fontScale: Float = 1.0f
     var overlayOpacity: Float = 0.92f
