@@ -592,44 +592,24 @@ state = State.READY
             var fullBitmap: Bitmap? = null
             try {
 
-                fullBitmap =
-                    capture.captureFrame()
-
-                if (fullBitmap == null) {
-
-                    setButtonLabel("!")
-                    state = State.READY
-
+                /*
+                 * Area selection does not need a screen snapshot. Resolve the mode
+                 * first so the selector can open without allocating a full-screen
+                 * bitmap that would immediately be discarded.
+                 */
+                val scanMode = settingsDataStore.scanMode.first()
+                if (scanMode == "select_area") {
+                    state = State.SELECTING_AREA
+                    setButtonLabel("▣")
+                    showAreaSelector()
                     return@launch
                 }
 
-                /*
-                 * Check the selected scan mode.
-                 */
-                val scanMode =
-                    settingsDataStore
-                        .scanMode
-                        .first()
+                fullBitmap = capture.captureFrame()
 
-                if (
-                    scanMode ==
-                    "select_area"
-                ) {
-
-                    /*
-                     * User selected "Select Area".
-                     * Show selector first.
-                     */
-                    state = State.SELECTING_AREA
-
-                    setButtonLabel("▣")
-
-                    showAreaSelector(
-                        fullBitmap
-                    )
-                    recycleTemporaryBitmap(fullBitmap)
-                    fullBitmap = null
-
+                if (fullBitmap == null) {
+                    setButtonLabel("!")
+                    state = State.READY
                     return@launch
                 }
 
@@ -915,7 +895,6 @@ state = State.READY
 
         serviceScope.launch {
             var fullBitmap: Bitmap? = null
-            var scanBitmap: Bitmap? = null
 
             try {
                 settingsDataStore.saveScanArea(
@@ -958,18 +937,14 @@ state = State.READY
                     return@launch
                 }
 
-                val croppedBitmap = scanData.bitmap
-                scanBitmap = croppedBitmap
-
+                // processBitmap takes ownership of both temporary bitmaps.
                 processBitmap(
-                    croppedBitmap,
+                    scanData.bitmap,
                     scanData.offsetX,
                     scanData.offsetY,
                     frame
                 )
 
-                // processBitmap owns and releases both bitmaps.
-                scanBitmap = null
                 fullBitmap = null
             } catch (cancelled: CancellationException) {
                 removeAreaSelector()
@@ -984,17 +959,12 @@ state = State.READY
                     Toast.LENGTH_LONG
                 ).show()
             } finally {
-                recycleTemporaryBitmap(scanBitmap)
-                if (fullBitmap !== scanBitmap) {
-                    recycleTemporaryBitmap(fullBitmap)
-                }
+                recycleTemporaryBitmap(fullBitmap)
             }
         }
     }
 
-    private fun showAreaSelector(
-        bitmap: Bitmap
-    ) {
+    private fun showAreaSelector() {
 
         removeAreaSelector()
 
