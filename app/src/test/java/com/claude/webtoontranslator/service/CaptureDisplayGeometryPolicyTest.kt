@@ -38,4 +38,35 @@ class CaptureDisplayGeometryPolicyTest {
         assertEquals(2000, CaptureDisplayGeometryPolicy.cropWidth(2000, geometry))
         assertEquals(1080, CaptureDisplayGeometryPolicy.cropHeight(1200, geometry))
     }
+
+    @Test fun capturedAppWindowUsesItsReportedDimensionsAndDisplayDensity() {
+        val display = CaptureDisplayGeometry(2400, 1080, 440)
+
+        val captured = CaptureDisplayGeometryPolicy.forCapturedContent(
+            display,
+            1280,
+            720
+        )
+
+        assertEquals(CaptureDisplayGeometry(1280, 720, 440), captured)
+        assertTrue(
+            CaptureDisplayGeometryPolicy.requiresReconfigure(
+                display,
+                captured!!
+            )
+        )
+    }
+
+    @Test fun invalidCapturedWindowDimensionsAreIgnored() {
+        val display = CaptureDisplayGeometry(2400, 1080, 440)
+
+        assertEquals(
+            null,
+            CaptureDisplayGeometryPolicy.forCapturedContent(display, 0, 720)
+        )
+        assertEquals(
+            null,
+            CaptureDisplayGeometryPolicy.forCapturedContent(display, 1280, -1)
+        )
+    }
 }

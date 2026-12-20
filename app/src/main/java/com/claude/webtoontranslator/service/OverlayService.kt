@@ -302,6 +302,12 @@ class OverlayService : Service() {
             mediaProjection?.registerCallback(
                 object : MediaProjection.Callback() {
 
+                    override fun onCapturedContentResize(width: Int, height: Int) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                            captureManager?.updateCapturedContentSize(width, height)
+                        }
+                    }
+
                     override fun onStop() {
                         // Projection callbacks can race service teardown. Release each
                         // resource independently so one platform exception cannot leave
