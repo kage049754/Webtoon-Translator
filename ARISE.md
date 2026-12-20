@@ -12,7 +12,7 @@ When the user says **ARISE**, resume IRISORA development from the latest GitHub 
 6. Run inexpensive targeted checks during development. Review the complete batch diff for compatibility, regressions, privacy, lifecycle/resource cleanup, accessibility, and maintainability.
 7. Commit and push once per logical batch after review and targeted checks pass. Never force-push or overwrite user work.
 8. Wait for the actual fast-validation CI result after the push. Inspect logs and reports on failure, fix the cause, and rebuild until the relevant checks pass.
-9. Build an APK at meaningful Android milestones, release candidates, or when explicitly requested—not after every minor edit. Verify the APK exists, inspect the artifact, record its SHA-256, and verify the downloaded APK when the tools permit.
+9. Build an APK at meaningful Android milestones, release candidates, or when explicitly requested—not after every minor edit. Trigger it through manual dispatch, a `v*` tag, or a milestone commit whose message contains `[build-apk]`. Verify the APK exists, inspect the artifact, record its SHA-256, and verify the downloaded APK when the tools permit.
 10. Update IMPLEMENTATION_STATUS.md and ROADMAP.md with commit, workflow, test, artifact, checksum, and runtime evidence. Mark unverified behavior as unverified.
 11. Automatically select and begin the next unfinished task after each completed batch or milestone while the conversation remains active. Do not ask for permission to continue or stop after one feature, commit, build, or roadmap item.
 12. While a workflow is queued or running, work on independent safe tasks in parallel where practical, then return to the actual result. Do not endlessly poll a stuck workflow or claim a queued/running workflow passed.

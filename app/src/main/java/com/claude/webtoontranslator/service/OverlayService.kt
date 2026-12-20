@@ -748,10 +748,9 @@ state = State.READY
     ) {
         try {
 
-        // One complete snapshot per tap. Avoid retaining partial OCR regions from
-        // previous frames, which can create oversized/stale merged translations.
+        // One complete in-memory snapshot per tap. OCR and translation results are
+        // not cached between scans or written to persistent storage.
         val performanceMode = settingsDataStore.performanceMode.first()
-        val scanRect: Rect? = null
         val ocrBitmap = bitmap
 
         val blocks =
@@ -771,10 +770,7 @@ state = State.READY
                         block.boundingBox
                     )
 
-                adjustedRect.offset(
-                    offsetX + (scanRect?.left ?: 0),
-                    offsetY + (scanRect?.top ?: 0)
-                )
+                adjustedRect.offset(offsetX, offsetY)
 
                 TextBlockResult(
                     text = block.text,

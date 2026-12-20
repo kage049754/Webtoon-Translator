@@ -52,7 +52,7 @@ This is the default Godhood workflow for this repository and the reusable standa
 4. Implement the batch without committing or pushing every small edit. Run inexpensive targeted checks during development: formatting, static checks, focused unit tests, and focused inspections. Do not run a full APK build after every minor change unless a specific failure requires it.
 5. Before publishing, review the entire batch diff for correctness, compatibility, regressions, lifecycle/resource cleanup, privacy, accessibility, performance, and maintainability. Keep batches focused; do not accumulate one enormous set of unrelated unreviewed changes.
 6. Commit and push once per logical batch after its review and targeted checks pass. Never overwrite user work or force-push to bypass a conflict.
-7. Run full CI and APK assembly at meaningful milestones, release candidates, or when Android integration/build confidence requires it—not after every small edit. Prefer separate fast validation (unit/static checks on normal pushes and pull requests) from heavier APK artifact production (manual milestone dispatch, release tags, or an explicitly requested build). Use Gradle caching and incremental tasks where safe; avoid unnecessary `clean` builds.
+7. Run full CI and APK assembly at meaningful milestones, release candidates, or when Android integration/build confidence requires it—not after every small edit. Prefer separate fast validation (unit/static checks on normal pushes and pull requests) from heavier APK artifact production (manual milestone dispatch, `v*` release tags, or a milestone commit with `[build-apk]` in its message). Use Gradle caching and incremental tasks where safe; avoid unnecessary `clean` builds.
 8. Wait for actual workflow completion. Inspect job summaries and logs. A queued or running workflow is not a pass. If a check fails, identify the failing step and root cause, fix it in the current or next focused batch, rerun the relevant checks, and repeat until the required checks pass.
 9. Verify the actual output: confirm the APK exists and is non-empty, inspect artifact availability, record its SHA-256, and verify the downloaded artifact when the tooling permits. For runtime-sensitive behavior, use emulator or physical-device evidence where available; compilation alone is not runtime verification.
 10. Update ROADMAP.md and IMPLEMENTATION_STATUS.md with commit, workflow, test, artifact, checksum, and runtime evidence. Mark unverified behavior as unverified; never convert assumptions into completed status.
@@ -61,7 +61,7 @@ This is the default Godhood workflow for this repository and the reusable standa
 ### CI efficiency rules
 
 - Keep quick feedback inexpensive and frequent; reserve full APK builds for meaningful integration milestones.
-- Prefer a fast validation workflow on pushes and pull requests and a separately triggered APK workflow for milestone verification.
+- Prefer a fast validation workflow on pushes and pull requests and a separately triggered APK workflow for milestone verification; use `[build-apk]` in a milestone commit message when API-based dispatch is unavailable.
 - Preserve a reliable path to produce an APK on demand; do not remove artifact verification or checksums to make CI appear faster.
 - Use dependency/build caches and incremental Gradle tasks when they are safe and deterministic.
 - Do not let a long-running or stuck workflow cause endless polling. Inspect available logs, wait a reasonable interval, and investigate the cause.
@@ -77,7 +77,7 @@ A task is complete only when:
 - Its acceptance criteria are met.
 - Relevant tests pass.
 - The actual workflow result is successful when CI is applicable.
-- APK output is verified for Android changes.
+- APK output is verified at Android milestones and release candidates; minor Android changes use fast validation until the next APK milestone.
 - Runtime behavior is tested or explicitly marked as not yet runtime-verified.
 - Documentation/status accurately reflects the evidence.
 

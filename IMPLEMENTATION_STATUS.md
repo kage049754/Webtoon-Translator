@@ -6,7 +6,7 @@ Last updated: 2026-12-21
 
 - Repository: https://github.com/kage049754/Webtoon-Translator
 - Active branch: `improve/irisora-overlay-polish`
-- Latest implementation commit: `e1252dc6007c2868e9a178408e58aeecd8bc8988`
+- Latest implementation commit: `0042db835f5b28c3c100fba5d0f4038c09c5c1cf`
 - Android stack: Kotlin, Jetpack Compose, AndroidX DataStore, ML Kit OCR and on-device translation.
 - Implemented user-facing capability: floating MediaProjection overlay, scan-area selection, offline translation, optional MyMemory/Gemini online providers, secure Gemini key storage, overlay typography and background settings.
 - The image translation studio, reader, and batch workflows are roadmap items, not implemented features.
@@ -16,15 +16,15 @@ Last updated: 2026-12-21
 ### Fast validation
 
 - Workflow: Validate and Build Milestone APK
-- Run: #225 / ID `50651185595`
-- Commit: `e1252dc6007c2868e9a178408e58aeecd8bc8988`
+- Run: #227 / ID `50651729627`
+- Commit: `0042db835f5b28c3c100fba5d0f4038c09c5c1cf`
 - Result: **success**
 - Job: Fast validation (unit tests) — success.
 - Command: `gradle testDebugUnitTest --no-daemon --stacktrace`
 - Build output: `BUILD SUCCESSFUL in 1m 32s`.
 - Unit-test source cases: 24 total — six OCR sanitizer, four per-session online-consent policy, five reading-order policy, and nine OCR recognizer-selection policy tests.
 - The milestone APK job was correctly skipped for this ordinary push.
-- Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50651185595
+- Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50651729627
 
 ### Latest verified APK artifact
 
@@ -37,7 +37,7 @@ Last updated: 2026-12-21
 - Artifact: `irisora-debug-apk`, ID `17375296948`.
 - Artifact ZIP SHA-256: `ab916c2da9e788f0bfbb42cfc41188b76363becfade6637ddaa1b58429988233`.
 - Download: https://github.com/kage049754/Webtoon-Translator/actions/runs/50648516593
-- This APK predates the latest in-app logo and Fast OCR changes. A fresh APK from the latest commit has not yet been produced.
+- This APK predates the latest in-app logo, Fast OCR, and cache-removal changes. A fresh milestone APK is being triggered by the `[build-apk]` commit marker.
 
 ## Verified implementation improvements
 
@@ -48,6 +48,7 @@ Last updated: 2026-12-21
 - The full-screen scan cancellation path releases its captured bitmap before propagating cancellation.
 - Online translation is offline by default and requires explicit approval for each active overlay session. Only OCR text is sent through the text-translation path; the screenshot itself is not uploaded by that path. Provider-side processing and retention are disclosed.
 - OCR and translation cancellation propagates through recognizers and providers. MyMemory chunk concurrency uses a coroutine-aware semaphore and cancellable retry delays.
+- Removed 134 lines of unused live-scan/frame-signature code and an unused in-memory translation-result cache from `OverlayService`; active translation remains session-only in the visible overlay.
 - Reading-order sorting is extracted into a pure Kotlin policy and covered by five tests for Japanese right-to-left rows, Korean/webtoon left-to-right order, overlapping row bands, stable empty/single-item behavior, and row direction.
 - The reading-order test compilation regression was fixed by explicitly typing the empty input as `List<ReadingOrderItem<String>>`.
 - The app header now uses the actual monochrome IRISORA launcher artwork rather than a placeholder star. This UI change passed run #222 / ID `50650738615`.
@@ -56,12 +57,13 @@ Last updated: 2026-12-21
 
 ## Audit findings — outstanding
 
-- Fast-mode unchanged-frame detection is still not wired into `processBitmap`; `startLiveTranslation` currently has no active call site. Do not claim frame-skip/live translation optimization is implemented.
+- Unused live-scan and frame-signature code, including the unused in-memory `lastOverlayItems` translation cache, has been removed. Live scanning and unchanged-frame skipping are not implemented; do not claim those features exist.
 - Balanced and Quality currently retain full recognizer coverage; their recognition behavior is not yet materially differentiated. Fast mode only reduces recognizer work for repeated Japanese/Korean scans after a script has been detected.
 - Rotation, density changes, foldables, overlay geometry/clipping, accessibility, and physical-device behavior remain unverified.
-- A full zero-retention audit across cache/files/logs/crash reporting and process-death recovery remains pending. Static inspection found DataStore use for preferences, API-key configuration, and scan-area coordinates; no persistent comic-page storage path was found in the inspected files. This is not a complete audit.
+- Static audit of 16 key Android source/config files found no page-content writes through file-output APIs, MediaStore, Room/SQLite, app cache/file directories, or logging APIs. DataStore stores preferences, translation settings, scan-area coordinates, and the encrypted Gemini API-key setting; the manifest disables Android backup and cleartext traffic. This is source inspection only, not a complete zero-retention proof.
+- A full zero-retention audit across SDK-internal storage, process-death recovery, crash reporting, runtime file-system behavior, and provider-side retention remains pending.
 - No physical Android device runtime test has been recorded in this session.
-- A fresh APK for the latest commit remains pending. Normal pushes run unit tests; APK production is reserved for milestone dispatch or version tags.
+- A fresh APK for the latest commit remains pending until the `[build-apk]` milestone workflow completes. Normal pushes run unit tests; APK production is reserved for manual dispatch, version tags, or explicitly marked milestone commits.
 
 ## Product and privacy decisions
 

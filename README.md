@@ -25,7 +25,7 @@ IRISORA is an Android visual-comic translation app for webtoons, manhwa, manga, 
 ## Build and verification
 
 - Normal pushes and pull requests run unit tests.
-- A milestone debug APK is built on manual workflow dispatch or a `v*` version tag.
+- A milestone debug APK is built on manual workflow dispatch, a `v*` version tag, or a milestone commit whose message contains `[build-apk]`.
 - The APK job verifies the output file, records its SHA-256, and uploads the artifact.
 - See [GitHub Actions](https://github.com/kage049754/Webtoon-Translator/actions) and [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for verified results.
 
