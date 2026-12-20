@@ -35,12 +35,19 @@ Last updated: 2026-12-20
 - Logo: simple modern black-and-white.
 - Supported content category: webtoons, manhwa, manga, manhua, and other illustrated comics.
 - Experience: floating overlay plus image translation studio.
-- Privacy: hybrid/offline-first, online providers optional.
-- Planned capabilities: advanced background restoration, glossary, batch translation, manual OCR correction, translation history, export, and built-in comic reader.
+- Privacy: zero-retention content handling is mandatory; online providers remain optional and must be explicitly disclosed before upload.
+- Planned capabilities: advanced background restoration, session-only glossary and OCR correction, ephemeral batch translation, and an optional reader that does not persist imported comic content or reading history.
+
+## Latest privacy implementation (commit series through 78d3c1a)
+
+- Removed in-memory translation-result caches that could retain recognized comic text beyond a single request.
+- Removed automatic offline translation model downloads when the floating overlay starts; model installation must be deliberate.
+- Disabled Android Auto Backup for app-private data.
+- These changes do not prove full zero-retention. Temporary bitmap release paths, cache directories, logs, crash reporting, and provider retention still require audit and tests.
 
 ## Current work
 
 - GODHOOD and ARISE governance documents: established on the branding foundation branch.
-- Zero-retention behavior: requirement recorded in GODHOOD and roadmap; implementation audit not yet performed.
+- Zero-retention behavior: requirement recorded in GODHOOD and roadmap. Initial code changes remove process-local OCR/translation result caches, stop automatic offline model downloads at overlay startup, and disable Android app-data backup. Full capture/bitmap lifecycle audit, disk/cache/log verification, and runtime tests remain pending.
 - IRISORA branding integration: in progress.
 - Detailed source audit and zero-retention implementation audit: pending.
