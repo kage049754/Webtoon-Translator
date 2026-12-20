@@ -43,8 +43,27 @@ class ReadingOrderPolicyTest {
         )
     }
 
+    @Test fun overlappingVerticalBandsStayInTheSameReadingRow() {
+        val items = listOf(
+            ReadingOrderItem("left", left = 0, top = 0, bottom = 100),
+            ReadingOrderItem("right", left = 180, top = 20, bottom = 120),
+            ReadingOrderItem("next-row", left = 0, top = 150, bottom = 250)
+        )
+
+        assertEquals(
+            listOf("left", "right", "next-row"),
+            ReadingOrderPolicy.sort(items, rightToLeft = false)
+        )
+    }
+
     @Test fun emptyAndSingleItemInputsRemainStable() {
-        assertEquals(emptyList<String>(), ReadingOrderPolicy.sort(emptyList(), rightToLeft = true))
+        assertEquals(
+            emptyList<String>(),
+            ReadingOrderPolicy.sort(
+                emptyList<ReadingOrderItem<String>>(),
+                rightToLeft = true
+            )
+        )
         assertEquals(
             listOf("only"),
             ReadingOrderPolicy.sort(
