@@ -1402,8 +1402,7 @@ state = State.READY
                 )
             )
             .setSmallIcon(
-                android.R.drawable
-                    .ic_menu_view
+                R.drawable.ic_irisora_notification
             )
             .setContentIntent(
                 pendingIntent

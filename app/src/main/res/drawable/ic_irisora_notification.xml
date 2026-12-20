@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- White-only open-book silhouette for Android's monochrome status bar. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,7.1 C9.1,5.2 5.8,4.8 2.5,6.1 V19.2 C6,18 9.1,18.5 12,20.5 C14.9,18.5 18,18 21.5,19.2 V6.1 C18.2,4.8 14.9,5.2 12,7.1 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M11,8.9 V18.1 C8.8,16.8 6.3,16.4 4.2,17.1 V7.8 C6.7,7.1 9.1,7.5 11,8.9 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M13,8.9 V18.1 C15.2,16.8 17.7,16.4 19.8,17.1 V7.8 C17.3,7.1 14.9,7.5 13,8.9 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,1.5 L13.2,4.4 L16.1,5.6 L13.2,6.8 L12,9.7 L10.8,6.8 L7.9,5.6 L10.8,4.4 Z" />
+</vector>
