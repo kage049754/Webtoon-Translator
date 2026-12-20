@@ -75,11 +75,19 @@ class TextRecognitionManager {
         val merged = mergeNearbyLines(deduplicated)
         updatePreferredScript(merged)
 
-        // Manga: right-to-left within the same vertical band, then top-to-bottom.
-        return merged.sortedWith(
-            compareBy<TextBlockResult> { it.boundingBox.top / 80 }
-                .thenByDescending { it.boundingBox.left }
-                .thenBy { it.boundingBox.top }
+        // Japanese manga conventionally reads right-to-left; Korean webtoons
+        // and most modern Chinese comics read left-to-right. Group overlapping
+        // vertical bands so rows stay top-to-bottom without reversing every script.
+        return ReadingOrderPolicy.sort(
+            merged.map { block ->
+                ReadingOrderItem(
+                    value = block,
+                    left = block.boundingBox.left,
+                    top = block.boundingBox.top,
+                    bottom = block.boundingBox.bottom
+                )
+            },
+            rightToLeft = preferredScript == "japanese"
         )
     }
 
