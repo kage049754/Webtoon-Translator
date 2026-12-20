@@ -5,17 +5,17 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 ## Phase 0 — Foundation and identity
 - [x] Confirm product identity: IRISORA — Stories Beyond Language.
 - [x] Define GODHOOD engineering constitution and ARISE execution protocol.
-- [ ] Apply monochrome brand system consistently across launcher, app shell, dialogs, and notifications (launcher and in-app header mark are aligned; remaining surfaces still need review).
+- [ ] Apply monochrome brand system consistently across launcher, app shell, dialogs, and notifications (launcher, in-app header, and notification status-bar icon use the monochrome mark; dialogs and remaining surfaces still need review).
 - [x] Explain zero-retention, no-history, and per-session online text consent on the home screen.
-- [x] Establish automated unit-test baseline and regression checks (40 source test cases: six OCR sanitizer, four online-consent policy, five reading-order policy, nine recognizer-selection policy, five OCR script-detection policy, three cancellation-policy cases, three resource-close policy cases, and five capture-geometry policy cases; normal pushes run unit validation, while APK production is milestone-triggered).
+- [x] Establish automated unit-test baseline and regression checks (46 source test cases: six OCR sanitizer, four online-consent policy, five reading-order policy, nine recognizer-selection policy, five OCR script-detection policy, six translation-script policy, three cancellation-policy cases, three resource-close policy cases, and five capture-geometry policy cases; normal pushes run unit validation, while APK production is milestone-triggered).
 - [x] Document architecture, data flows, permissions, and provider privacy (`ARCHITECTURE.md`; implementation facts reviewed against the manifest, activity, managers, and settings store).
 
 ## Phase 1 — Stabilize existing translator
 - [ ] Audit MediaProjection and foreground-service lifecycle across Android versions (partial hardening merged: capture initialization failure stops the service; capture/projection cleanup is idempotent; scan jobs are cancelled before SDK cleanup; each recognizer/translator is closed independently; default-display rotation/density changes resize the capture pipeline; Android-version matrix and device runtime remain unverified).
 - [ ] Audit OCR recognizer selection, concurrency, deduplication, reading order, and memory pressure. Reading-order, Fast-mode selection, and script-detection policies have pure Kotlin tests; ML Kit runtime behavior and performance remain unverified.
-- [ ] Expand OCR and translation regression tests with representative multilingual image fixtures (current 40 tests cover sanitizer, consent, reading order, recognizer selection, script detection, cancellation, resource-close, and capture-geometry policies; no image-based OCR fixtures yet).
+- [ ] Expand OCR and translation regression tests with representative multilingual image fixtures (current 46 tests cover sanitizer, consent, reading order, recognizer selection, OCR/translation script detection, cancellation, resource-close, and capture-geometry policies; no image-based OCR fixtures yet).
 - [ ] Improve cancellation, retry, timeout, and provider error handling (partial fixes merged in PRs #4 and #6: offline model inventory propagates coroutine cancellation; overlay shutdown cancels scan jobs before closing ML Kit clients; three tests each cover cancellation and independent resource cleanup).
-- [ ] Validate offline model download/install/remove and supported language pairs.
+- [ ] Validate offline model download/install/remove and supported language pairs (Latin-script Spanish/French text now defers to ML Kit language identification instead of being assumed English; six policy tests passed in run #297).
 - [x] Add a screen-reader text summary and polite live updates for translated overlay content (run #237 passed; individual virtual nodes and device-level TalkBack behavior remain).
 - [ ] Verify overlay geometry, clipping, rotation, density, and full accessibility behavior (partial implementation merged in PR #7: default-display changes resize the virtual display and replace the ImageReader safely; unit tests cover geometry changes; physical rotation/foldable runtime behavior remains unverified).
 

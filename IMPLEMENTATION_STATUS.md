@@ -6,36 +6,34 @@ Last updated: 2026-12-21
 
 - Repository: https://github.com/kage049754/Webtoon-Translator
 - Active development branch: `improve/irisora-overlay-polish`; focused changes are validated on PR branches before merge.
-- Latest implementation commit: `38fa0fee436eff1fceda559d6541a888156dbbf6` (PRs #2–#7 merged; capture teardown, rotation/density-aware capture, OCR script detection, cancellation-safe model inventory, ML Kit shutdown hardening, architecture/privacy docs, and continuous ARISE governance).
+- Latest implementation commit: `25c1f0f8baf38536be79390eb24e2f39c0dac957` (PRs #2–#9 merged; capture teardown/rotation, OCR and translation script detection, cancellation-safe model inventory, ML Kit shutdown, monochrome notification branding, architecture/privacy docs, and continuous ARISE governance).
 - Android stack: Kotlin, Jetpack Compose, AndroidX DataStore, ML Kit OCR and on-device translation.
 - Implemented user-facing capability: floating MediaProjection overlay, scan-area selection, offline translation, optional MyMemory/Gemini online providers, secure Gemini key storage, overlay typography and background settings.
 - The image translation studio, reader, and batch workflows are roadmap items, not implemented features.
 
 ## Latest verified CI
 
-### Previous combined-code milestone APK (before PR #7)
+### Previous combined-code milestone APK (before PRs #7–#9)
 
 - Workflow: Validate and Build Milestone APK
 - Run: #279 / ID `50693251738`
 - Commit: `d38728a5156982be6eb01a1a5bda1a10aa5a1b8b` on `improve/irisora-overlay-polish` (PRs #2–#6 merged).
 - Result: **success** — unit tests, zero-retention source guard, debug APK assembly, APK verification, and artifact upload all completed.
-- Unit-test command: `gradle testDebugUnitTest --no-daemon --stacktrace`; output: `BUILD SUCCESSFUL in 1m 15s`.
-- Guard: 19 production Kotlin files and 20 reviewed settings keys scanned.
-- APK: `app-debug.apk`, 123,325,520 bytes (118 MiB); SHA-256 `f4605f49497ec072a71b02b3beaf7200ab8a7797f4405dfa1a1c8d2b23887508`.
+- APK SHA-256: `f4605f49497ec072a71b02b3beaf7200ab8a7797f4405dfa1a1c8d2b23887508`; size 123,325,520 bytes.
 - Artifact: `irisora-debug-apk`, ID `17393048109`; ZIP SHA-256 `36ced0cfd86bbe2ec3ae624fe9cb9b303293cd68a0200b86e6608b52d77b166a`.
 - Download: https://github.com/kage049754/Webtoon-Translator/actions/runs/50693251738/artifacts/17393048109
-- This APK predates PR #7's rotation-aware capture support.
+- This APK predates PR #7 rotation support, PR #8 Latin-language identification, and PR #9 notification branding.
 
-### Rotation-aware capture (PR #7, merged)
+### Latest merged-code validation
 
-- PR: https://github.com/kage049754/Webtoon-Translator/pull/7
-- Run: #287 / ID `50694175980`, commit `47f63c5086255d8e7f61fe684a126708d86fed93`.
+- Run: #297 / ID `50694851003`
+- Commit: `25c1f0f8baf38536be79390eb24e2f39c0dac957` on `improve/irisora-overlay-polish`.
 - Result: **success** — unit tests and zero-retention source guard passed.
-- Build output: `BUILD SUCCESSFUL in 1m 16s`.
-- Guard: 20 production Kotlin files and 20 reviewed settings keys scanned.
-- Changes: listen for default-display geometry/density changes; resize the MediaProjection virtual display; swap ImageReader surfaces under a capture lock; preserve the previous working surface if resize fails; release the listener/reader on startup failure.
-- Five pure Kotlin geometry tests passed. Physical rotation/foldable runtime behavior remains unverified.
-- A fresh milestone APK build with PR #7 is triggered by this commit.
+- Build output: `BUILD SUCCESSFUL in 1m 27s`.
+- Guard: 21 production Kotlin files and 20 reviewed settings keys scanned; no prohibited page-content persistence or logging APIs detected.
+- PR #8: Latin-script Spanish/French text now uses ML Kit Language ID instead of being prematurely classified as English; six tests passed.
+- PR #9: foreground notification now uses the monochrome IRISORA open-book mark.
+- A fresh milestone APK build including PRs #7–#9 is triggered by this commit.
 
 ### Merged manager shutdown hardening
 
@@ -77,6 +75,8 @@ Last updated: 2026-12-21
 - Offline model inventory now preserves coroutine cancellation while continuing to treat ordinary model-query errors as unavailable. Three regression tests cover success, ordinary failure, and cancellation propagation (PR #4 merged; runs #262 and #265 passed).
 - PR #6 (merged) moves service-scope cancellation ahead of SDK cleanup and makes recognizer/translator close operations independent; three tests passed on run #275.
 - PR #7 (merged) updates the capture pipeline on default-display rotation/density changes and swaps the ImageReader surface safely; five geometry policy tests passed on run #287.
+- PR #8 (merged) routes Latin-script text through ML Kit language identification so Spanish/French are not automatically treated as English; six tests passed on run #297.
+- PR #9 (merged) replaces the generic foreground-service notification glyph with a white monochrome IRISORA open-book mark.
 - The latest APK artifact is run #273 and predates PR #6. PR #6 passed validation on #275 and has now merged; this commit triggers a fresh APK build with the full merged code.
 
 ## Static zero-retention guard
