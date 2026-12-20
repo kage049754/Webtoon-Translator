@@ -12,9 +12,9 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 
 ## Phase 1 — Stabilize existing translator
 - [ ] Audit MediaProjection and foreground-service lifecycle across Android versions (partial hardening merged: capture initialization failure stops the service; capture/projection and ML Kit teardown are independently guarded; Android-version matrix and device runtime remain unverified).
-- [ ] Audit OCR recognizer selection, concurrency, deduplication, reading order, and memory pressure. Reading-order and Fast-mode selection policies have pure Kotlin tests; ML Kit runtime behavior and performance remain unverified.
+- [ ] Audit OCR recognizer selection, concurrency, deduplication, reading order, and memory pressure. Reading-order, Fast-mode selection, and script-detection policies have pure Kotlin tests; ML Kit runtime behavior and performance remain unverified.
 - [ ] Expand OCR and translation regression tests with representative multilingual image fixtures (current 24 tests cover sanitizer, consent policy, reading-order logic, and recognizer-selection policy; no image-based OCR fixtures yet).
-- [ ] Improve cancellation, retry, timeout, and provider error handling.
+- [ ] Improve cancellation, retry, timeout, and provider error handling (partial fix: offline model inventory now propagates coroutine cancellation instead of converting it to an unavailable-model result; three unit tests pass on PR #4).
 - [ ] Validate offline model download/install/remove and supported language pairs.
 - [x] Add a screen-reader text summary and polite live updates for translated overlay content (run #237 passed; individual virtual nodes and device-level TalkBack behavior remain).
 - [ ] Verify overlay geometry, clipping, rotation, density, and full accessibility behavior.
