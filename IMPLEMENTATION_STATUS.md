@@ -5,8 +5,8 @@ Last updated: 2026-12-21
 ## Repository baseline
 
 - Repository: https://github.com/kage049754/Webtoon-Translator
-- Active branch: `improve/irisora-overlay-polish`
-- Latest implementation commit: `e4ac94ffacde1b3a8c7ca5002aceae45c7d6fabd`
+- Active development branch: `improve/irisora-overlay-polish`; focused changes are validated on PR branches before merge.
+- Latest merged implementation commit: `4fcef527c8fb59acd4c0f2b03721d24adcbd7fc5` (offline model cancellation fix via PR #4; Japanese OCR script detection via PR #3; capture teardown via PR #2). Architecture documentation commit: `623f5e637c0ccaa3d3b6e5615ea31f04f798211c`.
 - Android stack: Kotlin, Jetpack Compose, AndroidX DataStore, ML Kit OCR and on-device translation.
 - Implemented user-facing capability: floating MediaProjection overlay, scan-area selection, offline translation, optional MyMemory/Gemini online providers, secure Gemini key storage, overlay typography and background settings.
 - The image translation studio, reader, and batch workflows are roadmap items, not implemented features.
@@ -15,16 +15,31 @@ Last updated: 2026-12-21
 
 ### Fast validation
 
-- Workflow: Validate and Build Milestone APK
-- Run: #227 / ID `50651729627`
-- Commit: `0042db835f5b28c3c100fba5d0f4038c09c5c1cf`
-- Result: **success**
-- Job: Fast validation (unit tests) — success.
-- Command: `gradle testDebugUnitTest --no-daemon --stacktrace`
-- Build output: `BUILD SUCCESSFUL in 1m 32s`.
-- Unit-test source cases: 24 total — six OCR sanitizer, four per-session online-consent policy, five reading-order policy, and nine OCR recognizer-selection policy tests.
-- The milestone APK job was correctly skipped for this ordinary push.
-- Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50651729627
+- Latest code validation before the model-cancellation merge: run #262 / ID `50691611787`; the active branch was independently validated at run #266 / ID `50691864218` after PR #3 merged.
+- Commit: `87bdb0f4e88cbe01c5cbed1227ee7551376adb3d` on `fix/irisora-script-detection` (PR #3 merged).
+- Result: **success** — unit tests and zero-retention source guard both passed.
+- Command: `gradle testDebugUnitTest --no-daemon --stacktrace`; output: `BUILD SUCCESSFUL in 1m 34s`.
+- Guard output: 17 production Kotlin files and 20 reviewed DataStore settings keys scanned; no prohibited page-content persistence or logging APIs detected.
+- The milestone APK job was skipped; no APK was produced by this run.
+- Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50691455246
+
+Latest documentation validation:
+- Run #258 / ID `50691518010`, commit `500b150bd76972c8adc1b63ceb000920c2899d91` on `docs/irisora-architecture-main`.
+- Result: **success** — unit tests and zero-retention source guard passed.
+- The milestone APK job was skipped.
+- Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50691518010
+
+Latest offline-model cancellation validation:
+- Run #262 / ID `50691611787`, commit `c5a816f32674132c4f690f8b86923a22e73b3beb` on `fix/irisora-model-download-cancellation` (PR #4 merged).
+- Result: **success** — unit tests and zero-retention source guard passed.
+- Command: `gradle testDebugUnitTest --no-daemon --stacktrace`; output: `BUILD SUCCESSFUL in 1m 44s`.
+- Guard output: 17 production Kotlin files and 20 reviewed DataStore settings keys scanned; no prohibited page-content persistence or logging APIs detected.
+- The milestone APK job was skipped.
+- Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50691611787
+
+Earlier capture teardown validation:
+- Run #248 / ID `50691056057`, commit `6726084763976bd80fa2941cea387c502aefadb0`.
+- Result: **success** — unit tests and zero-retention source guard passed.
 
 ### Latest verified APK artifact
 
@@ -58,12 +73,14 @@ Last updated: 2026-12-21
 - Performance settings now expose only the two implemented behaviors: Fast and Full coverage. Legacy `balanced` and `quality` preferences normalize to Full coverage; Fast prioritizes Japanese/Korean after initial detection and falls back when needed. Both the home screen and Settings use the same options.
 - The custom translation overlay now exposes a screen-reader description that joins translated bubbles in reading order, ignores blank items, and announces content changes through a polite accessibility live region. Three pure Kotlin tests cover summary generation; per-bubble virtual accessibility nodes and physical-device TalkBack behavior remain unverified.
 - Fast OCR mode now prioritizes the previous Japanese or Korean script together with Latin OCR after the initial scan. If the distinctive script is absent or the other script appears, the remaining recognizers run as a fallback. Chinese keeps full recognizer coverage because Han characters overlap with Japanese. Nine policy tests cover selection, script changes, mixed Japanese/Korean text, and fallback behavior.
-- The latest fast-validation run #225 passed on commit `e1252dc6007c2868e9a178408e58aeecd8bc8988`.
+- Japanese OCR script detection now prioritizes kana even when kanji is more frequent, preventing Japanese manga from being misclassified as Chinese solely by character counts. Hangul identifies Korean; Han-only text remains ambiguous. Five regression tests cover these rules (PR #3 merged; run #255 and PR check #263 passed).
+- Offline model inventory now preserves coroutine cancellation while continuing to treat ordinary model-query errors as unavailable. Three regression tests cover success, ordinary failure, and cancellation propagation (PR #4; run #262 passed).
+- The latest code validations are #255 (OCR script detection) and #262 (offline model cancellation); see evidence above.
 
 ## Static zero-retention guard
 
 - `scripts/verify_zero_retention.py` is included in fast validation and passed run #230 / ID `50652900251` on commit `9d6655dea36a87dbf0d2a600d17c2c3c3aa6b29f`.
-- The guard scanned all 15 production Kotlin files and 20 reviewed DataStore settings keys. It found no prohibited page-content persistence, media-library, database, app cache/file, analytics, or logging APIs. It also verified Android Keystore AES-GCM key storage, `allowBackup=false`, and `usesCleartextTraffic=false`.
+- The guard scanned 17 production Kotlin files and 20 reviewed DataStore settings keys on runs #255 and #262. The merged combined branch still needs a fresh source-guard run. It found no prohibited page-content persistence, media-library, database, app cache/file, analytics, or logging APIs. It also verified Android Keystore AES-GCM key storage, `allowBackup=false`, and `usesCleartextTraffic=false`.
 - This is a static source regression check; it does not replace physical-device, process-death, SDK-internal-storage, or provider-retention verification.
 
 ## Audit findings — outstanding

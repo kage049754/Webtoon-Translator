@@ -57,6 +57,7 @@ This is the default Godhood workflow for this repository and the reusable standa
 9. Verify the actual output: confirm the APK exists and is non-empty, inspect artifact availability, record its SHA-256, and verify the downloaded artifact when the tooling permits. For runtime-sensitive behavior, use emulator or physical-device evidence where available; compilation alone is not runtime verification.
 10. Update ROADMAP.md and IMPLEMENTATION_STATUS.md with commit, workflow, test, artifact, checksum, and runtime evidence. Mark unverified behavior as unverified; never convert assumptions into completed status.
 11. Automatically select and begin the next unfinished task after each completed batch or milestone while the conversation session is active. Do not ask for permission to continue, stop at a queued build, or provide plan-only progress in place of available implementation work.
+12. A response is not a completion boundary. Do not finish an active development turn with known CI still pending when further checking or independent implementation is possible. Resolve actual results, diagnose stuck/failed jobs from available evidence, and continue to the next unfinished roadmap task; if session or tool limits prevent continuation, state that exact boundary without claiming completion.
 
 ### Zero-retention CI guard
 
