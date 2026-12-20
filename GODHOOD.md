@@ -58,6 +58,12 @@ This is the default Godhood workflow for this repository and the reusable standa
 10. Update ROADMAP.md and IMPLEMENTATION_STATUS.md with commit, workflow, test, artifact, checksum, and runtime evidence. Mark unverified behavior as unverified; never convert assumptions into completed status.
 11. Automatically select and begin the next unfinished task after each completed batch or milestone while the conversation session is active. Do not ask for permission to continue, stop at a queued build, or provide plan-only progress in place of available implementation work.
 
+### Zero-retention CI guard
+
+- Keep a static CI guard that rejects page-content persistence APIs, app cache/file writes, media-library writes, databases, analytics, and content logging in production Android source.
+- Allow only the reviewed DataStore settings-key allowlist and encrypted API-key storage; any new persisted preference must be reviewed to ensure it contains configuration, not comic content.
+- Treat the guard as a source-level regression check, not proof of runtime or provider-side zero retention.
+
 ### CI efficiency rules
 
 - Keep quick feedback inexpensive and frequent; reserve full APK builds for meaningful integration milestones.

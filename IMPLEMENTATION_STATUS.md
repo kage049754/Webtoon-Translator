@@ -57,6 +57,11 @@ Last updated: 2026-12-21
 - Fast OCR mode now prioritizes the previous Japanese or Korean script together with Latin OCR after the initial scan. If the distinctive script is absent or the other script appears, the remaining recognizers run as a fallback. Chinese keeps full recognizer coverage because Han characters overlap with Japanese. Nine policy tests cover selection, script changes, mixed Japanese/Korean text, and fallback behavior.
 - The latest fast-validation run #225 passed on commit `e1252dc6007c2868e9a178408e58aeecd8bc8988`.
 
+## Static zero-retention guard
+
+- Added `scripts/verify_zero_retention.py` to reject common file/cache/media/database/logging persistence APIs in production Kotlin source, restrict DataStore to an explicit settings-key allowlist, and verify Android backup and cleartext settings.
+- The guard is included in fast validation. Its first CI result is pending; it does not replace physical-device, process-death, SDK-internal-storage, or provider-retention verification.
+
 ## Audit findings — outstanding
 
 - Unused live-scan and frame-signature code, including the unused in-memory `lastOverlayItems` translation cache, has been removed. Live scanning and unchanged-frame skipping are not implemented; do not claim those features exist.
