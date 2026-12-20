@@ -55,6 +55,7 @@ class OverlayService : Service() {
     companion object {
         const val EXTRA_RESULT_CODE = "extra_result_code"
         const val EXTRA_RESULT_DATA = "extra_result_data"
+        const val EXTRA_ALLOW_ONLINE_TRANSLATION = "extra_allow_online_translation"
         const val CHANNEL_ID = "overlay_translator_channel"
         const val NOTIFICATION_ID = 1001
 
@@ -114,6 +115,7 @@ class OverlayService : Service() {
     private var areaSelectorParams: WindowManager.LayoutParams? = null
 
     private var state = State.READY
+    private var allowOnlineTranslationForSession = false
 
     private var lastFrameSignature: IntArray? = null
     private var lastFrameWidth = 0
@@ -208,6 +210,9 @@ class OverlayService : Service() {
             buildNotification(),
             foregroundServiceType()
         )
+
+        allowOnlineTranslationForSession =
+            intent?.getBooleanExtra(EXTRA_ALLOW_ONLINE_TRANSLATION, false) == true
 
         val resultCode =
             intent?.getIntExtra(
@@ -813,10 +818,8 @@ state = State.READY
                 )
             }
 
-        val mode =
-            settingsDataStore
-                .translationMode
-                .first()
+        val requestedMode = settingsDataStore.translationMode.first()
+        val mode = if (requestedMode == "online" && allowOnlineTranslationForSession) "online" else "offline"
 
         val newOverlayItems =
             if (
@@ -1485,6 +1488,7 @@ state = State.READY
         buttonView = null
 
         clearFrameCache()
+        allowOnlineTranslationForSession = false
 
         captureManager?.stop()
         captureManager = null
