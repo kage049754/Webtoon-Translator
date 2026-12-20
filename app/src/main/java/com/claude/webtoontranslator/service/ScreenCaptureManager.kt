@@ -33,6 +33,7 @@ class ScreenCaptureManager(
         initialMetrics.heightPixels,
         initialMetrics.densityDpi
     )
+    @Volatile private var capturedContentSize: Pair<Int, Int>? = null
     private var virtualDisplay: VirtualDisplay? = null
     private var displayListenerRegistered = false
 
@@ -108,7 +109,37 @@ class ScreenCaptureManager(
      * cannot close a reader between selecting it and acquiring the frame.
      */
     private fun updateDisplayGeometry() {
-        val nextGeometry = readCurrentGeometry() ?: return
+        val displayGeometry = readCurrentGeometry() ?: return
+        val contentSize = capturedContentSize
+        val nextGeometry = contentSize?.let { (width, height) ->
+            CaptureDisplayGeometryPolicy.forCapturedContent(
+                displayGeometry,
+                width,
+                height
+            )
+        } ?: displayGeometry
+        reconfigureCapture(nextGeometry)
+    }
+
+    /**
+     * Android 14+ can capture a single app window rather than the full display.
+     * The projection callback supplies that window's actual dimensions; retain
+     * them across physical display density/rotation changes until the platform
+     * reports a new captured-content size.
+     */
+    fun updateCapturedContentSize(width: Int, height: Int) {
+        val displayGeometry = readCurrentGeometry() ?: geometry
+        val nextGeometry = CaptureDisplayGeometryPolicy.forCapturedContent(
+            displayGeometry,
+            width,
+            height
+        ) ?: return
+
+        capturedContentSize = width to height
+        reconfigureCapture(nextGeometry)
+    }
+
+    private fun reconfigureCapture(nextGeometry: CaptureDisplayGeometry) {
         val currentGeometry = geometry
         if (!CaptureDisplayGeometryPolicy.requiresReconfigure(currentGeometry, nextGeometry)) return
 
@@ -140,7 +171,7 @@ class ScreenCaptureManager(
                 runCatching { previousReader.close() }
             } catch (_: Exception) {
                 // Roll back to the last known working surface/size if the
-                // platform rejects a rotation update.
+                // platform rejects a rotation or captured-window update.
                 runCatching {
                     display.resize(
                         previousGeometry.widthPixels,

@@ -17,6 +17,17 @@ internal object CaptureDisplayGeometryPolicy {
         next: CaptureDisplayGeometry
     ): Boolean = next.isValid() && current != next
 
+    fun forCapturedContent(
+        displayGeometry: CaptureDisplayGeometry,
+        contentWidth: Int,
+        contentHeight: Int
+    ): CaptureDisplayGeometry? =
+        CaptureDisplayGeometry(
+            contentWidth,
+            contentHeight,
+            displayGeometry.densityDpi
+        ).takeIf { it.isValid() }
+
     fun cropWidth(sourceWidth: Int, geometry: CaptureDisplayGeometry): Int =
         geometry.widthPixels.coerceAtMost(sourceWidth)
 
