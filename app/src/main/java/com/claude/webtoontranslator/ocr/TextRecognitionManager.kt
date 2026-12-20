@@ -15,8 +15,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 
 /** A merged OCR region ready for translation and overlay rendering. */
 data class TextBlockResult(
@@ -44,7 +42,7 @@ class TextRecognitionManager {
 
     // Full-coverage mode can use four script recognizers. Keep at most two ML Kit
     // requests active at once to limit native bitmap/model pressure on low-memory phones.
-    private val recognizerSlots = Semaphore(2)
+    private val recognizerSlots = OcrRecognizerConcurrencyGate(maxConcurrent = 2)
 
     @Volatile private var preferredScript: String? = null
 
