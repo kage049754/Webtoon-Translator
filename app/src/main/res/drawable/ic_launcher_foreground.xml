@@ -4,13 +4,17 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Minimal open-book mark: two clean pages meeting at the spine. -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M24,30 h60 a8,8 0 0 1 8,8 v28 a8,8 0 0 1 -8,8 h-34 l-14,14 v-14 h-12 a8,8 0 0 1 -8,-8 v-28 a8,8 0 0 1 8,-8 z" />
+        android:pathData="M18,33 C30,27 43,29 54,37 C65,29 78,27 90,33 L90,73 C77,68 65,70 54,79 C43,70 31,68 18,73 Z" />
     <path
-        android:fillColor="#03DAC5"
-        android:pathData="M38,52 h32 v6 h-32 z" />
+        android:fillColor="#000000"
+        android:pathData="M23,39 C34,35 44,37 51,43 L51,70 C42,64 33,63 23,66 Z" />
     <path
-        android:fillColor="#03DAC5"
-        android:pathData="M38,62 h20 v6 h-20 z" />
+        android:fillColor="#000000"
+        android:pathData="M57,43 C64,37 74,35 85,39 L85,66 C75,63 66,64 57,70 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,18 L58,28 L68,32 L58,36 L54,46 L50,36 L40,32 L50,28 Z" />
 </vector>
