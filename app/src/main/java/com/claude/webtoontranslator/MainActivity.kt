@@ -462,18 +462,25 @@ fun MainScreen(
                 }
             }
 
-            Spacer(Modifier.height(6.dp))
+            Text(
+                "Stories Beyond Language.",
+                modifier = Modifier.fillMaxWidth(),
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(Modifier.height(14.dp))
 
             Surface(
                 shape = RoundedCornerShape(50.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer
+                color = MaterialTheme.colorScheme.secondary
             ) {
                 Text(
                     if (mode == "online") "ONLINE" else "OFFLINE",
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.onSecondary
                 )
             }
 
