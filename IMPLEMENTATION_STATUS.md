@@ -6,14 +6,14 @@ Last updated: 2026-12-21
 
 - Repository: https://github.com/kage049754/Webtoon-Translator
 - Active development branch: `improve/irisora-overlay-polish`; focused changes are validated on PR branches before merge.
-- Latest milestone commit: `d40c4baabf3511795e98c4c34a516cea4e586ce4` (PRs #2–#5 merged; architecture, privacy, and continuous ARISE governance documented). The next manager-shutdown hardening batch is under PR #6 and is not included in the APK below.
+- Latest implementation commit: `83e52ed1e9cb756fd60390c9986e8054e487e6f3` (PRs #2–#6 merged; capture teardown, OCR script detection, cancellation-safe model inventory, ML Kit shutdown hardening, architecture/privacy docs, and continuous ARISE governance).
 - Android stack: Kotlin, Jetpack Compose, AndroidX DataStore, ML Kit OCR and on-device translation.
 - Implemented user-facing capability: floating MediaProjection overlay, scan-area selection, offline translation, optional MyMemory/Gemini online providers, secure Gemini key storage, overlay typography and background settings.
 - The image translation studio, reader, and batch workflows are roadmap items, not implemented features.
 
 ## Latest verified CI
 
-### Combined merged-code milestone
+### Previous combined-code milestone (before PR #6)
 
 - Workflow: Validate and Build Milestone APK
 - Run: #273 / ID `50692578481`
@@ -30,7 +30,7 @@ Last updated: 2026-12-21
 - Artifact expiry: 2027-01-03.
 - Physical-device installation and runtime behavior remain unverified.
 
-### Manager shutdown hardening (PR #6, pending merge)
+### Manager shutdown hardening (PR #6, merged)
 
 - Run: #275 / ID `50692675300`
 - Commit: `61acd4a06c9acbfbf81ed0092da5fce321ffcf25` on `fix/irisora-manager-close-order`.
@@ -39,7 +39,7 @@ Last updated: 2026-12-21
 - Guard: 19 production Kotlin files and 20 reviewed settings keys scanned.
 - Changes: cancel scan jobs before SDK cleanup; close each recognizer/translator independently; add three close-failure regression tests.
 - PR: https://github.com/kage049754/Webtoon-Translator/pull/6
-- This change is not included in milestone APK run #273.
+- This change is included in the next milestone APK build triggered by this commit; run #273 predates PR #6.
 
 ### Supporting merged-code validations
 
@@ -71,7 +71,7 @@ Last updated: 2026-12-21
 - Japanese OCR script detection now prioritizes kana even when kanji is more frequent, preventing Japanese manga from being misclassified as Chinese solely by character counts. Hangul identifies Korean; Han-only text remains ambiguous. Five regression tests cover these rules (PR #3 merged; run #255 and PR check #263 passed).
 - Offline model inventory now preserves coroutine cancellation while continuing to treat ordinary model-query errors as unavailable. Three regression tests cover success, ordinary failure, and cancellation propagation (PR #4 merged; runs #262 and #265 passed).
 - PR #6 (not yet merged) moves service-scope cancellation ahead of SDK cleanup and makes recognizer/translator close operations independent; three tests passed on run #275.
-- The latest combined merged-code validation and APK build is #273; the next lifecycle batch passed validation on #275 and awaits PR #6 review/merge.
+- The latest APK artifact is run #273 and predates PR #6. PR #6 passed validation on #275 and has now merged; this commit triggers a fresh APK build with the full merged code.
 
 ## Static zero-retention guard
 
