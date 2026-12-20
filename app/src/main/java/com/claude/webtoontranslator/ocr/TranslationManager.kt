@@ -1,5 +1,6 @@
 package com.claude.webtoontranslator.ocr
 
+import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.nl.translate.TranslateLanguage
@@ -7,6 +8,9 @@ import com.google.mlkit.nl.translate.TranslateRemoteModel
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.Translator
 import com.google.mlkit.nl.translate.TranslatorOptions
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
 import java.util.concurrent.ConcurrentHashMap
 
@@ -30,6 +34,24 @@ class TranslationManager {
         TranslateLanguage.FRENCH,
         TranslateLanguage.ENGLISH
     )
+
+    /** Download only when the user explicitly requests offline language setup. */
+    suspend fun preDownloadModels() {
+        val conditions = DownloadConditions.Builder().build()
+        coroutineScope {
+            supportedSources
+                .filter { it != TranslateLanguage.ENGLISH }
+                .map { language ->
+                    async {
+                        getOrCreateTranslator(language)
+                            .downloadModelIfNeeded(conditions)
+                            .await()
+                        modelReady += language
+                    }
+                }
+                .awaitAll()
+        }
+    }
 
     private fun getOrCreateTranslator(sourceLanguage: String): Translator =
         translators.getOrPut(sourceLanguage) {
