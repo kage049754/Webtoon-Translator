@@ -11,7 +11,7 @@ on:
 
 # Cancel stale validation for the same ref. A newer commit supersedes old checks.
 concurrency:
-  group: irisora-ci-${{ github.ref }}
+  group: irisora-ci-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
