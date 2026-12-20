@@ -41,7 +41,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -101,7 +101,7 @@ class OverlayService : Service() {
 
     private val serviceScope =
         CoroutineScope(
-            Dispatchers.Main + Job()
+            Dispatchers.Main + SupervisorJob()
         )
 
     private var buttonView: TextView? = null
@@ -203,11 +203,19 @@ class OverlayService : Service() {
         startId: Int
     ): Int {
 
-        startForeground(
-            NOTIFICATION_ID,
-            buildNotification(),
-            foregroundServiceType()
-        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(
+                NOTIFICATION_ID,
+                buildNotification(),
+                foregroundServiceType()
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            startForeground(
+                NOTIFICATION_ID,
+                buildNotification()
+            )
+        }
 
         val resultCode =
             intent?.getIntExtra(
