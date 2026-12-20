@@ -1,6 +1,5 @@
 package com.claude.webtoontranslator.ocr
 
-import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.nl.translate.TranslateLanguage
@@ -8,11 +7,7 @@ import com.google.mlkit.nl.translate.TranslateRemoteModel
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.Translator
 import com.google.mlkit.nl.translate.TranslatorOptions
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
-import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -26,7 +21,6 @@ class TranslationManager {
     private val languageIdentifier = LanguageIdentification.getClient()
     private val translators = ConcurrentHashMap<String, Translator>()
     private val modelReady = ConcurrentHashMap.newKeySet<String>()
-    private val memory = ConcurrentHashMap<String, TranslationResult>()
 
     private val supportedSources = setOf(
         TranslateLanguage.KOREAN,
@@ -36,27 +30,6 @@ class TranslationManager {
         TranslateLanguage.FRENCH,
         TranslateLanguage.ENGLISH
     )
-
-    suspend fun preDownloadModels() {
-        val conditions = DownloadConditions.Builder().build()
-        coroutineScope {
-            supportedSources
-                .filter { it != TranslateLanguage.ENGLISH }
-                .map { language ->
-                    async {
-                        try {
-                            getOrCreateTranslator(language)
-                                .downloadModelIfNeeded(conditions)
-                                .await()
-                            modelReady += language
-                        } catch (_: Exception) {
-                            // Retry lazily when this language is actually needed.
-                        }
-                    }
-                }
-                .awaitAll()
-        }
-    }
 
     private fun getOrCreateTranslator(sourceLanguage: String): Translator =
         translators.getOrPut(sourceLanguage) {
@@ -86,9 +59,6 @@ class TranslationManager {
             return null
         }
 
-        val key = "${language}|${cleanText.lowercase(Locale.ROOT)}"
-        memory[key]?.let { return it.copy(fromMemory = true) }
-
         return try {
             val translator = getOrCreateTranslator(language)
 
@@ -115,9 +85,7 @@ class TranslationManager {
             val result = TranslationResult(
                 sourceLanguage = language,
                 translatedText = translated,
-                fromMemory = false
             )
-            memory[key] = result
             result
         } catch (_: Exception) {
             null
@@ -164,21 +132,15 @@ class TranslationManager {
         }
     }
 
-    fun clearMemory() {
-        memory.clear()
-    }
-
     fun close() {
         languageIdentifier.close()
         translators.values.forEach { it.close() }
         translators.clear()
         modelReady.clear()
-        memory.clear()
     }
 
     data class TranslationResult(
         val sourceLanguage: String,
-        val translatedText: String,
-        val fromMemory: Boolean = false
+        val translatedText: String
     )
 }
