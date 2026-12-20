@@ -26,6 +26,10 @@ Last updated: 2026-12-20
 
 ## Product decisions
 
+- Translation retention: **zero-retention by default**. One-click translations exist only for the active session; source captures, OCR text, translated text/images, and intermediate artifacts must be purged on completion, cancellation, failure, exit, and startup recovery. No automatic history, library entry, gallery save, backup, or cloud upload.
+- Cloud: not required for the default flow. Any online translation must be an explicit per-session opt-in with a clear upload disclosure.
+- Model storage exception: installed OCR/translation model packs are app resources, not user comic content; their storage footprint must be disclosed and they must be removable. A truly zero-residual-storage mode cannot simultaneously guarantee offline translation unless the required models are already supplied by the platform or fetched online transiently.
+
 - Name: IRISORA
 - Tagline: Stories Beyond Language.
 - Logo: simple modern black-and-white.
@@ -36,6 +40,7 @@ Last updated: 2026-12-20
 
 ## Current work
 
-- GODHOOD and ARISE governance documents: being established on the branding foundation branch.
+- GODHOOD and ARISE governance documents: established on the branding foundation branch.
+- Zero-retention behavior: requirement recorded in GODHOOD and roadmap; implementation audit not yet performed.
 - IRISORA branding integration: in progress.
-- Detailed source audit and feature roadmap: pending.
+- Detailed source audit and zero-retention implementation audit: pending.
