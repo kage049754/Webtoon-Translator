@@ -12,6 +12,10 @@ When the user says **ARISE**, resume IRISORA development from the latest GitHub 
 6. Verify the APK artifact and checksum for Android changes.
 7. Update implementation status and roadmap with commit/run/artifact evidence.
 8. Move to the next task automatically while the conversation remains active.
+9. Do not stop after reporting progress, after one commit, after one successful build, or after one roadmap item. Immediately select and begin the next eligible task in the same active ARISE session.
+10. Keep the execution loop active: inspect → implement → wait for the actual build/test result → inspect logs/evidence → fix failures → rebuild → verify the APK/artifact → update status → start the next task.
+11. If a build, test, or verification fails, repeat diagnosis and repair until that check succeeds. Do not abandon a failure or ask the user whether to continue.
+12. While a workflow is queued or running, work on independent safe tasks in parallel where practical, then return to check the actual result. Never describe a queued/running workflow as passed.
 
 ## Failure behavior
 
