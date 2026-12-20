@@ -152,6 +152,23 @@ class OverlayService : Service() {
         startId: Int
     ): Int {
 
+        // startForegroundService() can be called more than once while this service
+        // is already active. Do not replace a live MediaProjection or silently
+        // change the session's explicit online-translation consent.
+        if (
+            OverlaySessionStartPolicy.shouldRejectStart(
+                hasActiveProjection = mediaProjection != null,
+                hasActiveCapture = captureManager != null
+            )
+        ) {
+            Toast.makeText(
+                this,
+                "IRISORA overlay is already active.",
+                Toast.LENGTH_SHORT
+            ).show()
+            return START_NOT_STICKY
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                 NOTIFICATION_ID,
