@@ -11,6 +11,7 @@ IRISORA is an Android visual-comic translation app for webtoons, manhwa, manga, 
 - On-device translation models for supported source languages.
 - Optional online translation providers with explicit per-session approval.
 - Configurable scan areas, overlay typography, masking, and appearance.
+- Screen-reader summary and polite accessibility updates for translated overlay content.
 - Secure storage for the optional Gemini API key.
 - Japanese/Korean Fast OCR prioritization with a multilingual fallback; Chinese retains full recognizer coverage.
 

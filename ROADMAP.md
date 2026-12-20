@@ -16,7 +16,8 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [ ] Expand OCR and translation regression tests with representative multilingual image fixtures (current 24 tests cover sanitizer, consent policy, reading-order logic, and recognizer-selection policy; no image-based OCR fixtures yet).
 - [ ] Improve cancellation, retry, timeout, and provider error handling.
 - [ ] Validate offline model download/install/remove and supported language pairs.
-- [ ] Verify overlay geometry, clipping, rotation, density, and accessibility.
+- [x] Add a screen-reader text summary and polite live updates for translated overlay content (run #237 passed; individual virtual nodes and device-level TalkBack behavior remain).
+- [ ] Verify overlay geometry, clipping, rotation, density, and full accessibility behavior.
 
 ## Phase 2 — Image Translation Studio
 - [ ] Import images using Android Photo Picker / Storage Access Framework.
