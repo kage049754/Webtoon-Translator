@@ -53,11 +53,12 @@ class ScreenCaptureManager(
         displayManager.registerDisplayListener(displayListener, handler)
         displayListenerRegistered = true
 
-        val startGeometry = readCurrentGeometry() ?: geometry
-        require(startGeometry.isValid()) { "Display geometry is invalid" }
-        val reader = newImageReader(startGeometry)
-
+        var reader: ImageReader? = null
         try {
+            val startGeometry = readCurrentGeometry() ?: geometry
+            require(startGeometry.isValid()) { "Display geometry is invalid" }
+            reader = newImageReader(startGeometry)
+
             val display = mediaProjection.createVirtualDisplay(
                 "IRISORA-Capture",
                 startGeometry.widthPixels,
@@ -75,7 +76,7 @@ class ScreenCaptureManager(
                 virtualDisplay = display
             }
         } catch (failure: Throwable) {
-            runCatching { reader.close() }
+            runCatching { reader?.close() }
             unregisterDisplayListener()
             throw failure
         }
