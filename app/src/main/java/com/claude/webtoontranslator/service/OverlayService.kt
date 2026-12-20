@@ -1286,14 +1286,13 @@ state = State.READY
     }
 
     private fun removeOverlayView() {
-
-        overlayView?.let {
+        overlayView?.let { view ->
+            // Drop translated text and its accessibility description before detaching the view.
+            view.items = emptyList()
+            view.contentDescription = null
 
             try {
-
-                windowManager
-                    .removeView(it)
-
+                windowManager.removeView(view)
             } catch (_: Exception) {
             }
         }
