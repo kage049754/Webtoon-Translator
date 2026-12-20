@@ -40,7 +40,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 
 ## Phase 5 — Performance, privacy, and release readiness
 - [ ] Profile OCR/translation latency, memory, battery, and large-page behavior.
-- [ ] Zero-retention audit across files, databases, cache, logs, backups, gallery, and process-death recovery.
+- [ ] Complete zero-retention audit across files, databases, cache, logs, backups, gallery, and process-death recovery (static source inspection has found no page-content persistence path; device/runtime and provider verification remain).
 - [x] Per-session disclosure and explicit opt-in before cloud text transmission; no default uploads. Provider-side retention is disclosed and remains subject to provider terms.
 - [ ] Tablet, foldable, landscape, and accessibility validation.
 - [ ] Release signing and reproducible release workflow.

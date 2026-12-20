@@ -6,7 +6,7 @@ Last updated: 2026-12-21
 
 - Repository: https://github.com/kage049754/Webtoon-Translator
 - Active branch: `improve/irisora-overlay-polish`
-- Latest implementation commit: `0042db835f5b28c3c100fba5d0f4038c09c5c1cf`
+- Latest implementation commit: `7aeee3f62f4431092b192da5ec27bc658ebe267c`
 - Android stack: Kotlin, Jetpack Compose, AndroidX DataStore, ML Kit OCR and on-device translation.
 - Implemented user-facing capability: floating MediaProjection overlay, scan-area selection, offline translation, optional MyMemory/Gemini online providers, secure Gemini key storage, overlay typography and background settings.
 - The image translation studio, reader, and batch workflows are roadmap items, not implemented features.
@@ -28,16 +28,17 @@ Last updated: 2026-12-21
 
 ### Latest verified APK artifact
 
-- Workflow: Build Debug APK
-- Run: #216 / ID `50648516593`
-- Commit: `3e29d0c6530e605bdb8d2b812ca24ab537cbbc75`
-- Result: success; APK verification and artifact upload completed.
-- APK: `app-debug.apk`, 123,325,520 bytes.
-- APK SHA-256: `43840b4eccdde632a065ae010b53113c3e44a8cbc5b8f34aefbacb7b12e0e2fc`
-- Artifact: `irisora-debug-apk`, ID `17375296948`.
-- Artifact ZIP SHA-256: `ab916c2da9e788f0bfbb42cfc41188b76363becfade6637ddaa1b58429988233`.
-- Download: https://github.com/kage049754/Webtoon-Translator/actions/runs/50648516593
-- This APK predates the latest in-app logo, Fast OCR, and cache-removal changes. A fresh milestone APK is being triggered by the `[build-apk]` commit marker.
+- Workflow: Validate and Build Milestone APK
+- Run: #228 / ID `50652030621`
+- Commit: `7aeee3f62f4431092b192da5ec27bc658ebe267c`
+- Result: success; unit tests, APK assembly, APK verification, and artifact upload all completed.
+- APK: `app-debug.apk`, 123,325,520 bytes (118 MiB).
+- APK SHA-256: `ac61ec8118e957c97cb5bd896a0cc2c4ee1eedd2197a8c49f35b9372579460f3`.
+- Artifact: `irisora-debug-apk`, ID `17376926888`, 61,872,174 bytes.
+- Artifact ZIP SHA-256: `005626ef6989ffc313748c73e4b2c054ff5af76b998125febd4a8018cb26bbf3`.
+- Verification: downloaded the ZIP, extracted `app-debug.apk`, and independently confirmed its SHA-256 matches the workflow output.
+- Download: https://github.com/kage049754/Webtoon-Translator/actions/runs/50652030621/artifacts/17376926888
+- Physical-device installation and runtime behavior remain unverified.
 
 ## Verified implementation improvements
 
@@ -49,6 +50,7 @@ Last updated: 2026-12-21
 - Online translation is offline by default and requires explicit approval for each active overlay session. Only OCR text is sent through the text-translation path; the screenshot itself is not uploaded by that path. Provider-side processing and retention are disclosed.
 - OCR and translation cancellation propagates through recognizers and providers. MyMemory chunk concurrency uses a coroutine-aware semaphore and cancellable retry delays.
 - Removed 134 lines of unused live-scan/frame-signature code and an unused in-memory translation-result cache from `OverlayService`; active translation remains session-only in the visible overlay.
+- Simplified the one-shot OCR coordinate offset after removing the unused scan-region cache path.
 - Reading-order sorting is extracted into a pure Kotlin policy and covered by five tests for Japanese right-to-left rows, Korean/webtoon left-to-right order, overlapping row bands, stable empty/single-item behavior, and row direction.
 - The reading-order test compilation regression was fixed by explicitly typing the empty input as `List<ReadingOrderItem<String>>`.
 - The app header now uses the actual monochrome IRISORA launcher artwork rather than a placeholder star. This UI change passed run #222 / ID `50650738615`.
@@ -63,7 +65,7 @@ Last updated: 2026-12-21
 - Static audit of 16 key Android source/config files found no page-content writes through file-output APIs, MediaStore, Room/SQLite, app cache/file directories, or logging APIs. DataStore stores preferences, translation settings, scan-area coordinates, and the encrypted Gemini API-key setting; the manifest disables Android backup and cleartext traffic. This is source inspection only, not a complete zero-retention proof.
 - A full zero-retention audit across SDK-internal storage, process-death recovery, crash reporting, runtime file-system behavior, and provider-side retention remains pending.
 - No physical Android device runtime test has been recorded in this session.
-- A fresh APK for the latest commit remains pending until the `[build-apk]` milestone workflow completes. Normal pushes run unit tests; APK production is reserved for manual dispatch, version tags, or explicitly marked milestone commits.
+- The `[build-apk]` milestone trigger is now verified by run #228. Normal pushes run unit tests; APK production is reserved for manual dispatch, version tags, or explicitly marked milestone commits.
 
 ## Product and privacy decisions
 
