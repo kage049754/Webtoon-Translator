@@ -112,6 +112,8 @@ class ScreenCaptureManager(
             // ImageReader buffers must be released even if bitmap allocation or
             // pixel copying fails; otherwise repeated captures can stall.
             image?.close()
+            paddedBitmap?.let { if (!it.isRecycled) it.recycle() }
+            paddedBitmap = null
         }
     }
 
