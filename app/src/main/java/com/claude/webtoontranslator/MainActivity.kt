@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.claude.webtoontranslator.ocr.OnlineTranslationManager
 import com.claude.webtoontranslator.ocr.OfflineLanguageModelManager
-import com.claude.webtoontranslator.ocr.TranslationManager
 import com.claude.webtoontranslator.service.OverlayService
 import com.claude.webtoontranslator.util.SettingsDataStore
 import kotlinx.coroutines.launch
@@ -355,10 +354,6 @@ fun MainScreen(
             .performanceMode
             .collectAsState(initial = "balanced")
 
-    val modelsDownloaded by
-        settingsDataStore
-            .modelsDownloaded
-            .collectAsState(initial = false)
     var downloadingModels by remember { mutableStateOf(false) }
     val offlineModelManager = remember { OfflineLanguageModelManager() }
     var installedOfflineLanguages by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -380,11 +375,6 @@ fun MainScreen(
             .collectAsState(
                 initial = false
             )
-
-    var langMenuExpanded by
-        remember {
-            mutableStateOf(false)
-        }
 
     LaunchedEffect(showSettings) {
         if (showSettings) {
@@ -505,7 +495,7 @@ fun MainScreen(
                 fontSize = 15.sp,
 
                 color =
-                    Color(0xFFB0AAB8),
+                    MaterialTheme.colorScheme.onSurfaceVariant,
 
                 modifier =
                     Modifier.padding(
@@ -541,7 +531,7 @@ fun MainScreen(
                 }
                 Text(
                     when (performanceMode) {
-                        "fast" -> "Quick scans with wider language recognition."
+                        "fast" -> "Skip repeated OCR when the screen has not changed."
                         "quality" -> "Thorough recognition for difficult text; may take longer."
                         else -> "Recommended balance of speed and recognition accuracy."
                     },
@@ -892,344 +882,6 @@ fun MainScreen(
                 )
             }
 
-            if (false) {
-            // =================================================
-            // OFFLINE MODEL MANAGER
-            // =================================================
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
-                    .padding(16.dp)
-            ) {
-                Text(
-                    "Offline models",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    if (modelsDownloaded) {
-                        "Models are marked ready. They stay cached on the device."
-                    } else {
-                        "Download the language models once while online. Translation can then work without internet."
-                    },
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(12.dp))
-                Button(
-                    onClick = {
-                        if (!downloadingModels) {
-                            downloadingModels = true
-                            scope.launch {
-                                val manager = TranslationManager()
-                                try {
-                                    manager.preDownloadModels()
-                                    settingsDataStore.setModelsDownloaded(true)
-                                    Toast.makeText(context, "Offline models are ready.", Toast.LENGTH_SHORT).show()
-                                } catch (e: Exception) {
-                                    Toast.makeText(context, "Model download failed. Check your internet connection.", Toast.LENGTH_LONG).show()
-                                } finally {
-                                    manager.close()
-                                    downloadingModels = false
-                                }
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !downloadingModels
-                ) {
-                    Text(if (downloadingModels) "Downloading…" else "Download / Refresh Models")
-                }
-            }
-
-            Spacer(Modifier.height(28.dp))
-
-            // =================================================
-            // PERFORMANCE MODE
-            // =================================================
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
-                    .padding(16.dp)
-            ) {
-                Text(
-                    "Translation performance",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    when (performanceMode) {
-                        "fast" -> "Fast: prioritize speed, reuse unchanged regions, and use the learned OCR script."
-                        "quality" -> "Quality: run all OCR recognizers and validate results more strictly."
-                        else -> "Balanced: smart OCR plus safe fallbacks. Recommended."
-                    },
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(12.dp))
-                listOf(
-                    "fast" to "Fast",
-                    "balanced" to "Balanced",
-                    "quality" to "Quality"
-                ).forEach { (value, label) ->
-                    ScanModeOption(
-                        title = label,
-                        description = when (value) {
-                            "fast" -> "Best for scrolling and lower battery use."
-                            "quality" -> "Best OCR coverage for difficult pages."
-                            else -> "Best overall speed and accuracy."
-                        },
-                        selected = performanceMode == value,
-                        onClick = {
-                            scope.launch { settingsDataStore.setPerformanceMode(value) }
-                        }
-                    )
-                    if (value != "quality") Spacer(Modifier.height(8.dp))
-                }
-            }
-
-            Spacer(Modifier.height(28.dp))
-
-            // =================================================
-            // SCAN AREA SETTINGS
-            // =================================================
-
-            Column(
-
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .background(
-                            MaterialTheme.colorScheme.surfaceVariant,
-                            RoundedCornerShape(16.dp)
-                        )
-                        .padding(16.dp)
-            ) {
-
-                Text(
-
-                    "Scan Area",
-
-                    fontSize = 18.sp,
-
-                    fontWeight =
-                        FontWeight.SemiBold,
-
-                    color =
-                        MaterialTheme
-                            .colorScheme
-                            .onBackground
-                )
-
-                Spacer(
-                    modifier =
-                        Modifier.height(6.dp)
-                )
-
-                Text(
-
-                    "Choose which part of the screen OCR should scan.",
-
-                    fontSize = 12.sp,
-
-                    color =
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(
-                    modifier =
-                        Modifier.height(14.dp)
-                )
-
-                // Whole Screen
-                ScanModeOption(
-
-                    title = "Whole Screen",
-
-                    description =
-                        "Scan the entire screen.",
-
-                    selected =
-                        scanMode ==
-                            "whole_screen",
-
-                    onClick = {
-
-                        scope.launch {
-
-                            settingsDataStore
-                                .setScanMode(
-                                    "whole_screen"
-                                )
-                        }
-                    }
-                )
-
-                Spacer(
-                    modifier =
-                        Modifier.height(8.dp)
-                )
-
-                // Select Area
-                ScanModeOption(
-
-                    title = "Select Area",
-
-                    description =
-                        "Choose a new area when you scan.",
-
-                    selected =
-                        scanMode ==
-                            "select_area",
-
-                    onClick = {
-
-                        scope.launch {
-
-                            settingsDataStore
-                                .setScanMode(
-                                    "select_area"
-                                )
-                        }
-
-                        Toast.makeText(
-    context,
-    "Tap the floating 🔍 button to select an area.",
-    Toast.LENGTH_SHORT
-).show()
-                    }
-                )
-
-                Spacer(
-                    modifier =
-                        Modifier.height(8.dp)
-                )
-
-                // Last selected area
-                ScanModeOption(
-
-                    title =
-                        "Use Last Selected Area",
-
-                    description =
-
-                        if (hasSavedArea)
-                            "Reuse the saved scan area."
-                        else
-                            "No area saved yet.",
-
-                    selected =
-                        scanMode ==
-                            "last_selected_area",
-
-                    enabled =
-                        hasSavedArea,
-
-                    onClick = {
-
-                        if (hasSavedArea) {
-
-                            scope.launch {
-
-                                settingsDataStore
-                                    .setScanMode(
-                                        "last_selected_area"
-                                    )
-                            }
-                        }
-                    }
-                )
-
-                if (
-                    hasSavedArea
-                ) {
-
-                    Spacer(
-                        modifier =
-                            Modifier.height(12.dp)
-                    )
-
-                    OutlinedButton(
-
-                        onClick = {
-
-                            scope.launch {
-
-                                settingsDataStore
-                                    .clearSavedScanArea()
-
-                                settingsDataStore
-                                    .setScanMode(
-                                        "whole_screen"
-                                    )
-                            }
-
-                            Toast.makeText(
-    context,
-    "Saved scan area cleared.",
-    Toast.LENGTH_SHORT
-).show()
-                        },
-
-                        modifier =
-                            Modifier.fillMaxWidth()
-                    ) {
-
-                        Text(
-                            "Clear Saved Area"
-                        )
-                    }
-                }
-            }
-
-            Spacer(
-                modifier =
-                    Modifier.height(28.dp)
-            )
-
-            // =================================================
-            // INSTRUCTIONS
-            // =================================================
-
-            InstructionRow(
-                step = "1",
-                text =
-                    "Tap \"Start Overlay\" and grant the permissions."
-            )
-
-            InstructionRow(
-                step = "2",
-                text =
-                    "Open your webtoon/manga app or browser."
-            )
-
-            InstructionRow(
-                step = "3",
-                text =
-                    "Tap ▶ to start, then 🔍 to scan."
-            )
-
-            InstructionRow(
-                step = "4",
-                text =
-                    "Tap ⏹ to stop/clear the current translation."
-            )
-
-            InstructionRow(
-                step = "5",
-                text =
-                    "Hold the floating button for 5 seconds to completely close the overlay."
-            )
-
-            }
             Spacer(
                 modifier =
                     Modifier.height(40.dp)
@@ -1311,7 +963,7 @@ fun ScanModeOption(
 
                     color =
                         if (enabled)
-                            Color.White
+                            MaterialTheme.colorScheme.onSurface
                         else
                             MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                 )
