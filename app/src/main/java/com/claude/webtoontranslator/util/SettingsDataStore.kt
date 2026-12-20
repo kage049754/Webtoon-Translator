@@ -73,9 +73,11 @@ class SettingsDataStore(private val context: Context) {
     val translationMode: Flow<String> =
         context.dataStore.data.map { it[KEY_TRANSLATION_MODE] ?: "offline" }
 
-    /** fast, balanced, or quality */
+    /** fast or full; legacy balanced/quality settings normalize to full coverage. */
     val performanceMode: Flow<String> =
-        context.dataStore.data.map { it[KEY_PERFORMANCE_MODE] ?: "balanced" }
+        context.dataStore.data.map {
+            if (it[KEY_PERFORMANCE_MODE]?.lowercase() == "fast") "fast" else "full"
+        }
 
     /**
      * Online target language.
@@ -167,9 +169,7 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setPerformanceMode(value: String) {
         context.dataStore.edit {
-            it[KEY_PERFORMANCE_MODE] = value.lowercase().let {
-                if (it in setOf("fast", "balanced", "quality")) it else "balanced"
-            }
+            it[KEY_PERFORMANCE_MODE] = if (value.lowercase() == "fast") "fast" else "full"
         }
     }
 

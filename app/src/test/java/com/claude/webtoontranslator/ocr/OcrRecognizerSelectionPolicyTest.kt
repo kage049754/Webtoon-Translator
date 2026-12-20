@@ -38,14 +38,14 @@ class OcrRecognizerSelectionPolicyTest {
         assertFalse(OcrRecognizerSelectionPolicy.shouldFallback("fast", "chinese", "你好世界"))
     }
 
-    @Test fun balancedAndQualityModesKeepFullRecognizerCoverage() {
+    @Test fun fullAndLegacyModesKeepFullRecognizerCoverage() {
         assertEquals(
             allRecognizers,
-            OcrRecognizerSelectionPolicy.selectRecognizerNames("balanced", "korean", allRecognizers)
+            OcrRecognizerSelectionPolicy.selectRecognizerNames("full", "korean", allRecognizers)
         )
         assertEquals(
             allRecognizers,
-            OcrRecognizerSelectionPolicy.selectRecognizerNames("quality", "korean", allRecognizers)
+            OcrRecognizerSelectionPolicy.selectRecognizerNames("balanced", "korean", allRecognizers)
         )
     }
 
@@ -78,6 +78,7 @@ class OcrRecognizerSelectionPolicyTest {
     }
 
     @Test fun nonFastModesNeverNeedTheFastModeFallback() {
+        assertFalse(OcrRecognizerSelectionPolicy.shouldFallback("full", "korean", "今日は"))
         assertFalse(OcrRecognizerSelectionPolicy.shouldFallback("balanced", "korean", "今日は"))
         assertFalse(OcrRecognizerSelectionPolicy.shouldFallback("quality", "japanese", ""))
     }

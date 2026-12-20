@@ -572,10 +572,14 @@ fun MainScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Performance", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                    Text(performanceMode.replaceFirstChar { it.uppercase() }, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (performanceMode == "fast") "Fast" else "Full coverage",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("fast" to "Fast", "balanced" to "Balanced", "quality" to "Quality").forEach { (value, label) ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("fast" to "Fast", "full" to "Full coverage").forEach { (value, label) ->
                         FilterChip(
                             selected = performanceMode == value,
                             onClick = { scope.launch { settingsDataStore.setPerformanceMode(value) } },
@@ -585,10 +589,10 @@ fun MainScreen(
                     }
                 }
                 Text(
-                    when (performanceMode) {
-                        "fast" -> "Prioritizes the last detected Japanese or Korean script; Chinese keeps full recognizer coverage."
-                        "quality" -> "Thorough recognition for difficult text; may take longer."
-                        else -> "Recommended balance of speed and recognition accuracy."
+                    if (performanceMode == "fast") {
+                        "Prioritizes the last detected Japanese or Korean script and falls back when needed. Chinese keeps full coverage."
+                    } else {
+                        "Runs all four script recognizers for broader coverage on mixed or difficult pages."
                     },
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
