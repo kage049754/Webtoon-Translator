@@ -24,10 +24,19 @@ Last updated: 2026-12-21
 - Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50691455246
 
 Latest documentation validation:
-- Run #258 / ID `50691518010`, commit `500b150bd76972c8adc1b63ceb000920c2899d91` on `docs/irisora-architecture-main`.
+- Run #270 / ID `50692248991`, commit `bc2f3110bdeae45020c4275f0543bb75fd671a85` on `docs/irisora-architecture-main` (PR #5 merged).
 - Result: **success** — unit tests and zero-retention source guard passed.
+- Build output: `BUILD SUCCESSFUL in 1m 20s`.
+- Guard output: 16 production Kotlin files and 20 reviewed settings keys scanned; no prohibited page-content persistence or logging APIs detected.
 - The milestone APK job was skipped.
-- Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50691518010
+- Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50692248991
+
+Latest merged-code validation:
+- Run #269 / ID `50692091001`, commit `4fcef527c8fb59acd4c0f2b03721d24adcbd7fc5`.
+- Result: **success** — unit tests and zero-retention source guard passed.
+- Build output: `BUILD SUCCESSFUL in 1m 33s`.
+- Guard output: 18 production Kotlin files and 20 reviewed settings keys scanned; no prohibited page-content persistence or logging APIs detected.
+- Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50692091001
 
 Latest offline-model cancellation validation:
 - Run #262 / ID `50691611787`, commit `c5a816f32674132c4f690f8b86923a22e73b3beb` on `fix/irisora-model-download-cancellation` (PR #4 merged).
@@ -74,7 +83,7 @@ Earlier capture teardown validation:
 - The custom translation overlay now exposes a screen-reader description that joins translated bubbles in reading order, ignores blank items, and announces content changes through a polite accessibility live region. Three pure Kotlin tests cover summary generation; per-bubble virtual accessibility nodes and physical-device TalkBack behavior remain unverified.
 - Fast OCR mode now prioritizes the previous Japanese or Korean script together with Latin OCR after the initial scan. If the distinctive script is absent or the other script appears, the remaining recognizers run as a fallback. Chinese keeps full recognizer coverage because Han characters overlap with Japanese. Nine policy tests cover selection, script changes, mixed Japanese/Korean text, and fallback behavior.
 - Japanese OCR script detection now prioritizes kana even when kanji is more frequent, preventing Japanese manga from being misclassified as Chinese solely by character counts. Hangul identifies Korean; Han-only text remains ambiguous. Five regression tests cover these rules (PR #3 merged; run #255 and PR check #263 passed).
-- Offline model inventory now preserves coroutine cancellation while continuing to treat ordinary model-query errors as unavailable. Three regression tests cover success, ordinary failure, and cancellation propagation (PR #4; run #262 passed).
+- Offline model inventory now preserves coroutine cancellation while continuing to treat ordinary model-query errors as unavailable. Three regression tests cover success, ordinary failure, and cancellation propagation (PR #4 merged; runs #262 and #265 passed).
 - The latest code validations are #255 (OCR script detection) and #262 (offline model cancellation); see evidence above.
 
 ## Static zero-retention guard
@@ -91,7 +100,7 @@ Earlier capture teardown validation:
 - Static audit of 16 key Android source/config files found no page-content writes through file-output APIs, MediaStore, Room/SQLite, app cache/file directories, or logging APIs. DataStore stores preferences, translation settings, scan-area coordinates, and the encrypted Gemini API-key setting; the manifest disables Android backup and cleartext traffic. This is source inspection only, not a complete zero-retention proof.
 - A full zero-retention audit across SDK-internal storage, process-death recovery, crash reporting, runtime file-system behavior, and provider-side retention remains pending.
 - No physical Android device runtime test has been recorded in this session.
-- The `[build-apk]` milestone trigger is verified by run #228. Normal pushes run unit tests and the static zero-retention guard; APK production is reserved for manual dispatch, version tags, or explicitly marked milestone commits.
+- The `[build-apk]` milestone trigger is verified by run #228. A new combined-code milestone APK build is being triggered after PRs #2–#5 merged. Normal pushes run unit tests and the static zero-retention guard; APK production is reserved for manual dispatch, version tags, or explicitly marked milestone commits.
 
 ## Product and privacy decisions
 
