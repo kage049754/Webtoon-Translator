@@ -28,10 +28,8 @@ class OfflineLanguageModelManager {
 
     suspend fun installedLanguages(): Set<String> {
         return languages.filter { language ->
-            try {
+            preserveCancellationOrDefault(defaultValue = false) {
                 remoteModelManager.isModelDownloaded(model(language)).await()
-            } catch (_: Exception) {
-                false
             }
         }.map { it.code }.toSet()
     }
