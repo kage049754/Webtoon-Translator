@@ -47,35 +47,71 @@ class ScreenCaptureManager(
             cont.resume(null)
             return@suspendCoroutine
         }
+
+        var image: android.media.Image? = null
+        var paddedBitmap: Bitmap? = null
         try {
             // Drain to the freshest available frame.
-            var image = reader.acquireLatestImage()
-            if (image == null) {
+            image = reader.acquireLatestImage()
+            val frame = image
+            if (frame == null) {
                 cont.resume(null)
                 return@suspendCoroutine
             }
-            val planes = image.planes
-            val buffer = planes[0].buffer
-            val pixelStride = planes[0].pixelStride
-            val rowStride = planes[0].rowStride
-            val rowPadding = rowStride - pixelStride * image.width
 
-            val bitmap = Bitmap.createBitmap(
-                image.width + rowPadding / pixelStride,
-                image.height,
+            val plane = frame.planes.firstOrNull()
+            if (plane == null) {
+                cont.resume(null)
+                return@suspendCoroutine
+            }
+
+            val pixelStride = plane.pixelStride
+            if (pixelStride <= 0) {
+                cont.resume(null)
+                return@suspendCoroutine
+            }
+            val rowPadding = plane.rowStride - pixelStride * frame.width
+            val paddedWidth = frame.width + (rowPadding / pixelStride)
+            if (paddedWidth <= 0 || frame.height <= 0) {
+                cont.resume(null)
+                return@suspendCoroutine
+            }
+
+            paddedBitmap = Bitmap.createBitmap(
+                paddedWidth,
+                frame.height,
                 Bitmap.Config.ARGB_8888
             )
-            bitmap.copyPixelsFromBuffer(buffer)
-            image.close()
+            paddedBitmap?.copyPixelsFromBuffer(plane.buffer)
 
-            val cropped = if (bitmap.width != metrics.widthPixels) {
-                Bitmap.createBitmap(bitmap, 0, 0, metrics.widthPixels, metrics.heightPixels)
-            } else {
-                bitmap
+            val source = paddedBitmap ?: run {
+                cont.resume(null)
+                return@suspendCoroutine
             }
-            cont.resume(cropped)
-        } catch (e: Exception) {
+            val cropWidth = metrics.widthPixels.coerceAtMost(source.width)
+            val cropHeight = metrics.heightPixels.coerceAtMost(source.height)
+            if (cropWidth <= 0 || cropHeight <= 0) {
+                cont.resume(null)
+                return@suspendCoroutine
+            }
+
+            val result = if (source.width != cropWidth || source.height != cropHeight) {
+                Bitmap.createBitmap(source, 0, 0, cropWidth, cropHeight).also {
+                    source.recycle()
+                    paddedBitmap = null
+                }
+            } else {
+                source.also { paddedBitmap = null }
+            }
+            cont.resume(result)
+        } catch (_: Exception) {
+            paddedBitmap?.let { if (!it.isRecycled) it.recycle() }
+            paddedBitmap = null
             cont.resume(null)
+        } finally {
+            // ImageReader buffers must be released even if bitmap allocation or
+            // pixel copying fails; otherwise repeated captures can stall.
+            image?.close()
         }
     }
 
