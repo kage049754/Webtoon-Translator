@@ -6,13 +6,13 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [x] Confirm product identity: IRISORA — Stories Beyond Language.
 - [x] Define GODHOOD engineering constitution and ARISE execution protocol.
 - [ ] Apply monochrome brand system consistently across launcher, app shell, dialogs, and notifications.
-- [x] Establish automated unit-test baseline and regression checks (six OCR sanitizer tests plus four online-consent policy tests; CI runs tests before APK assembly).
+- [x] Establish automated unit-test baseline and regression checks (15 source test cases: six OCR sanitizer, four online-consent policy, and five reading-order policy; normal pushes run unit validation, while APK production is milestone-triggered).
 - [ ] Document architecture, data flows, permissions, and provider privacy.
 
 ## Phase 1 — Stabilize existing translator
 - [ ] Audit MediaProjection and foreground-service lifecycle across Android versions.
-- [ ] Audit OCR recognizer selection, concurrency, deduplication, reading order, and memory pressure.
-- [ ] Expand OCR and translation regression tests with representative multilingual fixtures (current ten tests cover OCR text sanitization and online-consent policy).
+- [ ] Audit OCR recognizer selection, concurrency, deduplication, and memory pressure. Reading-order policy is extracted and unit-tested; full OCR behavior remains unverified.
+- [ ] Expand OCR and translation regression tests with representative multilingual image fixtures (current 15 tests cover sanitizer, consent policy, and pure reading-order logic; no image-based OCR fixtures yet).
 - [ ] Improve cancellation, retry, timeout, and provider error handling.
 - [ ] Validate offline model download/install/remove and supported language pairs.
 - [ ] Verify overlay geometry, clipping, rotation, density, and accessibility.
