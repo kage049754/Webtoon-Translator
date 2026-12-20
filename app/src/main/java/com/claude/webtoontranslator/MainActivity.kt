@@ -367,7 +367,7 @@ fun MainScreen(
     val performanceMode by
         settingsDataStore
             .performanceMode
-            .collectAsState(initial = "balanced")
+            .collectAsState(initial = "full")
 
     var downloadingModels by remember { mutableStateOf(false) }
     val offlineModelManager = remember { OfflineLanguageModelManager() }
