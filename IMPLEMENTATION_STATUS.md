@@ -6,7 +6,7 @@ Last updated: 2026-12-21
 
 - Repository: https://github.com/kage049754/Webtoon-Translator
 - Active branch: `improve/irisora-overlay-polish`
-- Latest implementation commit: `e4ac94ffacde1b3a8c7ca5002aceae45c7d6fabd`
+- Latest implementation commit: `6726084763976bd80fa2941cea387c502aefadb0` (capture teardown hardening); architecture documentation commit: `87ce66d21037cac9a6dfac4b42070be099c6f45b`.
 - Android stack: Kotlin, Jetpack Compose, AndroidX DataStore, ML Kit OCR and on-device translation.
 - Implemented user-facing capability: floating MediaProjection overlay, scan-area selection, offline translation, optional MyMemory/Gemini online providers, secure Gemini key storage, overlay typography and background settings.
 - The image translation studio, reader, and batch workflows are roadmap items, not implemented features.
@@ -15,16 +15,19 @@ Last updated: 2026-12-21
 
 ### Fast validation
 
-- Workflow: Validate and Build Milestone APK
-- Run: #227 / ID `50651729627`
-- Commit: `0042db835f5b28c3c100fba5d0f4038c09c5c1cf`
-- Result: **success**
-- Job: Fast validation (unit tests) — success.
-- Command: `gradle testDebugUnitTest --no-daemon --stacktrace`
-- Build output: `BUILD SUCCESSFUL in 1m 32s`.
-- Unit-test source cases: 24 total — six OCR sanitizer, four per-session online-consent policy, five reading-order policy, and nine OCR recognizer-selection policy tests.
-- The milestone APK job was correctly skipped for this ordinary push.
-- Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50651729627
+- Latest workflow: Validate and Build Milestone APK
+- Run: #247 / ID `50690975514`
+- Commit: `87ce66d21037cac9a6dfac4b42070be099c6f45b` on `docs/irisora-architecture` (includes the validated capture teardown changes from `6726084763976bd80fa2941cea387c502aefadb0`).
+- Result: **success** — unit tests and zero-retention source guard both passed.
+- Command: `gradle testDebugUnitTest --no-daemon --stacktrace`; output: `BUILD SUCCESSFUL in 1m 18s`.
+- Guard output: 16 production Kotlin files and 20 reviewed DataStore settings keys scanned; no prohibited page-content persistence or logging APIs detected.
+- The milestone APK job was skipped; no APK was produced by this run.
+- Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50690975514
+
+Earlier code-only validation:
+- Run: #245 / ID `50690828725`, commit `6726084763976bd80fa2941cea387c502aefadb0`.
+- Result: **success** — unit tests and zero-retention source guard passed.
+- Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50690828725
 
 ### Latest verified APK artifact
 
@@ -45,6 +48,7 @@ Last updated: 2026-12-21
 - Android 7–9 use the legacy two-argument foreground-service API; Android 10+ use the typed foreground-service API.
 - MediaProjection startup closes its ImageReader if virtual-display creation fails.
 - Projection stop immediately releases capture resources and clears session overlays.
+- Capture teardown is idempotent: service cleanup clears references before stopping MediaProjection, releases the virtual display and ImageReader independently, and isolates OCR/provider client close failures. Run #245 passed unit tests and the zero-retention guard; physical-device callback races remain unverified.
 - Saved-area scans release cropped and full-frame bitmaps across completion, failure, early return, and cancellation.
 - The full-screen scan cancellation path releases its captured bitmap before propagating cancellation.
 - Online translation is offline by default and requires explicit approval for each active overlay session. Only OCR text is sent through the text-translation path; the screenshot itself is not uploaded by that path. Provider-side processing and retention are disclosed.
@@ -58,7 +62,7 @@ Last updated: 2026-12-21
 - Performance settings now expose only the two implemented behaviors: Fast and Full coverage. Legacy `balanced` and `quality` preferences normalize to Full coverage; Fast prioritizes Japanese/Korean after initial detection and falls back when needed. Both the home screen and Settings use the same options.
 - The custom translation overlay now exposes a screen-reader description that joins translated bubbles in reading order, ignores blank items, and announces content changes through a polite accessibility live region. Three pure Kotlin tests cover summary generation; per-bubble virtual accessibility nodes and physical-device TalkBack behavior remain unverified.
 - Fast OCR mode now prioritizes the previous Japanese or Korean script together with Latin OCR after the initial scan. If the distinctive script is absent or the other script appears, the remaining recognizers run as a fallback. Chinese keeps full recognizer coverage because Han characters overlap with Japanese. Nine policy tests cover selection, script changes, mixed Japanese/Korean text, and fallback behavior.
-- The latest fast-validation run #225 passed on commit `e1252dc6007c2868e9a178408e58aeecd8bc8988`.
+- The latest fast-validation run is #247 (see evidence above).
 
 ## Static zero-retention guard
 
