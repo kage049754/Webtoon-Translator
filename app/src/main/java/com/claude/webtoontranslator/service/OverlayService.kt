@@ -672,6 +672,9 @@ state = State.READY
                 fullBitmap = null // processBitmap owns and releases both bitmaps.
 
             } catch (cancelled: CancellationException) {
+                // Cancellation can happen while awaiting scan settings after capture.
+                // Release the owned frame before propagating cancellation.
+                recycleTemporaryBitmap(fullBitmap)
                 throw cancelled
             } catch (e: Exception) {
                 recycleTemporaryBitmap(fullBitmap)

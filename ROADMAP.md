@@ -6,13 +6,13 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [x] Confirm product identity: IRISORA — Stories Beyond Language.
 - [x] Define GODHOOD engineering constitution and ARISE execution protocol.
 - [ ] Apply monochrome brand system consistently across launcher, app shell, dialogs, and notifications.
-- [x] Establish automated unit-test baseline and regression checks (six OCR sanitizer unit tests; CI runs tests before APK assembly).
+- [x] Establish automated unit-test baseline and regression checks (six OCR sanitizer tests plus four online-consent policy tests; CI runs tests before APK assembly).
 - [ ] Document architecture, data flows, permissions, and provider privacy.
 
 ## Phase 1 — Stabilize existing translator
 - [ ] Audit MediaProjection and foreground-service lifecycle across Android versions.
 - [ ] Audit OCR recognizer selection, concurrency, deduplication, reading order, and memory pressure.
-- [ ] Expand OCR and translation regression tests with representative multilingual fixtures (current six tests cover OCR text sanitization only).
+- [ ] Expand OCR and translation regression tests with representative multilingual fixtures (current ten tests cover OCR text sanitization and online-consent policy).
 - [ ] Improve cancellation, retry, timeout, and provider error handling.
 - [ ] Validate offline model download/install/remove and supported language pairs.
 - [ ] Verify overlay geometry, clipping, rotation, density, and accessibility.
@@ -41,7 +41,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 ## Phase 5 — Performance, privacy, and release readiness
 - [ ] Profile OCR/translation latency, memory, battery, and large-page behavior.
 - [ ] Zero-retention audit across files, databases, cache, logs, backups, gallery, and process-death recovery.
-- [ ] Per-session disclosure and explicit opt-in for any cloud translation; no default uploads or server-side retention.
+- [x] Per-session disclosure and explicit opt-in before cloud text transmission; no default uploads. Provider-side retention is disclosed and remains subject to provider terms.
 - [ ] Tablet, foldable, landscape, and accessibility validation.
 - [ ] Release signing and reproducible release workflow.
 - [ ] Physical-device smoke tests and crash-free verification.

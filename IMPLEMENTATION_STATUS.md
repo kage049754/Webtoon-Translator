@@ -27,27 +27,34 @@ Last updated: 2026-12-20
 ## Latest verified overlay-branch CI
 
 - Branch: `improve/irisora-overlay-polish`
-- Source commit: `34dd0cff61e57686ba9deddc01527acdadf9ff30`
-- Verification documentation commit: `72610acf6bf7c9741aba375dae003705f2062933`
-- Workflow run: #208 / ID `50646199550`
-- Result: success; all workflow steps completed.
+- Commit: `2e6416dd25cadfeb7a7d2023dca2c9360d4f0063`
+- Workflow run: #215 / ID `50648069108`
+- Result: success; unit tests, APK verification, artifact upload, and cleanup all completed.
 - Command: `gradle clean testDebugUnitTest assembleDebug --no-daemon --stacktrace`
-- Unit tests: six `OcrTextSanitizerTest` cases executed successfully before APK verification.
-- APK: `app-debug.apk`, 123,309,136 bytes (118 MiB).
-- APK SHA-256: `e4c9e1ce067cb3b61fbdb03f163f31d097180df8d7538740eeaff3a0c3bbecfd`
-- Artifact: `irisora-debug-apk`, ID `17373853944`, 61,868,745 bytes.
-- Artifact ZIP SHA-256: `00248771bfec7a1384db9dc56e9f760d0e2c8b5245b30d94fa5a9c84b81f0cbf`
-- Verification: downloaded the uploaded ZIP and independently hashed the contained APK; it exactly matches the workflow SHA-256.
-- Download: https://github.com/kage049754/Webtoon-Translator/actions/runs/50646199550/artifacts/17373853944
+- Unit tests: ten cases — six OCR sanitizer tests and four per-session online-consent policy tests.
+- APK: `app-debug.apk`, 123,325,520 bytes (118 MiB).
+- APK SHA-256: `0e7b4f4dbe4fb05e1bc4d65550b0a1be320b236c53bb82afce533ebc283d1a48`
+- Artifact: `irisora-debug-apk`, ID `17374699112`, 61,878,480 bytes.
+- Artifact ZIP SHA-256: `04e2cf26288e29793290173e600d59601329788b03bca902dcca43423d759f7f`
+- Verification: downloaded the artifact and independently hashed the contained APK; it exactly matches the workflow output.
+- Download: https://github.com/kage049754/Webtoon-Translator/actions/runs/50648069108/artifacts/17374699112
 - Physical-device runtime testing: not yet verified.
+
+## Verified implementation improvements
+
+- Android 7–9 now use the legacy two-argument foreground-service API; Android 10+ use the typed foreground-service API.
+- MediaProjection startup closes its ImageReader if virtual-display creation fails.
+- Projection stop immediately releases capture resources and clears session overlays.
+- Saved-area scans release cropped and full-frame bitmaps across completion, failure, early return, and cancellation.
+- Online translation is offline by default and requires explicit approval for each active overlay session. Only OCR text is sent; the screenshot is not sent through the text-translation path. Provider-side processing/retention is disclosed.
+- OCR and translation cancellation now propagates through recognizers and providers. MyMemory chunk concurrency uses a coroutine-aware semaphore and cancellable retry delays.
 
 ## Audit findings — outstanding
 
-- The app declares `minSdk 24`, but `OverlayService.onStartCommand` calls the three-argument `Service.startForeground` overload without an API 29 guard. This needs a legacy two-argument path for Android 7–9.
-- `ScreenCaptureManager.start()` assigns an `ImageReader` before creating the virtual display; if virtual-display creation throws, the reader can be leaked because the service has not yet retained the manager.
-- The saved-area immediate-scan path has early-return/exception paths that need a guaranteed bitmap cleanup audit.
-- The Fast-mode UI claims unchanged frames skip OCR, but `detectChangedRegion` is not currently used by `processBitmap`; the behavior description is not yet backed by implementation.
-- Per-session online-translation consent exists on branch `privacy/per-session-online-consent`, but is not yet integrated into this active overlay branch. Online upload must remain explicitly opt-in before release.
+- The manual full-screen scan cancellation branch still needs to release its captured bitmap before rethrowing cancellation; this is the next cleanup patch.
+- Fast-mode copy claims unchanged-frame OCR skipping, but `detectChangedRegion` is not wired into `processBitmap`, and `startLiveTranslation` has no active call site. Do not treat frame-skip optimization as implemented.
+- Rotation, density changes, foldables, overlay geometry/clipping, accessibility, and physical-device behavior remain unverified.
+- A full zero-retention audit across cache/files/logs/crash reporting and process-death recovery remains pending.
 
 ## Product decisions
 
