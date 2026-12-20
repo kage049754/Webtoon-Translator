@@ -6,9 +6,9 @@ Last updated: 2026-12-21
 
 - Repository: https://github.com/kage049754/Webtoon-Translator
 - Active branch: `improve/irisora-overlay-polish`
-- Latest commit: `f7bd52b3ca3c9fab798bdfa877fc99a2d26464eb`
+- Latest implementation commit: `e1252dc6007c2868e9a178408e58aeecd8bc8988`
 - Android stack: Kotlin, Jetpack Compose, AndroidX DataStore, ML Kit OCR and on-device translation.
-- Existing user-facing capability: floating MediaProjection overlay, scan-area selection, offline translation, optional MyMemory/Gemini online providers, secure Gemini key storage, overlay typography and background settings.
+- Implemented user-facing capability: floating MediaProjection overlay, scan-area selection, offline translation, optional MyMemory/Gemini online providers, secure Gemini key storage, overlay typography and background settings.
 - The image translation studio, reader, and batch workflows are roadmap items, not implemented features.
 
 ## Latest verified CI
@@ -16,14 +16,15 @@ Last updated: 2026-12-21
 ### Fast validation
 
 - Workflow: Validate and Build Milestone APK
-- Run: #220 / ID `50650291385`
-- Commit: `f7bd52b3ca3c9fab798bdfa877fc99a2d26464eb`
+- Run: #225 / ID `50651185595`
+- Commit: `e1252dc6007c2868e9a178408e58aeecd8bc8988`
 - Result: **success**
 - Job: Fast validation (unit tests) — success.
 - Command: `gradle testDebugUnitTest --no-daemon --stacktrace`
-- Unit-test source cases: 15 total — six OCR sanitizer, four per-session online-consent policy, and five reading-order policy tests.
+- Build output: `BUILD SUCCESSFUL in 1m 32s`.
+- Unit-test source cases: 24 total — six OCR sanitizer, four per-session online-consent policy, five reading-order policy, and nine OCR recognizer-selection policy tests.
 - The milestone APK job was correctly skipped for this ordinary push.
-- Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50650291385
+- Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50651185595
 
 ### Latest verified APK artifact
 
@@ -36,7 +37,7 @@ Last updated: 2026-12-21
 - Artifact: `irisora-debug-apk`, ID `17375296948`.
 - Artifact ZIP SHA-256: `ab916c2da9e788f0bfbb42cfc41188b76363becfade6637ddaa1b58429988233`.
 - Download: https://github.com/kage049754/Webtoon-Translator/actions/runs/50648516593
-- This artifact predates the latest test-only correction and CI workflow split. A new APK from the latest commit has not yet been produced.
+- This APK predates the latest in-app logo and Fast OCR changes. A fresh APK from the latest commit has not yet been produced.
 
 ## Verified implementation improvements
 
@@ -48,15 +49,19 @@ Last updated: 2026-12-21
 - Online translation is offline by default and requires explicit approval for each active overlay session. Only OCR text is sent through the text-translation path; the screenshot itself is not uploaded by that path. Provider-side processing and retention are disclosed.
 - OCR and translation cancellation propagates through recognizers and providers. MyMemory chunk concurrency uses a coroutine-aware semaphore and cancellable retry delays.
 - Reading-order sorting is extracted into a pure Kotlin policy and covered by five tests for Japanese right-to-left rows, Korean/webtoon left-to-right order, overlapping row bands, stable empty/single-item behavior, and row direction.
-- The reading-order test compilation regression was fixed by explicitly typing the empty input as `List<ReadingOrderItem<String>>`. The corrected unit-test workflow passed on commit `f7bd52b3ca3c9fab798bdfa877fc99a2d26464eb`.
+- The reading-order test compilation regression was fixed by explicitly typing the empty input as `List<ReadingOrderItem<String>>`.
+- The app header now uses the actual monochrome IRISORA launcher artwork rather than a placeholder star. This UI change passed run #222 / ID `50650738615`.
+- Fast OCR mode now prioritizes the previous Japanese or Korean script together with Latin OCR after the initial scan. If the distinctive script is absent or the other script appears, the remaining recognizers run as a fallback. Chinese keeps full recognizer coverage because Han characters overlap with Japanese. Nine policy tests cover selection, script changes, mixed Japanese/Korean text, and fallback behavior.
+- The latest fast-validation run #225 passed on commit `e1252dc6007c2868e9a178408e58aeecd8bc8988`.
 
 ## Audit findings — outstanding
 
-- Fast-mode unchanged-frame detection is not wired into `processBitmap`; `startLiveTranslation` currently has no active call site. Do not claim frame-skip/live translation optimization is implemented.
-- The OCR manager currently invokes all four ML Kit script recognizers concurrently in every performance mode. The selected performance mode is not yet meaningfully applied to recognizer selection; latency, memory, and battery behavior need profiling before changing the strategy.
+- Fast-mode unchanged-frame detection is still not wired into `processBitmap`; `startLiveTranslation` currently has no active call site. Do not claim frame-skip/live translation optimization is implemented.
+- Balanced and Quality currently retain full recognizer coverage; their recognition behavior is not yet materially differentiated. Fast mode only reduces recognizer work for repeated Japanese/Korean scans after a script has been detected.
 - Rotation, density changes, foldables, overlay geometry/clipping, accessibility, and physical-device behavior remain unverified.
-- A full zero-retention audit across cache/files/logs/crash reporting and process-death recovery remains pending. Current source inspection found DataStore use for preferences, API-key configuration, and scan-area coordinates; no persistent comic-page storage path was found in the inspected files. This is not a complete audit.
+- A full zero-retention audit across cache/files/logs/crash reporting and process-death recovery remains pending. Static inspection found DataStore use for preferences, API-key configuration, and scan-area coordinates; no persistent comic-page storage path was found in the inspected files. This is not a complete audit.
 - No physical Android device runtime test has been recorded in this session.
+- A fresh APK for the latest commit remains pending. Normal pushes run unit tests; APK production is reserved for milestone dispatch or version tags.
 
 ## Product and privacy decisions
 
@@ -70,5 +75,5 @@ Last updated: 2026-12-21
 ## Governance
 
 - `GODHOOD.md` contains the project constitution and reusable batch-first Godhood/ARISE workflow.
-- `ARISE.md` contains the execution directive.
+- `ARISE.md` defines the same batch-first execution loop for this repository.
 - Batch-first development, milestone APK builds, evidence-based verification, and automatic continuation are the default across all current and future projects.

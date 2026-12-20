@@ -2,32 +2,36 @@
 
 **Stories Beyond Language.**
 
-IRISORA is an Android visual-comic translation app for webtoons, manhwa, manga, manhua, and other image-based comics. It combines on-screen translation with an image translation studio direction, supporting offline-first processing and optional online translation providers.
+IRISORA is an Android visual-comic translation app for webtoons, manhwa, manga, manhua, and other image-based comics. Its implemented experience is a floating on-screen translation overlay. An image translation studio is planned.
 
 ## Current capabilities
 
 - Floating screen translation overlay using Android MediaProjection.
 - ML Kit OCR for Latin, Korean, Japanese, and Chinese scripts.
 - On-device translation models for supported source languages.
-- Optional online translation providers.
+- Optional online translation providers with explicit per-session approval.
 - Configurable scan areas, overlay typography, masking, and appearance.
 - Secure storage for the optional Gemini API key.
+- Japanese/Korean Fast OCR prioritization with a multilingual fallback; Chinese retains full recognizer coverage.
 
 ## Product direction
 
 - **Platforms:** Android first.
 - **Formats:** Webtoon, manhwa, manga, manhua, and other graphic storytelling formats.
-- **Translation modes:** Floating overlay and image translation studio.
-- **Privacy:** Offline-first where practical; online providers remain optional.
-- **Quality:** Context-aware translation, OCR correction, glossary, history, batch workflows, export, and a built-in comic reader are roadmap targets.
+- **Translation modes:** Floating overlay (implemented); image translation studio (planned).
+- **Privacy:** Zero-retention by default. Source captures, OCR text, translated output, and intermediate page data are session-only. No automatic history, gallery save, library, or cloud upload. Online translation sends OCR text only after explicit approval; provider retention remains subject to provider terms.
+- **Quality roadmap:** Image studio, OCR correction, session-only glossary, ephemeral batch translation, improved text layout, and a reader that does not persist comic content or reading history.
 
-## Build
+## Build and verification
 
-The GitHub Actions workflow builds and verifies a debug APK with JDK 17 and Gradle 8.7. See [Actions](https://github.com/kage049754/Webtoon-Translator/actions).
+- Normal pushes and pull requests run unit tests.
+- A milestone debug APK is built on manual workflow dispatch or a `v*` version tag.
+- The APK job verifies the output file, records its SHA-256, and uploads the artifact.
+- See [GitHub Actions](https://github.com/kage049754/Webtoon-Translator/actions) and [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for verified results.
 
 ## Project governance
 
-- [GODHOOD.md](GODHOOD.md) — permanent engineering and quality standards.
+- [GODHOOD.md](GODHOOD.md) — permanent engineering and quality standards, including the reusable batch-first workflow.
 - [ARISE.md](ARISE.md) — resume and continuous execution protocol.
 - [ROADMAP.md](ROADMAP.md) — phased product roadmap.
 - [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) — verified progress and outstanding work.

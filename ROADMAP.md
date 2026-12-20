@@ -5,14 +5,14 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 ## Phase 0 — Foundation and identity
 - [x] Confirm product identity: IRISORA — Stories Beyond Language.
 - [x] Define GODHOOD engineering constitution and ARISE execution protocol.
-- [ ] Apply monochrome brand system consistently across launcher, app shell, dialogs, and notifications.
-- [x] Establish automated unit-test baseline and regression checks (15 source test cases: six OCR sanitizer, four online-consent policy, and five reading-order policy; normal pushes run unit validation, while APK production is milestone-triggered).
+- [ ] Apply monochrome brand system consistently across launcher, app shell, dialogs, and notifications (launcher and in-app header mark are aligned; remaining surfaces still need review).
+- [x] Establish automated unit-test baseline and regression checks (24 source test cases: six OCR sanitizer, four online-consent policy, five reading-order policy, and nine recognizer-selection policy; normal pushes run unit validation, while APK production is milestone-triggered).
 - [ ] Document architecture, data flows, permissions, and provider privacy.
 
 ## Phase 1 — Stabilize existing translator
 - [ ] Audit MediaProjection and foreground-service lifecycle across Android versions.
-- [ ] Audit OCR recognizer selection, concurrency, deduplication, and memory pressure. Reading-order policy is extracted and unit-tested; full OCR behavior remains unverified.
-- [ ] Expand OCR and translation regression tests with representative multilingual image fixtures (current 15 tests cover sanitizer, consent policy, and pure reading-order logic; no image-based OCR fixtures yet).
+- [ ] Audit OCR recognizer selection, concurrency, deduplication, reading order, and memory pressure. Reading-order and Fast-mode selection policies have pure Kotlin tests; ML Kit runtime behavior and performance remain unverified.
+- [ ] Expand OCR and translation regression tests with representative multilingual image fixtures (current 24 tests cover sanitizer, consent policy, reading-order logic, and recognizer-selection policy; no image-based OCR fixtures yet).
 - [ ] Improve cancellation, retry, timeout, and provider error handling.
 - [ ] Validate offline model download/install/remove and supported language pairs.
 - [ ] Verify overlay geometry, clipping, rotation, density, and accessibility.
