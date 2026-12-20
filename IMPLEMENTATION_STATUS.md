@@ -6,63 +6,49 @@ Last updated: 2026-12-21
 
 - Repository: https://github.com/kage049754/Webtoon-Translator
 - Active development branch: `improve/irisora-overlay-polish`; focused changes are validated on PR branches before merge.
-- Latest merged implementation commit: `4fcef527c8fb59acd4c0f2b03721d24adcbd7fc5` (offline model cancellation fix via PR #4; Japanese OCR script detection via PR #3; capture teardown via PR #2). Architecture documentation commit: `623f5e637c0ccaa3d3b6e5615ea31f04f798211c`.
+- Latest milestone commit: `d40c4baabf3511795e98c4c34a516cea4e586ce4` (PRs #2–#5 merged; architecture, privacy, and continuous ARISE governance documented). The next manager-shutdown hardening batch is under PR #6 and is not included in the APK below.
 - Android stack: Kotlin, Jetpack Compose, AndroidX DataStore, ML Kit OCR and on-device translation.
 - Implemented user-facing capability: floating MediaProjection overlay, scan-area selection, offline translation, optional MyMemory/Gemini online providers, secure Gemini key storage, overlay typography and background settings.
 - The image translation studio, reader, and batch workflows are roadmap items, not implemented features.
 
 ## Latest verified CI
 
-### Fast validation
-
-- Latest code validation before the model-cancellation merge: run #262 / ID `50691611787`; the active branch was independently validated at run #266 / ID `50691864218` after PR #3 merged.
-- Commit: `87bdb0f4e88cbe01c5cbed1227ee7551376adb3d` on `fix/irisora-script-detection` (PR #3 merged).
-- Result: **success** — unit tests and zero-retention source guard both passed.
-- Command: `gradle testDebugUnitTest --no-daemon --stacktrace`; output: `BUILD SUCCESSFUL in 1m 34s`.
-- Guard output: 17 production Kotlin files and 20 reviewed DataStore settings keys scanned; no prohibited page-content persistence or logging APIs detected.
-- The milestone APK job was skipped; no APK was produced by this run.
-- Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50691455246
-
-Latest documentation validation:
-- Run #270 / ID `50692248991`, commit `bc2f3110bdeae45020c4275f0543bb75fd671a85` on `docs/irisora-architecture-main` (PR #5 merged).
-- Result: **success** — unit tests and zero-retention source guard passed.
-- Build output: `BUILD SUCCESSFUL in 1m 20s`.
-- Guard output: 16 production Kotlin files and 20 reviewed settings keys scanned; no prohibited page-content persistence or logging APIs detected.
-- The milestone APK job was skipped.
-- Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50692248991
-
-Latest merged-code validation:
-- Run #269 / ID `50692091001`, commit `4fcef527c8fb59acd4c0f2b03721d24adcbd7fc5`.
-- Result: **success** — unit tests and zero-retention source guard passed.
-- Build output: `BUILD SUCCESSFUL in 1m 33s`.
-- Guard output: 18 production Kotlin files and 20 reviewed settings keys scanned; no prohibited page-content persistence or logging APIs detected.
-- Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50692091001
-
-Latest offline-model cancellation validation:
-- Run #262 / ID `50691611787`, commit `c5a816f32674132c4f690f8b86923a22e73b3beb` on `fix/irisora-model-download-cancellation` (PR #4 merged).
-- Result: **success** — unit tests and zero-retention source guard passed.
-- Command: `gradle testDebugUnitTest --no-daemon --stacktrace`; output: `BUILD SUCCESSFUL in 1m 44s`.
-- Guard output: 17 production Kotlin files and 20 reviewed DataStore settings keys scanned; no prohibited page-content persistence or logging APIs detected.
-- The milestone APK job was skipped.
-- Run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50691611787
-
-Earlier capture teardown validation:
-- Run #248 / ID `50691056057`, commit `6726084763976bd80fa2941cea387c502aefadb0`.
-- Result: **success** — unit tests and zero-retention source guard passed.
-
-### Latest verified APK artifact
+### Combined merged-code milestone
 
 - Workflow: Validate and Build Milestone APK
-- Run: #228 / ID `50652030621`
-- Commit: `7aeee3f62f4431092b192da5ec27bc658ebe267c`
-- Result: success; unit tests, APK assembly, APK verification, and artifact upload all completed.
+- Run: #273 / ID `50692578481`
+- Commit: `d40c4baabf3511795e98c4c34a516cea4e586ce4` on `improve/irisora-overlay-polish`.
+- Result: **success** — unit tests, zero-retention source guard, debug APK assembly, APK verification, and artifact upload all completed.
+- Unit-test command: `gradle testDebugUnitTest --no-daemon --stacktrace`; output: `BUILD SUCCESSFUL in 1m 40s`.
+- Guard: 18 production Kotlin files and 20 reviewed settings keys scanned; no prohibited page-content persistence or logging APIs detected.
 - APK: `app-debug.apk`, 123,325,520 bytes (118 MiB).
-- APK SHA-256: `ac61ec8118e957c97cb5bd896a0cc2c4ee1eedd2197a8c49f35b9372579460f3`.
-- Artifact: `irisora-debug-apk`, ID `17376926888`, 61,872,174 bytes.
-- Artifact ZIP SHA-256: `005626ef6989ffc313748c73e4b2c054ff5af76b998125febd4a8018cb26bbf3`.
-- Verification: downloaded the ZIP, extracted `app-debug.apk`, and independently confirmed its SHA-256 matches the workflow output.
-- Download: https://github.com/kage049754/Webtoon-Translator/actions/runs/50652030621/artifacts/17376926888
+- APK SHA-256: `4e9c2ba92247390436a9172a61051b70691c13eb1d3b0f2fabd7d1454ba88fae`.
+- Artifact: `irisora-debug-apk`, ID `17392699005`, ZIP size 61,884,498 bytes.
+- Artifact ZIP SHA-256: `ca1dc32cab7dcd388ff673bb046a90d9db84a7b28658cab01562ebd69a0189b9`.
+- Verification: downloaded the GitHub Actions artifact, extracted the APK, confirmed the APK ZIP structure is valid, and independently matched its SHA-256 to the CI output.
+- Artifact download: https://github.com/kage049754/Webtoon-Translator/actions/runs/50692578481/artifacts/17392699005
+- Artifact expiry: 2027-01-03.
 - Physical-device installation and runtime behavior remain unverified.
+
+### Manager shutdown hardening (PR #6, pending merge)
+
+- Run: #275 / ID `50692675300`
+- Commit: `61acd4a06c9acbfbf81ed0092da5fce321ffcf25` on `fix/irisora-manager-close-order`.
+- Result: **success** — unit tests and zero-retention source guard passed.
+- Build output: `BUILD SUCCESSFUL in 1m 16s`.
+- Guard: 19 production Kotlin files and 20 reviewed settings keys scanned.
+- Changes: cancel scan jobs before SDK cleanup; close each recognizer/translator independently; add three close-failure regression tests.
+- PR: https://github.com/kage049754/Webtoon-Translator/pull/6
+- This change is not included in milestone APK run #273.
+
+### Supporting merged-code validations
+
+- Run #269 / ID `50692091001`, commit `4fcef527c8fb59acd4c0f2b03721d24adcbd7fc5`: **success**, unit tests and zero-retention guard; `BUILD SUCCESSFUL in 1m 33s`; 18 production Kotlin files and 20 settings keys scanned.
+- Run #266 / ID `50691864218`, commit `c90fad7f4363e840b63c838e0dd4be713681d22e`: **success**, active branch after PR #3 merged.
+- Run #270 / ID `50692248991`, docs branch: **success**, `BUILD SUCCESSFUL in 1m 20s`; PR #5 merged.
+- Run #262 / ID `50691611787`: **success**, offline model cancellation tests and zero-retention guard; PR #4 merged.
+- Run #255 / ID `50691455246`: **success**, Japanese OCR script detection tests and zero-retention guard; PR #3 merged.
+- Run #248 / ID `50691056057`: **success**, capture teardown hardening tests and zero-retention guard; PR #2 merged.
 
 ## Verified implementation improvements
 
@@ -84,12 +70,13 @@ Earlier capture teardown validation:
 - Fast OCR mode now prioritizes the previous Japanese or Korean script together with Latin OCR after the initial scan. If the distinctive script is absent or the other script appears, the remaining recognizers run as a fallback. Chinese keeps full recognizer coverage because Han characters overlap with Japanese. Nine policy tests cover selection, script changes, mixed Japanese/Korean text, and fallback behavior.
 - Japanese OCR script detection now prioritizes kana even when kanji is more frequent, preventing Japanese manga from being misclassified as Chinese solely by character counts. Hangul identifies Korean; Han-only text remains ambiguous. Five regression tests cover these rules (PR #3 merged; run #255 and PR check #263 passed).
 - Offline model inventory now preserves coroutine cancellation while continuing to treat ordinary model-query errors as unavailable. Three regression tests cover success, ordinary failure, and cancellation propagation (PR #4 merged; runs #262 and #265 passed).
-- The latest code validations are #255 (OCR script detection) and #262 (offline model cancellation); see evidence above.
+- PR #6 (not yet merged) moves service-scope cancellation ahead of SDK cleanup and makes recognizer/translator close operations independent; three tests passed on run #275.
+- The latest combined merged-code validation and APK build is #273; the next lifecycle batch passed validation on #275 and awaits PR #6 review/merge.
 
 ## Static zero-retention guard
 
 - `scripts/verify_zero_retention.py` is included in fast validation and passed run #230 / ID `50652900251` on commit `9d6655dea36a87dbf0d2a600d17c2c3c3aa6b29f`.
-- The guard scanned 17 production Kotlin files and 20 reviewed DataStore settings keys on runs #255 and #262. The merged combined branch still needs a fresh source-guard run. It found no prohibited page-content persistence, media-library, database, app cache/file, analytics, or logging APIs. It also verified Android Keystore AES-GCM key storage, `allowBackup=false`, and `usesCleartextTraffic=false`.
+- The latest merged combined-code guard passed run #273: 18 production Kotlin files and 20 reviewed DataStore settings keys scanned. PR #6's branch guard also passed run #275: 19 production Kotlin files and 20 reviewed settings keys. It found no prohibited page-content persistence, media-library, database, app cache/file, analytics, or logging APIs. It also verified Android Keystore AES-GCM key storage, `allowBackup=false`, and `usesCleartextTraffic=false`.
 - This is a static source regression check; it does not replace physical-device, process-death, SDK-internal-storage, or provider-retention verification.
 
 ## Audit findings — outstanding
