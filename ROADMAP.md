@@ -7,11 +7,11 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [x] Define GODHOOD engineering constitution and ARISE execution protocol.
 - [ ] Apply monochrome brand system consistently across launcher, app shell, dialogs, and notifications (launcher and in-app header mark are aligned; remaining surfaces still need review).
 - [x] Explain zero-retention, no-history, and per-session online text consent on the home screen.
-- [x] Establish automated unit-test baseline and regression checks (24 source test cases: six OCR sanitizer, four online-consent policy, five reading-order policy, and nine recognizer-selection policy; normal pushes run unit validation, while APK production is milestone-triggered).
-- [ ] Document architecture, data flows, permissions, and provider privacy.
+- [x] Establish automated unit-test baseline and regression checks (29 source test cases: six OCR sanitizer, four online-consent policy, five reading-order policy, nine recognizer-selection policy, and five OCR script-detection policy; normal pushes run unit validation, while APK production is milestone-triggered).
+- [x] Document architecture, data flows, permissions, and provider privacy (`ARCHITECTURE.md`; implementation facts reviewed against the manifest, activity, managers, and settings store).
 
 ## Phase 1 — Stabilize existing translator
-- [ ] Audit MediaProjection and foreground-service lifecycle across Android versions.
+- [ ] Audit MediaProjection and foreground-service lifecycle across Android versions (partial hardening merged: capture initialization failure stops the service; capture/projection and ML Kit teardown are independently guarded; Android-version matrix and device runtime remain unverified).
 - [ ] Audit OCR recognizer selection, concurrency, deduplication, reading order, and memory pressure. Reading-order and Fast-mode selection policies have pure Kotlin tests; ML Kit runtime behavior and performance remain unverified.
 - [ ] Expand OCR and translation regression tests with representative multilingual image fixtures (current 24 tests cover sanitizer, consent policy, reading-order logic, and recognizer-selection policy; no image-based OCR fixtures yet).
 - [ ] Improve cancellation, retry, timeout, and provider error handling.
