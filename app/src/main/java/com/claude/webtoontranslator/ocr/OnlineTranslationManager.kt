@@ -1,19 +1,22 @@
 package com.claude.webtoontranslator.ocr
 
 import com.google.mlkit.nl.languageid.LanguageIdentification
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.Locale
-import java.util.concurrent.Semaphore
 
 class OnlineTranslationManager {
 
@@ -54,7 +57,7 @@ class OnlineTranslationManager {
     private val languageIdentifier =
         LanguageIdentification.getClient()
 
-    private val requestSlots = Semaphore(MAX_CONCURRENT_REQUESTS, true)
+    private val requestSlots = Semaphore(MAX_CONCURRENT_REQUESTS)
 
     data class OnlineTranslationResult(
         val detectedSourceLanguage: String?,
@@ -85,6 +88,8 @@ class OnlineTranslationManager {
                 languageIdentifier
                     .identifyLanguage(cleanText)
                     .await()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 null
             }
@@ -133,15 +138,12 @@ class OnlineTranslationManager {
             val translatedParts = coroutineScope {
                 chunks.map { chunk ->
                     async(Dispatchers.IO) {
-                        requestSlots.acquire()
-                        try {
+                        requestSlots.withPermit {
                             translateChunk(
                                 text = chunk,
                                 sourceLanguage = sourceLanguage,
                                 targetLanguage = targetLanguage
                             )
-                        } finally {
-                            requestSlots.release()
                         }
                     }
                 }.awaitAll()
@@ -364,7 +366,7 @@ class OnlineTranslationManager {
     /**
      * Send one translation request to MyMemory.
      */
-    private fun translateChunk(
+    private suspend fun translateChunk(
         text: String,
         sourceLanguage: String,
         targetLanguage: String
@@ -433,6 +435,8 @@ class OnlineTranslationManager {
                         responseCode >= 500
 
                 if (!retryable) return null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 // Network interruptions are transient; retry a small bounded number of times.
             } finally {
@@ -440,7 +444,7 @@ class OnlineTranslationManager {
             }
 
             if (attempt < 2) {
-                Thread.sleep(350L * (attempt + 1))
+                delay(350L * (attempt + 1))
             }
         }
 

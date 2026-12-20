@@ -145,6 +145,8 @@ class OverlayService : Service() {
                     }
                     processBitmap(scanData.bitmap, scanData.offsetX, scanData.offsetY, frame)
                     frame = null // processBitmap owns and releases both bitmaps.
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (_: Exception) {
                     // Keep live mode resilient to transient capture/OCR failures.
                 } finally {
@@ -669,6 +671,8 @@ state = State.READY
                 )
                 fullBitmap = null // processBitmap owns and releases both bitmaps.
 
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 recycleTemporaryBitmap(fullBitmap)
 
@@ -1196,12 +1200,14 @@ state = State.READY
         targetLang: String
     ): List<OverlayItem> {
 
-        val provider =
-            try { settingsDataStore.onlineProvider.first() } catch (_: Exception) { "mymemory" }
+        val provider = settingOrDefault("mymemory") {
+            settingsDataStore.onlineProvider.first()
+        }
 
         if (provider == "gemini") {
-            val apiKey =
-                try { settingsDataStore.geminiApiKey.first() } catch (_: Exception) { "" }
+            val apiKey = settingOrDefault("") {
+                settingsDataStore.geminiApiKey.first()
+            }
 
             val geminiBlocks =
                 blocks.mapIndexed { index, block ->
@@ -1316,6 +1322,19 @@ state = State.READY
     // TRANSLATION OVERLAY
     // =========================================================
 
+    private suspend fun <T> settingOrDefault(
+        defaultValue: T,
+        read: suspend () -> T
+    ): T {
+        return try {
+            read()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            defaultValue
+        }
+    }
+
     private fun showOverlay(
         items: List<OverlayItem>
     ) {
@@ -1330,11 +1349,11 @@ state = State.READY
         view.items = items
 
         serviceScope.launch {
-            view.overlayOpacity = try { settingsDataStore.opacity.first() } catch (_: Exception) { 0.92f }
-            view.fontScale = try { settingsDataStore.fontScale.first() } catch (_: Exception) { 1.0f }
-            view.fontFamily = try { settingsDataStore.fontFamily.first() } catch (_: Exception) { "default" }
-            view.fontStyle = try { settingsDataStore.fontStyle.first() } catch (_: Exception) { "normal" }
-            view.backgroundStyle = try { settingsDataStore.backgroundStyle.first() } catch (_: Exception) { "lens" }
+            view.overlayOpacity = settingOrDefault(0.92f) { settingsDataStore.opacity.first() }
+            view.fontScale = settingOrDefault(1.0f) { settingsDataStore.fontScale.first() }
+            view.fontFamily = settingOrDefault("default") { settingsDataStore.fontFamily.first() }
+            view.fontStyle = settingOrDefault("normal") { settingsDataStore.fontStyle.first() }
+            view.backgroundStyle = settingOrDefault("lens") { settingsDataStore.backgroundStyle.first() }
             view.invalidate()
         }
 

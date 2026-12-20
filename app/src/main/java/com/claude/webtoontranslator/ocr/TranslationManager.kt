@@ -10,6 +10,7 @@ import com.google.mlkit.nl.translate.Translator
 import com.google.mlkit.nl.translate.TranslatorOptions
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
 import java.util.concurrent.ConcurrentHashMap
@@ -71,6 +72,8 @@ class TranslationManager {
         val language = detectScriptLanguage(cleanText) ?: run {
             val detected = try {
                 languageIdentifier.identifyLanguage(cleanText).await()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 "und"
             }
@@ -91,6 +94,8 @@ class TranslationManager {
                     RemoteModelManager.getInstance()
                         .isModelDownloaded(TranslateRemoteModel.Builder(language).build())
                         .await()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (_: Exception) {
                     false
                 }
@@ -109,6 +114,8 @@ class TranslationManager {
                 translatedText = translated,
             )
             result
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             null
         }
