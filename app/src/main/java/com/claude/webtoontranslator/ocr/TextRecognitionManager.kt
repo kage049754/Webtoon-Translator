@@ -15,7 +15,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
-import kotlin.math.abs
 
 /** A merged OCR region ready for translation and overlay rendering. */
 data class TextBlockResult(
@@ -40,6 +39,11 @@ class TextRecognitionManager {
     )
 
     private val minConfidentLength = 1
+
+    // Full-coverage mode can use four script recognizers. Keep at most two ML Kit
+    // requests active at once to limit native bitmap/model pressure on low-memory phones.
+    private val recognizerSlots = OcrRecognizerConcurrencyGate(maxConcurrent = 2)
+
     @Volatile private var preferredScript: String? = null
 
     suspend fun recognize(bitmap: Bitmap, performanceMode: String = "balanced"): List<TextBlockResult> {
@@ -166,12 +170,14 @@ class TextRecognitionManager {
     ): List<TextBlockResult> = coroutineScope {
         selected.map { (_, recognizer) ->
             async {
-                try {
-                    extractLines(recognizer.process(image).await())
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    emptyList()
+                recognizerSlots.withPermit {
+                    try {
+                        extractLines(recognizer.process(image).await())
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        emptyList()
+                    }
                 }
             }
         }.awaitAll().flatten()
