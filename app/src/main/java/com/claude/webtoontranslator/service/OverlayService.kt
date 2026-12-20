@@ -81,7 +81,8 @@ class OverlayService : Service() {
         START,
         READY,
         WORKING,
-        SHOWING
+        SHOWING,
+        SELECTING_AREA
     }
 
     private lateinit var windowManager: WindowManager
@@ -538,8 +539,8 @@ state = State.READY
                 runCaptureAndTranslate()
             }
 
-            State.WORKING -> {
-                // Ignore taps while a scan is running.
+            State.WORKING, State.SELECTING_AREA -> {
+                // Ignore taps while a scan or area selection is active.
             }
 
             State.SHOWING -> {
@@ -596,9 +597,9 @@ state = State.READY
                      * User selected "Select Area".
                      * Show selector first.
                      */
-                    state = State.READY
+                    state = State.SELECTING_AREA
 
-                    setButtonLabel("🔍")
+                    setButtonLabel("▣")
 
                     showAreaSelector(
                         fullBitmap
@@ -981,7 +982,7 @@ state = State.READY
             // Claim the scan state synchronously before launching work. This blocks
             // repeated selector callbacks and taps on the floating button while the
             // selected-area capture is still being prepared.
-            if (state == State.READY) {
+            if (state == State.SELECTING_AREA) {
                 startAreaScan(rect)
             }
         }
