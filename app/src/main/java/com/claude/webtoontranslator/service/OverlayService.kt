@@ -760,6 +760,7 @@ state = State.READY
         offsetY: Int,
         fullBitmap: Bitmap
     ) {
+        try {
 
         // One complete snapshot per tap. Avoid retaining partial OCR regions from
         // previous frames, which can create oversized/stale merged translations.
@@ -859,6 +860,18 @@ state = State.READY
         setButtonLabel("⏹")
 
         state = State.SHOWING
+    }
+
+        } finally {
+            recycleTemporaryBitmap(bitmap)
+            if (fullBitmap !== bitmap) recycleTemporaryBitmap(fullBitmap)
+        }
+    }
+
+    private fun recycleTemporaryBitmap(bitmap: Bitmap?) {
+        if (bitmap != null && !bitmap.isRecycled) {
+            bitmap.recycle()
+        }
     }
 
     private data class ChangeResult(val isUnchanged: Boolean, val region: Rect?)
