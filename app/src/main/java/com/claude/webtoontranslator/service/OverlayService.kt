@@ -355,19 +355,8 @@ class OverlayService : Service() {
             ).show()
         }
 
-        serviceScope.launch {
-
-            try {
-
-                translationManager
-                    .preDownloadModels()
-
-                settingsDataStore
-                    .setModelsDownloaded(true)
-
-            } catch (_: Exception) {
-            }
-        }
+        // Offline language packs are not downloaded automatically at overlay startup.
+        // Users must deliberately install a language pack in settings.
 
        setButtonLabel("🔍")
 state = State.READY
