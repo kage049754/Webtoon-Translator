@@ -6,7 +6,7 @@ Last updated: 2026-12-21
 
 - Repository: https://github.com/kage049754/Webtoon-Translator
 - Active branch: `improve/irisora-overlay-polish`
-- Latest implementation commit: `9d6655dea36a87dbf0d2a600d17c2c3c3aa6b29f`
+- Latest implementation commit: `2feb9af29337605c3ec3b530f1a8d01a9b6f5b5a`
 - Android stack: Kotlin, Jetpack Compose, AndroidX DataStore, ML Kit OCR and on-device translation.
 - Implemented user-facing capability: floating MediaProjection overlay, scan-area selection, offline translation, optional MyMemory/Gemini online providers, secure Gemini key storage, overlay typography and background settings.
 - The image translation studio, reader, and batch workflows are roadmap items, not implemented features.
@@ -54,6 +54,8 @@ Last updated: 2026-12-21
 - Reading-order sorting is extracted into a pure Kotlin policy and covered by five tests for Japanese right-to-left rows, Korean/webtoon left-to-right order, overlapping row bands, stable empty/single-item behavior, and row direction.
 - The reading-order test compilation regression was fixed by explicitly typing the empty input as `List<ReadingOrderItem<String>>`.
 - The app header now uses the actual monochrome IRISORA launcher artwork rather than a placeholder star. This UI change passed run #222 / ID `50650738615`.
+- The home screen now explains zero-retention behavior: no automatic saving or history, offline processing on-device, and online transmission of OCR text only after per-session approval.
+- Performance settings now expose only the two implemented behaviors: Fast and Full coverage. Legacy `balanced` and `quality` preferences normalize to Full coverage; Fast prioritizes Japanese/Korean after initial detection and falls back when needed. Both the home screen and Settings use the same options.
 - Fast OCR mode now prioritizes the previous Japanese or Korean script together with Latin OCR after the initial scan. If the distinctive script is absent or the other script appears, the remaining recognizers run as a fallback. Chinese keeps full recognizer coverage because Han characters overlap with Japanese. Nine policy tests cover selection, script changes, mixed Japanese/Korean text, and fallback behavior.
 - The latest fast-validation run #225 passed on commit `e1252dc6007c2868e9a178408e58aeecd8bc8988`.
 
@@ -71,7 +73,7 @@ Last updated: 2026-12-21
 - Static audit of 16 key Android source/config files found no page-content writes through file-output APIs, MediaStore, Room/SQLite, app cache/file directories, or logging APIs. DataStore stores preferences, translation settings, scan-area coordinates, and the encrypted Gemini API-key setting; the manifest disables Android backup and cleartext traffic. This is source inspection only, not a complete zero-retention proof.
 - A full zero-retention audit across SDK-internal storage, process-death recovery, crash reporting, runtime file-system behavior, and provider-side retention remains pending.
 - No physical Android device runtime test has been recorded in this session.
-- The `[build-apk]` milestone trigger is now verified by run #228. Normal pushes run unit tests; APK production is reserved for manual dispatch, version tags, or explicitly marked milestone commits.
+- The `[build-apk]` milestone trigger is verified by run #228. Normal pushes run unit tests and the static zero-retention guard; APK production is reserved for manual dispatch, version tags, or explicitly marked milestone commits.
 
 ## Product and privacy decisions
 

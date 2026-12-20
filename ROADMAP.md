@@ -6,6 +6,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [x] Confirm product identity: IRISORA — Stories Beyond Language.
 - [x] Define GODHOOD engineering constitution and ARISE execution protocol.
 - [ ] Apply monochrome brand system consistently across launcher, app shell, dialogs, and notifications (launcher and in-app header mark are aligned; remaining surfaces still need review).
+- [x] Explain zero-retention, no-history, and per-session online text consent on the home screen.
 - [x] Establish automated unit-test baseline and regression checks (24 source test cases: six OCR sanitizer, four online-consent policy, five reading-order policy, and nine recognizer-selection policy; normal pushes run unit validation, while APK production is milestone-triggered).
 - [ ] Document architecture, data flows, permissions, and provider privacy.
 
