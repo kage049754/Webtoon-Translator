@@ -763,13 +763,13 @@ fun MainScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text("Performance", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                            listOf("fast" to "Fast", "balanced" to "Balanced", "quality" to "Quality").forEach { (value, label) ->
+                            listOf("fast" to "Fast", "full" to "Full coverage").forEach { (value, label) ->
                                 ScanModeOption(
                                     title = label,
-                                    description = when (value) {
-                                        "fast" -> "Lowest processing time and battery use."
-                                        "quality" -> "Maximum OCR coverage."
-                                        else -> "Recommended balance."
+                                    description = if (value == "fast") {
+                                        "Prioritizes the last detected Japanese or Korean script and falls back when needed. Chinese keeps full coverage."
+                                    } else {
+                                        "Runs all four script recognizers for broader coverage on mixed or difficult pages."
                                     },
                                     selected = performanceMode == value,
                                     onClick = { scope.launch { settingsDataStore.setPerformanceMode(value) } }
@@ -947,7 +947,10 @@ fun MainScreen(
                             Divider()
                             Text("Current mode: " + if (mode == "online") "Online" else "Offline", fontSize = 13.sp)
                             Text("Online provider: " + if (onlineProvider == "gemini") "Gemini AI" else "Free fallback", fontSize = 13.sp)
-                            Text("Performance: " + performanceMode.replaceFirstChar { it.uppercase() }, fontSize = 13.sp)
+                            Text(
+                                "Performance: " + if (performanceMode == "fast") "Fast" else "Full coverage",
+                                fontSize = 13.sp
+                            )
                         }
                     },
                     confirmButton = {
