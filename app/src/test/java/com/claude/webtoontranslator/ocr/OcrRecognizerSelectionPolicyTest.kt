@@ -8,10 +8,14 @@ import org.junit.Test
 class OcrRecognizerSelectionPolicyTest {
     private val allRecognizers = listOf("latin", "korean", "japanese", "chinese")
 
-    @Test fun fastModePrioritizesPreviousCjkScriptAndLatin() {
+    @Test fun fastModePrioritizesPreviousJapaneseOrKoreanScriptAndLatin() {
         assertEquals(
             listOf("japanese", "latin"),
             OcrRecognizerSelectionPolicy.selectRecognizerNames("fast", "japanese", allRecognizers)
+        )
+        assertEquals(
+            listOf("korean", "latin"),
+            OcrRecognizerSelectionPolicy.selectRecognizerNames("fast", "korean", allRecognizers)
         )
     }
 
@@ -24,6 +28,14 @@ class OcrRecognizerSelectionPolicyTest {
             allRecognizers,
             OcrRecognizerSelectionPolicy.selectRecognizerNames("fast", "latin", allRecognizers)
         )
+    }
+
+    @Test fun chineseKeepsFullCoverageBecauseHanCharactersAreAmbiguous() {
+        assertEquals(
+            allRecognizers,
+            OcrRecognizerSelectionPolicy.selectRecognizerNames("fast", "chinese", allRecognizers)
+        )
+        assertFalse(OcrRecognizerSelectionPolicy.shouldFallback("fast", "chinese", "你好世界"))
     }
 
     @Test fun balancedAndQualityModesKeepFullRecognizerCoverage() {
@@ -44,7 +56,6 @@ class OcrRecognizerSelectionPolicyTest {
     @Test fun fastModeFallsBackWhenThePageChangesScript() {
         assertTrue(OcrRecognizerSelectionPolicy.shouldFallback("fast", "korean", "今日は"))
         assertTrue(OcrRecognizerSelectionPolicy.shouldFallback("fast", "japanese", "안녕하세요"))
-        assertTrue(OcrRecognizerSelectionPolicy.shouldFallback("fast", "chinese", "こんにちは"))
     }
 
     @Test fun fastModeFallsBackForMixedJapaneseAndKoreanText() {
@@ -63,7 +74,6 @@ class OcrRecognizerSelectionPolicyTest {
     @Test fun fastModeAvoidsFallbackWhenThePreferredScriptIsDetected() {
         assertFalse(OcrRecognizerSelectionPolicy.shouldFallback("fast", "korean", "안녕하세요"))
         assertFalse(OcrRecognizerSelectionPolicy.shouldFallback("fast", "japanese", "こんにちは"))
-        assertFalse(OcrRecognizerSelectionPolicy.shouldFallback("fast", "chinese", "你好世界"))
         assertFalse(OcrRecognizerSelectionPolicy.shouldFallback("fast", "japanese", "今日は世界"))
     }
 
