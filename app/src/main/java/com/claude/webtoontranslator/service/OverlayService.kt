@@ -875,8 +875,6 @@ state = State.READY
         setButtonLabel("⏹")
 
         state = State.SHOWING
-    }
-
         } finally {
             recycleTemporaryBitmap(bitmap)
             if (fullBitmap !== bitmap) recycleTemporaryBitmap(fullBitmap)
