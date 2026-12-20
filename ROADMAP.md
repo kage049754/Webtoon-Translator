@@ -28,15 +28,15 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 ## Phase 3 — Translation quality
 - [ ] Context-aware translation using neighboring bubbles and reading order.
 - [ ] Glossary and user terminology overrides.
-- [ ] Remove/disable automatic translation history and per-page correction persistence; keep corrections in-session only.
+- [ ] Keep OCR corrections and glossary edits in active session memory only; discard them when the session ends.
 - [ ] Better text layout for vertical writing, CJK line breaking, and mixed scripts.
 - [ ] Advanced background restoration/inpainting with a safe fallback.
 
 ## Phase 4 — Reader and batch workflows
 - [ ] Built-in comic reader for local folders and supported archives.
 - [ ] Batch translation only as an ephemeral active session; cancellation or exit must purge all intermediate page data (no resumable persistent queue).
-- [ ] Do not provide automatic export; any future export must be explicit, opt-in, and user-triggered.
-- [ ] Series-level language and glossary preferences.
+- [x] No translation export, save-to-gallery, library copy, or history feature in the default product; translated output exists only on-screen during the active session.
+- [ ] Session-only series context; no persisted page text, glossary content, bookmarks, reading history, or per-series content metadata.
 
 ## Phase 5 — Performance, privacy, and release readiness
 - [ ] Profile OCR/translation latency, memory, battery, and large-page behavior.
