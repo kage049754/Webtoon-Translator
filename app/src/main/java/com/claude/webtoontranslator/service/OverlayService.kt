@@ -312,7 +312,8 @@ class OverlayService : Service() {
                     ScreenCaptureManager(
                         projectionInstance,
                         metrics,
-                        getSystemService(DISPLAY_SERVICE) as DisplayManager
+                        getSystemService(DisplayManager::class.java)
+                            ?: throw IllegalStateException("Display manager unavailable")
                     )
 
                 capture.start()
