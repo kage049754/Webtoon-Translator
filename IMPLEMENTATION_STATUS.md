@@ -6,49 +6,47 @@ Last updated: 2026-12-21
 
 - Repository: https://github.com/kage049754/Webtoon-Translator
 - Active development branch: `improve/irisora-overlay-polish`; focused changes are validated on PR branches before merge.
-- Latest implementation commit: `83e52ed1e9cb756fd60390c9986e8054e487e6f3` (PRs #2–#6 merged; capture teardown, OCR script detection, cancellation-safe model inventory, ML Kit shutdown hardening, architecture/privacy docs, and continuous ARISE governance).
+- Latest implementation commit: `d38728a5156982be6eb01a1a5bda1a10aa5a1b8b` (PRs #2–#6 merged; capture teardown, OCR script detection, cancellation-safe model inventory, ML Kit shutdown hardening, architecture/privacy docs, and continuous ARISE governance).
 - Android stack: Kotlin, Jetpack Compose, AndroidX DataStore, ML Kit OCR and on-device translation.
 - Implemented user-facing capability: floating MediaProjection overlay, scan-area selection, offline translation, optional MyMemory/Gemini online providers, secure Gemini key storage, overlay typography and background settings.
 - The image translation studio, reader, and batch workflows are roadmap items, not implemented features.
 
 ## Latest verified CI
 
-### Previous combined-code milestone (before PR #6)
+### Combined merged-code milestone APK
 
 - Workflow: Validate and Build Milestone APK
-- Run: #273 / ID `50692578481`
-- Commit: `d40c4baabf3511795e98c4c34a516cea4e586ce4` on `improve/irisora-overlay-polish`.
+- Run: #279 / ID `50693251738`
+- Commit: `d38728a5156982be6eb01a1a5bda1a10aa5a1b8b` on `improve/irisora-overlay-polish` (PRs #2–#6 merged).
 - Result: **success** — unit tests, zero-retention source guard, debug APK assembly, APK verification, and artifact upload all completed.
-- Unit-test command: `gradle testDebugUnitTest --no-daemon --stacktrace`; output: `BUILD SUCCESSFUL in 1m 40s`.
-- Guard: 18 production Kotlin files and 20 reviewed settings keys scanned; no prohibited page-content persistence or logging APIs detected.
+- Unit-test command: `gradle testDebugUnitTest --no-daemon --stacktrace`; output: `BUILD SUCCESSFUL in 1m 15s`.
+- Guard: 19 production Kotlin files and 20 reviewed settings keys scanned; no prohibited page-content persistence or logging APIs detected.
 - APK: `app-debug.apk`, 123,325,520 bytes (118 MiB).
-- APK SHA-256: `4e9c2ba92247390436a9172a61051b70691c13eb1d3b0f2fabd7d1454ba88fae`.
-- Artifact: `irisora-debug-apk`, ID `17392699005`, ZIP size 61,884,498 bytes.
-- Artifact ZIP SHA-256: `ca1dc32cab7dcd388ff673bb046a90d9db84a7b28658cab01562ebd69a0189b9`.
-- Verification: downloaded the GitHub Actions artifact, extracted the APK, confirmed the APK ZIP structure is valid, and independently matched its SHA-256 to the CI output.
-- Artifact download: https://github.com/kage049754/Webtoon-Translator/actions/runs/50692578481/artifacts/17392699005
-- Artifact expiry: 2027-01-03.
+- APK SHA-256: `f4605f49497ec072a71b02b3beaf7200ab8a7797f4405dfa1a1c8d2b23887508`.
+- Artifact: `irisora-debug-apk`, ID `17393048109`, ZIP size 61,884,635 bytes.
+- Artifact ZIP SHA-256: `36ced0cfd86bbe2ec3ae624fe9cb9b303293cd68a0200b86e6608b52d77b166a`.
+- Verification: downloaded the GitHub Actions artifact, extracted `app-debug.apk`, validated the APK ZIP structure, and independently matched its SHA-256 to the CI output.
+- Artifact download: https://github.com/kage049754/Webtoon-Translator/actions/runs/50693251738/artifacts/17393048109
+- Artifact expires: 2027-01-03.
 - Physical-device installation and runtime behavior remain unverified.
 
-### Manager shutdown hardening (PR #6, merged)
+### Merged manager shutdown hardening
 
-- Run: #275 / ID `50692675300`
-- Commit: `61acd4a06c9acbfbf81ed0092da5fce321ffcf25` on `fix/irisora-manager-close-order`.
+- PR #6 merged: https://github.com/kage049754/Webtoon-Translator/pull/6
+- Run: #275 / ID `50692675300`, commit `61acd4a06c9acbfbf81ed0092da5fce321ffcf25`.
 - Result: **success** — unit tests and zero-retention source guard passed.
 - Build output: `BUILD SUCCESSFUL in 1m 16s`.
 - Guard: 19 production Kotlin files and 20 reviewed settings keys scanned.
 - Changes: cancel scan jobs before SDK cleanup; close each recognizer/translator independently; add three close-failure regression tests.
-- PR: https://github.com/kage049754/Webtoon-Translator/pull/6
-- This change is included in the next milestone APK build triggered by this commit; run #273 predates PR #6.
 
 ### Supporting merged-code validations
 
-- Run #269 / ID `50692091001`, commit `4fcef527c8fb59acd4c0f2b03721d24adcbd7fc5`: **success**, unit tests and zero-retention guard; `BUILD SUCCESSFUL in 1m 33s`; 18 production Kotlin files and 20 settings keys scanned.
-- Run #266 / ID `50691864218`, commit `c90fad7f4363e840b63c838e0dd4be713681d22e`: **success**, active branch after PR #3 merged.
-- Run #270 / ID `50692248991`, docs branch: **success**, `BUILD SUCCESSFUL in 1m 20s`; PR #5 merged.
-- Run #262 / ID `50691611787`: **success**, offline model cancellation tests and zero-retention guard; PR #4 merged.
-- Run #255 / ID `50691455246`: **success**, Japanese OCR script detection tests and zero-retention guard; PR #3 merged.
-- Run #248 / ID `50691056057`: **success**, capture teardown hardening tests and zero-retention guard; PR #2 merged.
+- Run #273 / ID `50692578481`: **success**, previous APK milestone before PR #6.
+- Run #269 / ID `50692091001`: **success**, `BUILD SUCCESSFUL in 1m 33s`; 18 production Kotlin files and 20 settings keys scanned.
+- Run #270 / ID `50692248991`: **success**, architecture and ARISE documentation; `BUILD SUCCESSFUL in 1m 20s`.
+- Run #262 / ID `50691611787`: **success**, offline model cancellation tests; PR #4 merged.
+- Run #255 / ID `50691455246`: **success**, Japanese OCR script detection tests; PR #3 merged.
+- Run #248 / ID `50691056057`: **success**, capture teardown hardening; PR #2 merged.
 
 ## Verified implementation improvements
 
@@ -70,7 +68,7 @@ Last updated: 2026-12-21
 - Fast OCR mode now prioritizes the previous Japanese or Korean script together with Latin OCR after the initial scan. If the distinctive script is absent or the other script appears, the remaining recognizers run as a fallback. Chinese keeps full recognizer coverage because Han characters overlap with Japanese. Nine policy tests cover selection, script changes, mixed Japanese/Korean text, and fallback behavior.
 - Japanese OCR script detection now prioritizes kana even when kanji is more frequent, preventing Japanese manga from being misclassified as Chinese solely by character counts. Hangul identifies Korean; Han-only text remains ambiguous. Five regression tests cover these rules (PR #3 merged; run #255 and PR check #263 passed).
 - Offline model inventory now preserves coroutine cancellation while continuing to treat ordinary model-query errors as unavailable. Three regression tests cover success, ordinary failure, and cancellation propagation (PR #4 merged; runs #262 and #265 passed).
-- PR #6 (not yet merged) moves service-scope cancellation ahead of SDK cleanup and makes recognizer/translator close operations independent; three tests passed on run #275.
+- PR #6 (merged) moves service-scope cancellation ahead of SDK cleanup and makes recognizer/translator close operations independent; three tests passed on run #275.
 - The latest APK artifact is run #273 and predates PR #6. PR #6 passed validation on #275 and has now merged; this commit triggers a fresh APK build with the full merged code.
 
 ## Static zero-retention guard
