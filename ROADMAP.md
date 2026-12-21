@@ -20,7 +20,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [ ] Verify overlay geometry, clipping, rotation, density, and full accessibility behavior (partial implementation merged in PRs #7 and #14: default-display rotation/density and Android 14 captured-app-window resize events update the virtual display and ImageReader safely; geometry tests pass; physical rotation, app-window capture, foldable runtime behavior, and clipping remain unverified).
 
 ## Phase 2 — Image Translation Studio
-- [x] Import a single image through Android Photo Picker into memory only (PR #28; MIME validation, EXIF orientation, bounded decode: 4,096-pixel maximum edge and 16-million-pixel maximum bitmap).
+- [x] Import a single image through Android Photo Picker into memory only (PR #28; MIME validation, EXIF orientation, bounded decode). Adaptive Fast/Full and low-RAM decode budgets are implemented in pending PR #44; PR-head validation and physical memory/accuracy profiling remain.
 - [x] Preview comic pages with aspect-ratio-preserving layout, OCR-aligned translation overlays, pinch zoom/pan, bounded transforms, and accessible zoom/reset controls (PR #28).
 - [x] Recognize OCR blocks and preserve their source-image bounding boxes so translated text remains positioned over its original bubble (PR #28).
 - [x] Crop a page with drag selection, source-pixel bounds, minimum-size validation, and in-memory bitmap replacement (PR #29; run #506 passed).
@@ -110,3 +110,9 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - [ ] Validate that Latin and ambiguous Han-only text lazily allocates Language Identification, while distinctive Korean/Japanese script text can use script detection without creating that extra client.
 - [ ] Verify close/cleanup races with active language-ID requests on emulator and physical devices; record native memory before and after session close.
 - [ ] Keep optional online providers bounded by request and response bytes. Verify provider errors and oversize results fail safely without retaining OCR text or triggering undisclosed provider fallback.
+
+
+### Adaptive imported-image memory budget
+- [ ] Verify standard Fast/Full and Android low-RAM Fast/Full decode limits on the final PR head. Sampling must happen during BitmapFactory decode, before the full bitmap is allocated.
+- [ ] Confirm common phone-sized pages are not needlessly downsampled on low-RAM Fast mode and all modes stay below their configured maximum edge and pixel count.
+- [ ] On low-end physical devices, measure peak memory, decode time, page preview quality, and OCR accuracy for large pages; revise budgets only from measured evidence.
