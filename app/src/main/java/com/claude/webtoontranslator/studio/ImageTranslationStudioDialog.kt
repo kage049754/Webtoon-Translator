@@ -400,6 +400,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                     val decoded = ImageSessionImporter.decode(
                         context = context,
                         uri = uri,
+                        performanceMode = performanceMode,
                         onDecoded = ::registerPendingBitmap
                     )
                     currentCoroutineContext().ensureActive()
