@@ -2,6 +2,14 @@ package com.claude.webtoontranslator.ocr
 
 /** Chooses the safest language signal for one OCR region within a page. */
 internal object TranslationSourceLanguagePolicy {
+    /** Reject a false English page label when the OCR sample is Han-dominant. */
+    fun resolvePageHint(text: String, detectedLanguage: String?): String? {
+        if (TranslationScriptDetectionPolicy.isHanDominantWithoutKanaOrHangul(text) &&
+            detectedLanguage.equals("en", ignoreCase = true)
+        ) return null
+        return detectedLanguage
+    }
+
     fun resolve(
         text: String,
         scriptLanguage: String?,

@@ -32,8 +32,8 @@ internal object TranslationScriptDetectionPolicy {
         var kanaOrHangul = false
         for (character in text) {
             when {
-                character in '\u4E00'..'\u9FFF' -> han++
-                character in '\u3040'..'\u30FF' || character in '\uAC00'..'\uD7AF' -> {
+                character in '\\u4E00'..'\\u9FFF' -> han++
+                character in '\\u3040'..'\\u30FF' || character in '\\uAC00'..'\\uD7AF' -> {
                     kanaOrHangul = true
                     otherLetters++
                 }

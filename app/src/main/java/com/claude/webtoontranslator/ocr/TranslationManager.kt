@@ -103,7 +103,12 @@ class TranslationManager {
     suspend fun detectSourceLanguage(texts: List<String>): String? {
         val sample = LanguageIdentificationSamplePolicy.buildSample(texts)
         if (sample.isBlank()) return null
-        return detectScriptLanguage(sample) ?: identifyLanguageCode(sample)
+        val scriptLanguage = detectScriptLanguage(sample)
+        if (scriptLanguage != null) return scriptLanguage
+        return TranslationSourceLanguagePolicy.resolvePageHint(
+            sample,
+            identifyLanguageCode(sample)
+        )
     }
 
     suspend fun detectAndTranslate(
