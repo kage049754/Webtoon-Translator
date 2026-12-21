@@ -271,3 +271,12 @@ Last updated: 2026-12-21
 - Added JVM tests for CJK byte limits, emoji surrogate pairs, whitespace boundaries, long unbroken text, UTF-8 response decoding, and response-size rejection.
 - Validation is pending on the final PR head. Do not claim CPU/memory gains until tests pass and physical-device profiling measures them.
 - Follow-up work remains: measure request count and latency on real OCR samples, review retry policy against provider rate limits, and benchmark low-end devices. No paid API or new key requirement is introduced.
+
+
+## ARISE continuation — low-memory OCR client lifecycle (2026-12-21)
+
+- Refactored `TextRecognitionManager` so native ML Kit recognizer clients are created lazily on first use instead of all four being allocated when the manager is constructed.
+- Fast mode now retires unused script clients after a distinctive Japanese/Korean script has been detected. A later mixed-script or changed-script page can recreate missing clients through the existing fallback path.
+- Client acquisition and lease registration are synchronized with retirement/close, so a retired native client cannot be newly leased after it has been closed; active operations finish before the retainer closes a client.
+- New installations default to Fast mode to reduce repeat OCR work on common Japanese/Korean scans. Full coverage remains available and legacy `balanced`/`quality` preferences still normalize to Full.
+- Added policy tests for which native clients remain resident and for Fast default/legacy preference normalization. Validation is pending; do not claim a measured RAM or latency improvement until CI and physical-device profiling complete.
