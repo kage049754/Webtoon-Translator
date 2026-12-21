@@ -32,6 +32,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -162,6 +163,40 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
             image = bitmap
             previous?.let(::retireOwnedBitmap)
             true
+        }
+    }
+
+    fun retranslateBubble(index: Int, sourceText: String) {
+        if (isBusy || sourceText.isBlank()) return
+        activeJob?.cancel()
+        activeJob = scope.launch {
+            isBusy = true
+            statusMessage = "Re-translating bubble ${index + 1} with installed offline models…"
+            try {
+                val result = withContext(Dispatchers.Default) {
+                    translator.detectAndTranslate(sourceText)
+                }
+                translations = translations.mapIndexed { itemIndex, item ->
+                    if (itemIndex == index && item.sourceText == sourceText) {
+                        item.copy(translatedText = result?.translatedText)
+                    } else {
+                        item
+                    }
+                }
+                statusMessage = if (result?.translatedText.isNullOrBlank()) {
+                    "No installed offline model could translate that correction. Check installed language models."
+                } else {
+                    "Bubble ${index + 1} was re-translated. Changes remain in this temporary session."
+                }
+            } catch (cancelled: CancellationException) {
+                if (!sessionClosed.get()) statusMessage = "Bubble re-translation cancelled."
+                throw cancelled
+            } catch (_: Exception) {
+                statusMessage = "The correction could not be translated. Try again."
+            } finally {
+                isBusy = false
+                activeJob = null
+            }
         }
     }
 
@@ -630,9 +665,28 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontWeight = FontWeight.Bold
                                     )
-                                    Text(item.sourceText, fontSize = 13.sp)
+                                    OutlinedTextField(
+                                        value = item.sourceText,
+                                        onValueChange = { editedText ->
+                                            translations = translations.mapIndexed { itemIndex, current ->
+                                                if (itemIndex == index) {
+                                                    current.copy(
+                                                        sourceText = editedText,
+                                                        translatedText = null
+                                                    )
+                                                } else {
+                                                    current
+                                                }
+                                            }
+                                        },
+                                        label = { Text("Recognized text (editable)") },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        enabled = !isBusy,
+                                        minLines = 1,
+                                        maxLines = 4
+                                    )
                                     Text(
-                                        item.translatedText ?: "No installed offline model could translate this text.",
+                                        item.translatedText ?: "No translation yet. Edit the recognized text and translate it again.",
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = if (item.translatedText == null) {
@@ -641,6 +695,12 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                             MaterialTheme.colorScheme.primary
                                         }
                                     )
+                                    TextButton(
+                                        onClick = { retranslateBubble(index, item.sourceText) },
+                                        enabled = !isBusy && item.sourceText.isNotBlank()
+                                    ) {
+                                        Text("Re-translate bubble")
+                                    }
                                 }
                             }
                         }
