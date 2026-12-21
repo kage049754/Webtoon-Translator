@@ -77,7 +77,7 @@ class TranslationSourceLanguagePolicyTest {
         assertEquals(
             "fr",
             TranslationSourceLanguagePolicy.resolve(
-                text = "Bonjour, comment allez-vous?",
+                text = "Bonjour, comment allez-vous aujourd’hui? Je suis heureux de vous voir.",
                 scriptLanguage = null,
                 pageLanguageHint = "es",
                 lineLanguageGuess = "fr",
