@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -72,6 +73,8 @@ import com.claude.webtoontranslator.ocr.TextRecognitionManager
 import com.claude.webtoontranslator.ocr.OcrBitmapRect
 import com.claude.webtoontranslator.ocr.OcrBitmapScalePolicy
 import com.claude.webtoontranslator.ocr.TranslationManager
+import com.claude.webtoontranslator.service.TranslationOverlayView
+import com.claude.webtoontranslator.service.OverlayColorPolicy
 import com.claude.webtoontranslator.util.SettingsDataStore
 import com.claude.webtoontranslator.util.InFlightResourceRetainer
 import com.claude.webtoontranslator.util.withLease
@@ -104,7 +107,8 @@ private data class StudioTranslation(
     val translatedText: String?,
     val bounds: Rect,
     val rawTranslatedText: String? = translatedText,
-    val sourceLanguage: String? = null
+    val sourceLanguage: String? = null,
+    val backgroundColor: Int
 )
 
 /**
@@ -122,6 +126,8 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val settingsDataStore = remember(context) { SettingsDataStore(context) }
     val performanceMode by settingsDataStore.performanceMode.collectAsState(initial = "fast")
+    val sourceLanguageOverride by settingsDataStore.sourceLanguageOverride.collectAsState(initial = "auto")
+    val selectedSourceLanguageOverride = sourceLanguageOverride.takeUnless { it == "auto" }
     val scope = rememberCoroutineScope()
     val recognizer = remember { TextRecognitionManager() }
     val translator = remember { TranslationManager() }
@@ -243,7 +249,11 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
             try {
                 val sourceLanguageHint = translations.getOrNull(index)?.sourceLanguage
                 val result = withContext(Dispatchers.Default) {
-                    translator.detectAndTranslate(sourceText, sourceLanguageHint)
+                    translator.detectAndTranslate(
+                        sourceText,
+                        sourceLanguageHint,
+                        selectedSourceLanguageOverride
+                    )
                 }
                 translations = translations.mapIndexed { itemIndex, item ->
                     if (itemIndex == index && item.sourceText == sourceText) {
@@ -496,13 +506,13 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                     .width(overlay.widthDp.dp)
                                                     .height(overlay.heightDp.dp)
                                                     .clip(RoundedCornerShape(3.dp))
-                                                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
+                                                    .background(Color(item.backgroundColor))
                                                     .padding(horizontal = 2.dp, vertical = 1.dp),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Text(
                                                     translated,
-                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    color = Color(OverlayColorPolicy.readableForegroundColor(item.backgroundColor)),
                                                     fontSize = (overlay.heightDp * 0.48f).coerceIn(7f, 16f).sp,
                                                     lineHeight = (overlay.heightDp * 0.56f).coerceIn(8f, 18f).sp,
                                                     textAlign = TextAlign.Center,
@@ -957,9 +967,10 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                         translations = emptyList()
                                         statusMessage = "No readable text was detected in this image."
                                     } else {
-                                        val pageLanguageHint = withContext(Dispatchers.Default) {
-                                            translator.detectSourceLanguage(blocks.map { it.text })
-                                        }
+                                        val pageLanguageHint = selectedSourceLanguageOverride
+                                            ?: withContext(Dispatchers.Default) {
+                                                translator.detectSourceLanguage(blocks.map { it.text })
+                                            }
                                         // Fan out the independent bubbles, while TranslationManager's
                                         // two-slot gate bounds native ML Kit work on lower-memory devices.
                                         // awaitAll preserves OCR order and shares page context for short lines.
@@ -967,7 +978,14 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                             coroutineScope {
                                                 blocks.map { block ->
                                                     async {
-                                                        val translated = translator.detectAndTranslate(block.text, pageLanguageHint)
+                                                        val translated = translator.detectAndTranslate(
+                                                            block.text,
+                                                            pageLanguageHint,
+                                                            selectedSourceLanguageOverride
+                                                        )
+                                                        val backgroundColor = bitmapRetainer.withLease(currentImage) {
+                                                            TranslationOverlayView.sampleBackgroundColor(currentImage, block.boundingBox)
+                                                        }
                                                         StudioTranslation(
                                                             sourceText = block.text,
                                                             translatedText = SessionTerminologyPolicy.apply(
@@ -976,7 +994,8 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                             ),
                                                             bounds = Rect(block.boundingBox),
                                                             rawTranslatedText = translated?.translatedText,
-                                                            sourceLanguage = translated?.sourceLanguage ?: pageLanguageHint
+                                                            sourceLanguage = translated?.sourceLanguage ?: pageLanguageHint,
+                                                            backgroundColor = backgroundColor
                                                         )
                                                     }
                                                 }.awaitAll()
@@ -986,6 +1005,8 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                         statusMessage = when {
                                             results.any { it.translatedText != null } ->
                                                 "Translated using installed on-device models. No content was uploaded."
+                                            selectedSourceLanguageOverride != null ->
+                                                "Source language set to ${languageDisplayName(selectedSourceLanguageOverride) ?: selectedSourceLanguageOverride}, but its offline model is not installed. Install it in Settings."
                                             pageLanguageHint == "en" ->
                                                 "The page appears to be English already. Review the recognized text below if that detection looks wrong."
                                             pageLanguageHint != null ->
