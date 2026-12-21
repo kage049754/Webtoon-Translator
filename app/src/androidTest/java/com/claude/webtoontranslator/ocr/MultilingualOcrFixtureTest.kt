@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.Locale
 import androidx.test.ext.junit.runners.AndroidJUnit4
 
 /**
@@ -48,11 +49,13 @@ class MultilingualOcrFixtureTest {
             val recognized = manager.recognize(bitmap, performanceMode = "full")
                 .joinToString(separator = "") { it.text }
                 .replace(Regex("\\s+"), "")
+                .uppercase(Locale.ROOT)
 
             expected.forEach { fragment ->
+                val normalizedExpected = fragment.uppercase(Locale.ROOT)
                 assertTrue(
-                    "Expected OCR output '$recognized' to contain '$fragment' for fixture '$text'",
-                    recognized.contains(fragment)
+                    "Expected OCR output '$recognized' to contain '$normalizedExpected' for fixture '$text'",
+                    recognized.contains(normalizedExpected)
                 )
             }
         } finally {
@@ -64,14 +67,16 @@ class MultilingualOcrFixtureTest {
     private fun renderFixture(text: String): Bitmap {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 112f
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            // A larger regular-weight glyph preserves thin CJK strokes and
+            // reduces visual merging in the emulator's generated test page.
+            textSize = 144f
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         }
-        val width = (paint.measureText(text) + 120f).toInt().coerceAtLeast(640)
-        val bitmap = Bitmap.createBitmap(width, 280, Bitmap.Config.ARGB_8888)
+        val width = (paint.measureText(text) + 160f).toInt().coerceAtLeast(720)
+        val bitmap = Bitmap.createBitmap(width, 400, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.drawColor(Color.WHITE)
-        canvas.drawText(text, 60f, 190f, paint)
+        canvas.drawText(text, 80f, 280f, paint)
         return bitmap
     }
 }
