@@ -69,6 +69,9 @@ import com.claude.webtoontranslator.ocr.TranslationManager
 import com.claude.webtoontranslator.util.InFlightResourceRetainer
 import com.claude.webtoontranslator.util.withLease
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -762,14 +765,21 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                         translations = emptyList()
                                         statusMessage = "No readable text was detected in this image."
                                     } else {
+                                        // Fan out the independent bubbles, while TranslationManager's
+                                        // two-slot gate bounds native ML Kit work on lower-memory devices.
+                                        // awaitAll preserves the OCR block order for overlays and reading results.
                                         val results = withContext(Dispatchers.Default) {
-                                            blocks.map { block ->
-                                                val translated = translator.detectAndTranslate(block.text)
-                                                StudioTranslation(
-                                                    sourceText = block.text,
-                                                    translatedText = translated?.translatedText,
-                                                    bounds = Rect(block.boundingBox)
-                                                )
+                                            coroutineScope {
+                                                blocks.map { block ->
+                                                    async {
+                                                        val translated = translator.detectAndTranslate(block.text)
+                                                        StudioTranslation(
+                                                            sourceText = block.text,
+                                                            translatedText = translated?.translatedText,
+                                                            bounds = Rect(block.boundingBox)
+                                                        )
+                                                    }
+                                                }.awaitAll()
                                             }
                                         }
                                         translations = results
