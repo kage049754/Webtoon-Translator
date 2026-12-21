@@ -86,15 +86,15 @@ Last updated: 2026-12-21
 - Merge commit: `15fe5503b2572a6c3037241ac1011100fead8f73`.
 - Source change: the Fast / Full coverage options now form one Compose selectable radio group. Selection semantics live on the full option surface, while the nested Material RadioButton is non-clickable to avoid duplicate accessibility actions.
 - Validation run: #364 / ID `50698829211`, commit `04d0f0e3409631b8ec3894a8b7c40634e0c4d0fe`.
-- Result: **success** — `testDebugUnitTest`, Android instrumentation test compilation, and the zero-retention source guard all passed. The milestone APK job was skipped by workflow design.
-- The CI commit was the development-branch parent of PR #20; the PR adds only the accessibility source change. A fresh APK milestone build is still needed to validate the merged runtime binary.
+- Run #364 / ID `50698829211` is on the PR's parent commit (`04d0f0e3409631b8ec3894a8b7c40634e0c4d0fe`), not the PR #20 head. It passed `testDebugUnitTest`, Android instrumentation test compilation, and the zero-retention source guard, but does **not** validate the radio-option change.
+- The PR-head push workflow was cancelled when the PR merged; no successful test result for the new selectable semantics has yet been confirmed. This milestone build is intended to validate the merged source.
 - Physical TalkBack behavior remains unverified.
 
 ### Current governance and validation boundary
 
 - The ARISE/GODHOOD/ROADMAP documentation updates and the Settings accessibility-label change are committed on the active development branch; governance changes do not alter Android runtime behavior.
 - PR #20 is merged. No new APK artifact was produced by run #364.
-- The latest source-level validation is run #364. Physical-device OCR, overlay lifecycle, rotation/foldable, and TalkBack behavior remain unverified.
+- Run #364 validates the parent source only; the PR #20 accessibility change still requires a fresh source/build validation. Physical-device OCR, overlay lifecycle, rotation/foldable, and TalkBack behavior remain unverified.
 
 ## Static zero-retention guard
 
