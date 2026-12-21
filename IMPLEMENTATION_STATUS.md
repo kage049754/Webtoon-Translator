@@ -394,3 +394,11 @@ Last updated: 2026-12-21
 - Temporary tile bitmaps are recycled after each tile. The original page remains session-owned and follows the existing zero-retention cleanup path.
 - JVM tests cover tile grids, overlap, and bounds; an Android 14 fixture checks OCR at the top and bottom of a generated 4,000-pixel page.
 - Physical-device memory, speed, and accuracy measurements remain outstanding; emulator validation is not represented as a physical-device benchmark.
+
+## Scanning reliability: source-language recovery
+
+- Added a supported source-language selector in Settings for the floating overlay; Automatic detection remains the default.
+- Added a separate session-only source-language selector to Image Translation Studio. Selecting a language re-translates the existing OCR regions; individual bubble edits can also be re-translated using the selected language.
+- Wired the setting through offline ML Kit, MyMemory, and the Gemini prompt. The app stores only the selected language code; scanned content remains transient.
+- Image import decode budgets now respond to Fast/Full mode and Android low-RAM devices. Tall comic pages are downsampled according to a bounded pixel budget instead of long edge alone, preserving OCR tile text size where memory allows.
+- The zero-retention static guard explicitly inventories the new `source_language` preference key; no page content persistence or OCR logging APIs were added.

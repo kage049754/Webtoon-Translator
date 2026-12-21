@@ -101,3 +101,12 @@ Fixtures are generated in memory. Do not add real user comic pages, OCR text, or
 - Temporary tile bitmaps are recycled after each tile. The original page remains session-owned and follows the existing zero-retention cleanup path.
 - JVM tests cover tile grids, overlap, and bounds; an Android 14 fixture checks OCR at the top and bottom of a generated 4,000-pixel page.
 - Physical-device memory, speed, and accuracy measurements remain outstanding; emulator validation is not represented as a physical-device benchmark.
+
+## Source-language controls and adaptive import tests
+
+- Verify the global floating-scanner source-language preference defaults to `auto`, contains only supported source-language codes, excludes the current target, and resets to `auto` when invalidated.
+- Verify offline, MyMemory, and Gemini paths receive the selected source language; manual selection must override automatic confidence guesses without changing the target language.
+- Verify Studio override is held only in Compose/session memory, can re-translate all OCR regions and a corrected single bubble, and is discarded when the dialog closes.
+- Run the zero-retention guard and verify `source_language` is the only new DataStore preference; OCR/page content remains prohibited from storage/logging.
+- Validate adaptive decode budgets for Fast/Full and low-RAM classes; verify tall comic pages retain useful lettering scale within the pixel budget and temporary image cleanup remains unchanged.
+- On low-RAM physical devices, measure import latency, peak Java/native memory, OCR recall, and preview legibility before any performance claim.

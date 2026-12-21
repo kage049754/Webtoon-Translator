@@ -137,3 +137,9 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - Temporary tile bitmaps are recycled after each tile. The original page remains session-owned and follows the existing zero-retention cleanup path.
 - JVM tests cover tile grids, overlap, and bounds; an Android 14 fixture checks OCR at the top and bottom of a generated 4,000-pixel page.
 - Physical-device memory, speed, and accuracy measurements remain outstanding; emulator validation is not represented as a physical-device benchmark.
+
+### Source-language recovery and image-import scaling
+- [ ] Verify Settings source-language choices stay synchronized with supported OCR/translation source languages and exclude the current online target language.
+- [ ] Verify a selected source language reaches offline, MyMemory, and Gemini overlay translation and is reset safely if it becomes unsupported after a target-language change.
+- [ ] Verify Studio's manual source selection stays session-only, re-translates all bubbles, and individual edited bubbles preserve the selected source language.
+- [ ] Measure import memory and OCR readability for tall webtoon pages on representative low-RAM physical devices; do not claim a device-level improvement from the pixel policy alone.

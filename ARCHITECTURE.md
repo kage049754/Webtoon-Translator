@@ -124,3 +124,10 @@ Update this document whenever permissions, data flows, persistent keys, provider
 - Temporary tile bitmaps are recycled after each tile. The original page remains session-owned and follows the existing zero-retention cleanup path.
 - JVM tests cover tile grids, overlap, and bounds; an Android 14 fixture checks OCR at the top and bottom of a generated 4,000-pixel page.
 - Physical-device memory, speed, and accuracy measurements remain outstanding; emulator validation is not represented as a physical-device benchmark.
+
+## Source-language controls and adaptive image import
+
+- Automatic language detection remains the default. Users may choose a supported source language in Settings for the floating screen scanner; Image Translation Studio provides a separate session-only source-language override.
+- The source-language preference stores only a short language code (or `auto`), never OCR text, screenshots, page images, or translations.
+- Offline and online overlay translation, including Gemini requests, receive the selected source language so an incorrect English guess does not override a user choice.
+- Image imports use performance-mode and low-RAM-aware decode budgets before bitmap allocation. Long comic pages use the long-edge/pixel-budget strategy so they retain text scale for the overlapping OCR tile pipeline.
