@@ -224,3 +224,35 @@ Last updated: 2026-12-21
 - Added Android instrumentation cases for combining marks, ZWJ emoji, flags, variation selectors, skin-tone modifiers, mixed CJK/emoji text, and supplementary Han characters. The synthetic fixtures remain in memory.
 - JVM tests cover script detection and Latin word tokenization without invoking Android framework APIs.
 - Validation is pending. Do not mark this improvement complete until fast tests, zero-retention guard, Android 14 instrumentation, and the PR-head workflow have passed.
+
+
+## ARISE continuation — Image Translation Studio live status accessibility
+
+- Branch: `a11y/irisora-studio-live-status`, based on merged grapheme-safe milestone `c48fe21f6be911e2cb4f43e659dc1c88de29a48f`.
+- The studio's changing progress, success, and error message is now rendered with Compose `LiveRegionMode.Polite` semantics so assistive technology can announce updates without interrupting ongoing speech.
+- Added an Android Compose UI semantics test that verifies the live-region property on the production status-message composable.
+- Added Compose UI test dependencies only to the test/debug configurations; no production runtime dependency was added.
+- Validation is pending. TalkBack behavior across OEM versions still requires physical-device testing.
+
+
+## ARISE continuation — verified grapheme wrapping and studio live status
+
+### PR #36 — grapheme-cluster-safe overlay wrapping (merged)
+- PR: https://github.com/kage049754/Webtoon-Translator/pull/36
+- Merge commit: `c48fe21f6be911e2cb4f43e659dc1c88de29a48f`.
+- PR-head run #555 / ID `50816235143`: **success** — unit tests, zero-retention guard, Android 14 emulator.
+- Merged-source run #557 / ID `50817529797`: **success** — unit tests, zero-retention guard, Android 14 emulator, APK assembly, SHA-256 check, and artifact upload.
+- Android 14 XML report: 11 tests, 0 failures, 0 errors, 0 skipped (4 OCR + 7 grapheme-boundary tests).
+- Verified APK artifact: `irisora-debug-apk`, ID `17446035871`, 62,014,130-byte ZIP; extracted APK 123,457,802 bytes (118 MiB).
+- APK SHA-256: `16a5202cf82e626dc6da19928e6ba008f23b8fd29bf39ba0af5150b2a8bcea38`.
+- Independent verification: artifact ZIP passed `unzip -t`; extracted APK passed `unzip -t`; APK SHA-256 matched the CI log exactly.
+- Artifact expires 2027-01-04. Physical-device visual wrapping, vertical writing, dynamic font scaling, and OEM font fallback remain unverified.
+
+### PR #37 — polite live status for Image Translation Studio
+- PR: https://github.com/kage049754/Webtoon-Translator/pull/37
+- Head commit: `83a90f95eb030ac448d5efcf3389ac9f9ae3c7dd`.
+- Run #572 / ID `50820102122`: **success** — unit tests, zero-retention guard, Android 14 emulator instrumentation.
+- Android 14 XML report artifact: `irisora-android-test-results`, ID `17445959930`, 41,458 bytes; digest `sha256:2f92c824d930b3faa63bfab78a5c23935fc77fb3254b7219456c18235eaeddcf`.
+- Independently inspected XML: 12 tests, 0 failures, 0 errors, 0 skipped. The new `StudioStatusAccessibilityTest.statusMessageIsExposedAsPoliteLiveRegion` passed alongside the four OCR and seven grapheme tests.
+- The production status message is now exposed with Compose `LiveRegionMode.Polite`; UI behavior is unchanged apart from accessibility semantics.
+- TalkBack speech timing and OEM behavior remain unverified on physical devices.
