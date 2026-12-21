@@ -15,7 +15,7 @@ internal object OfflineLanguageCatalog {
         "sq", "sv", "tl", "tr", "vi"
     )
 
-    private val additionalOcrLanguages = setOf("ja", "ko", "zh")
+    private val additionalOcrLanguages = setOf("hi", "ja", "ko", "zh")
 
     fun sourceLanguageCodes(
         availableLanguageCodes: Iterable<String>,

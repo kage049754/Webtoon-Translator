@@ -15,15 +15,16 @@ internal object OcrTextSanitizer {
         val letters = compact.count { it.isLetter() }
         if (letters == 0) return false
         val containsCjk = compact.any { isCjk(it) }
+        val containsDevanagari = compact.any { it in '\u0900'..'\u097F' }
         val digits = compact.count { it.isDigit() }
         val symbols = compact.length - letters - digits
         if (symbols.toFloat() / compact.length > 0.45f) return false
         if (digits > (letters * 0.6f).toInt()) return false
-        if (!containsCjk && letters < 2 && compact !in setOf("I", "A", "a")) return false
+        if (!containsCjk && !containsDevanagari && letters < 2 && compact !in setOf("I", "A", "a")) return false
         return true
     }
 
-    fun containsTargetScript(text: String): Boolean = text.any { isCjk(it) }
+    fun containsTargetScript(text: String): Boolean = text.any { isCjk(it) || it in '\u0900'..'\u097F' }
 
     private fun isCjk(character: Char): Boolean =
         character in '\u3040'..'\u30FF' ||

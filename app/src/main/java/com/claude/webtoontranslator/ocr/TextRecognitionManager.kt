@@ -9,6 +9,7 @@ import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
+import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
 import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -36,14 +37,14 @@ data class TextBlockResult(
  */
 class TextRecognitionManager {
 
-    private val recognizerNames = listOf("latin", "korean", "japanese", "chinese")
+    private val recognizerNames = listOf("latin", "korean", "japanese", "chinese", "devanagari")
     private val recognizers = LinkedHashMap<String, TextRecognizer>()
     private val recognizerLock = Any()
     private var recognizerManagerClosed = false
 
     private val minConfidentLength = 1
 
-    // Full-coverage mode can use four script recognizers. Keep at most two ML Kit
+    // Full-coverage mode can use five script recognizers. Keep at most two ML Kit
     // requests active at once to limit native bitmap/model pressure on low-memory phones.
     private val recognizerSlots = OcrRecognizerConcurrencyGate(maxConcurrent = 2)
 
@@ -256,6 +257,7 @@ class TextRecognitionManager {
         "korean" -> TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
         "japanese" -> TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build())
         "chinese" -> TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
+        "devanagari" -> TextRecognition.getClient(DevanagariTextRecognizerOptions.Builder().build())
         else -> throw IllegalArgumentException("Unknown OCR recognizer: $name")
     }
 

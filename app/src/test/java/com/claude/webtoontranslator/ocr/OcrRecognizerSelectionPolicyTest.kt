@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OcrRecognizerSelectionPolicyTest {
-    private val allRecognizers = listOf("latin", "korean", "japanese", "chinese")
+    private val allRecognizers = listOf("latin", "korean", "japanese", "chinese", "devanagari")
 
     @Test fun fastModePrioritizesPreviousJapaneseOrKoreanScriptAndLatin() {
         assertEquals(
@@ -17,6 +17,11 @@ class OcrRecognizerSelectionPolicyTest {
             listOf("korean", "latin"),
             OcrRecognizerSelectionPolicy.selectRecognizerNames("fast", "korean", allRecognizers)
         )
+    }
+
+    @Test fun fastModePrioritizesDevanagariWithLatinFallback() {
+        assertEquals(listOf("devanagari", "latin"), OcrRecognizerSelectionPolicy.selectRecognizerNames("fast", "devanagari", allRecognizers))
+        assertEquals(listOf("devanagari", "latin"), OcrRecognizerSelectionPolicy.recognizersToKeep("fast", "devanagari", allRecognizers))
     }
 
     @Test fun fastModeUsesAllRecognizersBeforeAScriptIsKnown() {
@@ -77,6 +82,12 @@ class OcrRecognizerSelectionPolicyTest {
             allRecognizers,
             OcrRecognizerSelectionPolicy.recognizersToKeep("fast", "latin", allRecognizers)
         )
+    }
+
+    @Test fun fastModeFallsBackWhenDevanagariIsNotFoundOrPageChangesScript() {
+        assertTrue(OcrRecognizerSelectionPolicy.shouldFallback("fast", "devanagari", ""))
+        assertTrue(OcrRecognizerSelectionPolicy.shouldFallback("fast", "devanagari", "こんにちは"))
+        assertFalse(OcrRecognizerSelectionPolicy.shouldFallback("fast", "devanagari", "नमस्ते"))
     }
 
     @Test fun fastModeFallsBackWhenNoScriptCanBeIdentified() {

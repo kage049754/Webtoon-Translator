@@ -6,7 +6,7 @@ package com.claude.webtoontranslator.ocr
  * Chinese shares Han characters with Japanese, so it deliberately keeps full recognizer coverage.
  */
 internal object OcrRecognizerSelectionPolicy {
-    private val fastScripts = setOf("japanese", "korean")
+    private val fastScripts = setOf("japanese", "korean", "devanagari")
 
     fun selectRecognizerNames(
         performanceMode: String,
@@ -43,10 +43,12 @@ internal object OcrRecognizerSelectionPolicy {
 
         val hasJapanese = recognizedText.any { it in '\u3040'..'\u30FF' }
         val hasKorean = recognizedText.any { it in '\uAC00'..'\uD7AF' }
+        val hasDevanagari = recognizedText.any { it in '\u0900'..'\u097F' }
 
         return when (preferred) {
             "japanese" -> !hasJapanese || hasKorean
             "korean" -> !hasKorean || hasJapanese
+            "devanagari" -> !hasDevanagari || hasJapanese || hasKorean
             else -> false
         }
     }

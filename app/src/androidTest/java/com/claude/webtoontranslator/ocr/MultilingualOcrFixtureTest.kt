@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import com.google.mlkit.nl.languageid.LanguageIdentification
+import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
@@ -46,6 +47,30 @@ class MultilingualOcrFixtureTest {
                 }
             )
             assertEquals("es", detected)
+        } finally {
+            identifier.close()
+        }
+    }
+
+    @Test
+    fun recognizesHindiDevanagariText() = assertRecognized(
+        text = "नमस्ते दुनिया",
+        expected = listOf("नमस्ते", "दुनिया")
+    )
+
+    @Test
+    fun identifiesHindiFromCombinedDialogueBubbles() = runBlocking {
+        val sample = LanguageIdentificationSamplePolicy.buildSample(
+            listOf("नमस्ते।", "आप कैसे हैं?", "मुझे हिंदी में बात करनी है।")
+        )
+        val identifier = LanguageIdentification.getClient()
+        try {
+            val detected = LanguageIdentificationConfidencePolicy.select(
+                identifier.identifyPossibleLanguages(sample).await().map { candidate ->
+                    LanguageIdentificationConfidencePolicy.Candidate(candidate.languageTag, candidate.confidence)
+                }
+            )
+            assertEquals("hi", detected)
         } finally {
             identifier.close()
         }
