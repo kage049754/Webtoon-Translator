@@ -100,7 +100,7 @@ internal object ComicArchiveZipReader {
         var totalUncompressedBytes = 0L
 
         MaxBytesInputStream(input, limits.maxArchiveBytes).use { boundedInput ->
-            ZipInputStream(boundedInput).use { zip ->
+            ZipInputStream(NonClosingInputStream(boundedInput)).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     if (entryOrdinal >= limits.maxEntries) {
@@ -158,6 +158,10 @@ internal object ComicArchiveZipReader {
                     }
                 }
             }
+            // ZipInputStream stops at the central-directory signature. Drain
+            // the remaining source bytes too, so trailing/central-directory data
+            // is included in the compressed archive-size limit.
+            drainRemainingBytes(boundedInput)
         }
 
         return ComicArchiveIndex(
@@ -197,7 +201,7 @@ internal object ComicArchiveZipReader {
         val header = ByteArray(12)
 
         MaxBytesInputStream(input, limits.maxArchiveBytes).use { boundedInput ->
-            ZipInputStream(boundedInput).use { zip ->
+            ZipInputStream(NonClosingInputStream(boundedInput)).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     if (entryOrdinal >= limits.maxEntries) {
@@ -276,10 +280,25 @@ internal object ComicArchiveZipReader {
                     }
                 }
             }
+            // Validate the complete source length after the ZIP stream ends.
+            drainRemainingBytes(boundedInput)
         }
 
         return selectedBytes
             ?: throw IOException("Selected comic page was not found in the archive")
+    }
+
+    private fun drainRemainingBytes(input: InputStream) {
+        val buffer = ByteArray(BUFFER_SIZE)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) return
+            if (count == 0) continue
+        }
+    }
+
+    private class NonClosingInputStream(input: InputStream) : FilterInputStream(input) {
+        override fun close() = Unit
     }
 
     private fun formatForName(entryName: String): ComicArchiveImageFormat? {
