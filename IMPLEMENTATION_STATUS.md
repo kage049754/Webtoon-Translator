@@ -224,3 +224,28 @@ Last updated: 2026-12-21
 - Added Android instrumentation cases for combining marks, ZWJ emoji, flags, variation selectors, skin-tone modifiers, mixed CJK/emoji text, and supplementary Han characters. The synthetic fixtures remain in memory.
 - JVM tests cover script detection and Latin word tokenization without invoking Android framework APIs.
 - Validation is pending. Do not mark this improvement complete until fast tests, zero-retention guard, Android 14 instrumentation, and the PR-head workflow have passed.
+
+
+## ARISE continuation — offline-first, low-resource and online-provider audit (2026-12-21)
+
+### Accessibility milestone — PR #37 merged
+- PR: https://github.com/kage049754/Webtoon-Translator/pull/37
+- Merge commit: `2f654a9028dcb3c62f2167a4e0dcd2430a573a56`.
+- Final PR-head run #580 / ID `50821783201`: **success** — fast validation and Android 14 emulator instrumentation; milestone APK intentionally skipped because this was a pull-request validation.
+- Android test artifact: `irisora-android-test-results`, ID `17447990087`, 44,621 bytes; digest `sha256:a89c26dc37691b3fbecf2fe57543d01d67d1142db9dfd63b9d0ad3aae1ff494d`.
+- The PR adds a polite Compose live region to Image Translation Studio status updates and verifies the semantic property in Android instrumentation. Physical TalkBack announcement behavior remains unverified.
+
+### Archive import foundation — in progress
+- Branch: `feature/irisora-archive-import-core`, based on merged grapheme-safe milestone `c48fe21f6be911e2cb4f43e659dc1c88de29a48f`.
+- Added a ZIP/CBZ streaming index that retains ordered metadata only; it does not extract entries or write comic content to storage.
+- Added on-demand page reads by ZIP entry ordinal, supporting JPEG/PNG/WebP signatures and duplicate filenames, with limits for compressed input, entry count, page count, entry names, per-entry expansion, and total expansion.
+- The page reader was hardened to continue validating the full archive after reading the selected page and now fills one bounded byte array directly rather than growing/copying a ByteArrayOutputStream. This reduces peak transient memory and ensures entries after the selected page cannot bypass limits.
+- Added JVM tests for archive order, MIME validation, signatures, duplicate names, malicious/oversized entries, and resource limits before and after the selected page.
+- Earlier branch run #582 / ID `50822053580` passed fast validation but its emulator job and APK job were cancelled when the branch was updated. The current archive-reader revision has not yet completed CI; do not mark it verified until the latest PR-head run passes and its report is inspected.
+- This is backend groundwork only. The archive picker, reader UI, multi-page navigation, and ephemeral batch translation are not yet integrated.
+
+### Offline / online / low-resource priorities
+- Existing default mode is offline and uses ML Kit on-device translation models for supported languages; model packs are downloaded only through the explicit model setup flow and can be removed. The current supported offline source set is Chinese, Japanese, Korean, Spanish, and French, with English as target.
+- Existing online mode defaults to the keyless MyMemory provider; Gemini is optional and requires a user-supplied key. Online mode is not the default and requires per-session consent before OCR text is sent. This does not make the online provider unlimited or guaranteed free; endpoint availability, quotas, and provider terms remain external.
+- The next engineering batches will focus on model-download size/availability disclosure, language-pair correctness, memory-safe image/archive decoding, request batching and byte-aware chunking, cancellable bounded network work, offline fallback behavior, and measurable CPU/RAM/battery/latency tests on low-end devices.
+- No performance gain is claimed without measurements. No additional API-key requirement or paid service is being introduced by this archive groundwork.
