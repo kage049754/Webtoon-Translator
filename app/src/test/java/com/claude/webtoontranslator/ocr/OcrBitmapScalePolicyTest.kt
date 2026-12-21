@@ -9,30 +9,22 @@ class OcrBitmapScalePolicyTest {
     fun doesNotUpscaleImagesUnderModeLimit() {
         assertNull(OcrBitmapScalePolicy.forDimensions(1080, 1920, "fast"))
         assertNull(OcrBitmapScalePolicy.forDimensions(4_000, 8_000, "full"))
+        assertNull(OcrBitmapScalePolicy.forDimensions(1080, 4_000, "fast"))
     }
 
     @Test
-    fun fastModeCapsPortraitImageAt1920Pixels() {
-        val mapping = OcrBitmapScalePolicy.forDimensions(1080, 2400, "fast")
-
-        assertEquals(
-            OcrBitmapScaleMapping(
-                sourceWidth = 1080,
-                sourceHeight = 2400,
-                targetWidth = 864,
-                targetHeight = 1920
-            ),
-            mapping
-        )
+    fun fastModePreservesTallPortraitLetteringForTiledOcr() {
+        assertNull(OcrBitmapScalePolicy.forDimensions(1080, 2400, "fast"))
+        assertNull(OcrBitmapScalePolicy.forDimensions(1080, 8_000, "fast"))
     }
 
     @Test
     fun fullModeKeepsSourceResolutionWhileFastUsesFewerPixels() {
-        val fast = OcrBitmapScalePolicy.forDimensions(1440, 3200, "fast")
-        val full = OcrBitmapScalePolicy.forDimensions(1440, 3200, "full")
+        val fast = OcrBitmapScalePolicy.forDimensions(3200, 4000, "fast")
+        val full = OcrBitmapScalePolicy.forDimensions(3200, 4000, "full")
 
         assertEquals(1920, fast?.targetHeight)
-        assertEquals(864, fast?.targetWidth)
+        assertEquals(1536, fast?.targetWidth)
         assertNull(full)
     }
 
@@ -40,8 +32,8 @@ class OcrBitmapScalePolicyTest {
     fun landscapeImagesAreScaledWithoutChangingAspectRatio() {
         val mapping = OcrBitmapScalePolicy.forDimensions(4000, 2000, "fast")
 
-        assertEquals(1920, mapping?.targetWidth)
-        assertEquals(960, mapping?.targetHeight)
+        assertEquals(3840, mapping?.targetWidth)
+        assertEquals(1920, mapping?.targetHeight)
     }
 
     @Test

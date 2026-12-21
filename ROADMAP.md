@@ -128,3 +128,12 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - [ ] Compare confidence thresholds with generated multi-language page fixtures, including short Spanish/French/Filipino bubbles and punctuation-heavy OCR.
 - [ ] Confirm ambiguous Han-only phrases can be manually overridden and do not silently default to English or Chinese.
 - [ ] Verify regional tags and Filipino code mapping remain consistent from OCR identification through the offline model picker and online provider.
+
+
+## Long-page tiled OCR
+
+- Long portrait/landscape comic strips preserve the short-edge lettering scale in Fast mode rather than shrinking the complete strip to one 1,920-pixel bitmap.
+- OCR processes oversized pages sequentially as 2,560-pixel tiles with 256-pixel overlap, restores detections to original page coordinates, and merges duplicate detections across tile seams.
+- Temporary tile bitmaps are recycled after each tile. The original page remains session-owned and follows the existing zero-retention cleanup path.
+- JVM tests cover tile grids, overlap, and bounds; an Android 14 fixture checks OCR at the top and bottom of a generated 4,000-pixel page.
+- Physical-device memory, speed, and accuracy measurements remain outstanding; emulator validation is not represented as a physical-device benchmark.

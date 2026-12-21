@@ -50,6 +50,7 @@ internal data class OcrBitmapScaleMapping(
  */
 internal object OcrBitmapScalePolicy {
     const val FAST_MAX_EDGE = 1_920
+    const val LONG_PAGE_ASPECT_RATIO = 2.0
     fun forDimensions(
         width: Int,
         height: Int,
@@ -65,9 +66,17 @@ internal object OcrBitmapScalePolicy {
         val longestEdge = maxOf(width, height)
         if (longestEdge <= maxEdge) return null
 
-        val scale = maxEdge.toDouble() / longestEdge.toDouble()
-        val targetWidth = (width * scale).roundToInt().coerceIn(1, maxEdge)
-        val targetHeight = (height * scale).roundToInt().coerceIn(1, maxEdge)
+        val shortestEdge = minOf(width, height)
+        val aspectRatio = longestEdge.toDouble() / shortestEdge.toDouble()
+        // Preserve lettering scale for long comic strips. TextRecognitionManager
+        // tiles these images; shrinking the full strip would erase small dialogue.
+        val scale = when {
+            aspectRatio >= LONG_PAGE_ASPECT_RATIO && shortestEdge <= maxEdge -> return null
+            aspectRatio >= LONG_PAGE_ASPECT_RATIO -> maxEdge.toDouble() / shortestEdge.toDouble()
+            else -> maxEdge.toDouble() / longestEdge.toDouble()
+        }
+        val targetWidth = (width * scale).roundToInt().coerceAtLeast(1)
+        val targetHeight = (height * scale).roundToInt().coerceAtLeast(1)
         if (targetWidth == width && targetHeight == height) return null
 
         return OcrBitmapScaleMapping(
