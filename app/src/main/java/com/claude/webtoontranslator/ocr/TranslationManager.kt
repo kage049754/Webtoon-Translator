@@ -3,8 +3,8 @@ package com.claude.webtoontranslator.ocr
 import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.languageid.LanguageIdentification
-import com.google.mlkit.nl.languageid.LanguageIdentifier
 import com.claude.webtoontranslator.util.InFlightResourceRetainer
+import com.claude.webtoontranslator.util.LazyInFlightResource
 import com.claude.webtoontranslator.util.withLease
 import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.TranslateRemoteModel
@@ -27,8 +27,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 class TranslationManager {
 
-    private val languageIdentifier = LanguageIdentification.getClient()
-    private val languageIdentifierRetainer = InFlightResourceRetainer<LanguageIdentifier>(
+    // Most comic pages use distinctive CJK scripts, which do not need the
+    // statistical language-ID client. Keep it unallocated until Latin text needs it.
+    private val languageIdentifier = LazyInFlightResource(
+        createResource = { LanguageIdentification.getClient() },
         closeResource = { identifier -> runCatching { identifier.close() } }
     )
     private val translatorRetainer = InFlightResourceRetainer<Translator>(
@@ -108,8 +110,8 @@ class TranslationManager {
         // snippets. Use ML Kit language identification only for Latin text.
         val language = detectScriptLanguage(cleanText) ?: run {
             val detected = try {
-                languageIdentifierRetainer.withLease(languageIdentifier) {
-                    languageIdentifier.identifyLanguage(cleanText)
+                languageIdentifier.withLease { identifier ->
+                    identifier.identifyLanguage(cleanText)
                         .awaitToCompletionOnCancellation()
                 }
             } catch (cancelled: CancellationException) {
@@ -181,7 +183,7 @@ class TranslationManager {
 
     fun close() {
         if (!closed.compareAndSet(false, true)) return
-        languageIdentifierRetainer.retire(languageIdentifier)
+        languageIdentifier.close()
         translators.values.toList().forEach { translator ->
             translatorRetainer.retire(translator)
         }
