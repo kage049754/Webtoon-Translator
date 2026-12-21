@@ -115,3 +115,12 @@ Update this document whenever permissions, data flows, persistent keys, provider
 - Page samples use ML Kit's possible-language confidence distribution, not only its single most-likely label. A candidate is accepted only when its confidence and margin over the next candidate meet the app's thresholds.
 - Close English/non-English candidates remain undetermined; they are not silently converted to English.
 - Kana and Hangul remain decisive Japanese/Korean signals. Han-only text remains ambiguous between Japanese kanji and Chinese Han and is resolved through statistical language confidence rather than an automatic Chinese assumption.
+
+
+## Long-page tiled OCR
+
+- Long portrait/landscape comic strips preserve the short-edge lettering scale in Fast mode rather than shrinking the complete strip to one 1,920-pixel bitmap.
+- OCR processes oversized pages sequentially as 2,560-pixel tiles with 256-pixel overlap, restores detections to original page coordinates, and merges duplicate detections across tile seams.
+- Temporary tile bitmaps are recycled after each tile. The original page remains session-owned and follows the existing zero-retention cleanup path.
+- JVM tests cover tile grids, overlap, and bounds; an Android 14 fixture checks OCR at the top and bottom of a generated 4,000-pixel page.
+- Physical-device memory, speed, and accuracy measurements remain outstanding; emulator validation is not represented as a physical-device benchmark.

@@ -385,3 +385,12 @@ Last updated: 2026-12-21
 - Ambiguous confidence distributions are treated as unknown rather than silently accepted as English; short Latin lines still inherit the page-level sample.
 - Han-only text no longer hardcodes Chinese because it can also be Japanese kanji. Kana/Hangul retain direct Japanese/Korean script classification.
 - Added unit coverage for close English/French scores, clear source scores, low confidence, undetermined values, and Han-only ambiguity. This change is under separate validation.
+
+
+## Long-page tiled OCR
+
+- Long portrait/landscape comic strips preserve the short-edge lettering scale in Fast mode rather than shrinking the complete strip to one 1,920-pixel bitmap.
+- OCR processes oversized pages sequentially as 2,560-pixel tiles with 256-pixel overlap, restores detections to original page coordinates, and merges duplicate detections across tile seams.
+- Temporary tile bitmaps are recycled after each tile. The original page remains session-owned and follows the existing zero-retention cleanup path.
+- JVM tests cover tile grids, overlap, and bounds; an Android 14 fixture checks OCR at the top and bottom of a generated 4,000-pixel page.
+- Physical-device memory, speed, and accuracy measurements remain outstanding; emulator validation is not represented as a physical-device benchmark.

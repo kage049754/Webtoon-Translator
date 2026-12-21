@@ -92,3 +92,12 @@ Fixtures are generated in memory. Do not add real user comic pages, OCR text, or
 - Verify ambiguous scores return no automatic language result and the UI communicates uncertainty instead of showing English.
 - Verify Kana and Hangul remain definitive Japanese/Korean signals while Han-only text is left to confidence-aware identification.
 - Verify language candidate processing remains in memory, uses bounded page samples, propagates cancellation, and does not persist or log page text.
+
+
+## Long-page tiled OCR
+
+- Long portrait/landscape comic strips preserve the short-edge lettering scale in Fast mode rather than shrinking the complete strip to one 1,920-pixel bitmap.
+- OCR processes oversized pages sequentially as 2,560-pixel tiles with 256-pixel overlap, restores detections to original page coordinates, and merges duplicate detections across tile seams.
+- Temporary tile bitmaps are recycled after each tile. The original page remains session-owned and follows the existing zero-retention cleanup path.
+- JVM tests cover tile grids, overlap, and bounds; an Android 14 fixture checks OCR at the top and bottom of a generated 4,000-pixel page.
+- Physical-device memory, speed, and accuracy measurements remain outstanding; emulator validation is not represented as a physical-device benchmark.
