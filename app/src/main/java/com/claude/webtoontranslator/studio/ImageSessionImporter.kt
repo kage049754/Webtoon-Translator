@@ -7,7 +7,10 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
@@ -45,21 +48,32 @@ internal object ImageSessionImporter {
             BitmapFactory.decodeStream(stream, null, options)
         } ?: throw IOException("Image could not be decoded")
 
-        applyOrientation(bitmap, orientation)
+        val oriented = applyOrientation(bitmap, orientation)
+        try {
+            currentCoroutineContext().ensureActive()
+        } catch (cancelled: CancellationException) {
+            if (!oriented.isRecycled) oriented.recycle()
+            throw cancelled
+        }
+        oriented
     }
 
     private fun openInput(resolver: ContentResolver, uri: Uri) =
         resolver.openInputStream(uri) ?: throw IOException("Image could not be opened")
 
     private fun readExifOrientation(resolver: ContentResolver, uri: Uri): Int =
-        runCatching {
+        try {
             openInput(resolver, uri).use { stream ->
                 ExifInterface(stream).getAttributeInt(
                     ExifInterface.TAG_ORIENTATION,
                     ExifInterface.ORIENTATION_NORMAL
                 )
             }
-        }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            ExifInterface.ORIENTATION_NORMAL
+        }
 
     private fun applyOrientation(bitmap: Bitmap, orientation: Int): Bitmap {
         val matrix = Matrix()
@@ -80,9 +94,11 @@ internal object ImageSessionImporter {
             else -> return bitmap
         }
 
-        val oriented = runCatching {
+        val oriented = try {
             Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
-        }.getOrDefault(bitmap)
+        } catch (_: IllegalArgumentException) {
+            bitmap
+        }
 
         if (oriented !== bitmap && !bitmap.isRecycled) {
             bitmap.recycle()
