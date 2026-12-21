@@ -30,6 +30,9 @@ class ScreenCaptureManager(
     private val windowManager = context.getSystemService(WindowManager::class.java)
         ?: throw IllegalStateException("Window manager unavailable")
     private val captureLock = Any()
+    private val readerRetainer = InFlightResourceRetainer<ImageReader> { reader ->
+        runCatching { reader.close() }
+    }
     private val handler = Handler(Looper.getMainLooper())
 
     @Volatile private var imageReader: ImageReader? = null
@@ -188,7 +191,7 @@ class ScreenCaptureManager(
 
                 imageReader = nextReader
                 geometry = nextGeometry
-                runCatching { previousReader.close() }
+                readerRetainer.retire(previousReader)
             } catch (_: Exception) {
                 // Roll back to the last known working surface/size if the
                 // platform rejects a rotation or captured-window update.
@@ -212,19 +215,25 @@ class ScreenCaptureManager(
     }
 
     suspend fun captureFrame(): Bitmap? = withContext(Dispatchers.Default) {
-        var image: android.media.Image? = null
+        var acquiredImage: android.media.Image? = null
+        var leasedReader: ImageReader? = null
         var paddedBitmap: Bitmap? = null
 
         try {
             val snapshot = synchronized(captureLock) {
                 val reader = imageReader ?: return@synchronized null
                 val frame = reader.acquireLatestImage() ?: return@synchronized null
+
+                // Keep the reader alive until the acquired Image has been closed
+                // and its plane buffer is no longer being read below.
+                acquiredImage = frame
+                readerRetainer.acquire(reader)
+                leasedReader = reader
                 frame to geometry
             } ?: return@withContext null
 
-            image = snapshot.first
-            val frameGeometry = snapshot.second
             val frame = snapshot.first
+            val frameGeometry = snapshot.second
             val plane = frame.planes.firstOrNull() ?: return@withContext null
             val pixelStride = plane.pixelStride
             if (pixelStride <= 0) return@withContext null
@@ -258,7 +267,10 @@ class ScreenCaptureManager(
         } catch (_: Exception) {
             null
         } finally {
-            runCatching { image?.close() }
+            // Close the Image before releasing its reader lease. Once the final
+            // lease is released, a retired ImageReader can safely be closed.
+            runCatching { acquiredImage?.close() }
+            leasedReader?.let { reader -> readerRetainer.release(reader) }
             paddedBitmap?.let { bitmap ->
                 if (!bitmap.isRecycled) runCatching { bitmap.recycle() }
             }
@@ -275,7 +287,7 @@ class ScreenCaptureManager(
 
             val reader = imageReader
             imageReader = null
-            runCatching { reader?.close() }
+            if (reader != null) readerRetainer.retire(reader)
         }
     }
 }
