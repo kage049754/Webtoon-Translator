@@ -365,9 +365,11 @@ Last updated: 2026-12-22
 - PR #37 live-region accessibility remains merged as `2f654a9028dcb3c62f2167a4e0dcd2430a573a56`.
 
 ### APK boundary
-- PR #42's PR workflow intentionally skipped the milestone APK job. A new merged-source milestone APK build is triggered by this status commit (commit message contains `[build-apk]`).
-- Do not describe the APK as current/downloadable until the merged-source build completes, the APK artifact is downloaded, archive integrity is checked, and its SHA-256 matches the CI log.
-- No physical-device runtime or TalkBack behavior is implied by emulator success.
+- Current integrated debug APK was built from PR #55's validated integration commit `49b8ba6ff8c6ed3c8b1cd0e41eacbd4d3c1a1310` by push run #50903966335; artifact ID `17482981907`.
+- APK size: 124,150,083 bytes (119 MiB). SHA-256: `e5b85ac1643adbf4d09fe55971b52fbf545edd691bd5582e4e7c0cd5e6500ba9`.
+- The downloaded artifact was extracted locally; the APK is recognized as an Android package and passed ZIP integrity testing. The SHA-256 matches the CI verification log.
+- The artifact is a universal debug APK containing arm64-v8a, armeabi-v7a, x86, and x86_64 native libraries. Artifact expiry: 2027-01-04.
+- Emulator success does not imply physical-device installation, runtime, OCR accuracy, battery, OEM compatibility, or TalkBack verification.
 
 
 ## ARISE continuation — resolution-aware Fast OCR working images (2026-12-21)
@@ -414,7 +416,7 @@ Last updated: 2026-12-22
 - Moved capability, privacy, no-history, provider-handling, and permission explanations to Settings → About IRISORA / Privacy & data / Permissions.
 - Selecting Online does not grant network consent. The explicit per-session approval dialog remains required when starting an online overlay.
 - Run #767 / ID `50860464193`: fast validation and the zero-retention guard passed; the guard scanned 48 production Kotlin files and 20 reviewed settings keys. Android 14 instrumentation: 16 passed, 0 failures, 0 errors, 0 skipped. Test artifact: `17462483788`.
-- The merged push workflow skipped the milestone APK job because its merge commit did not include the `[build-apk]` trigger marker. A documentation/status commit with that marker is being used to request the APK build; no APK is claimed from run #767.
+- The current merged-source APK is documented under the latest PR #55 milestone section; run #767 remains historical evidence for its own source revision only.
 
 
 ## ARISE milestone — multilingual OCR and overlay integration (2026-12-22)
