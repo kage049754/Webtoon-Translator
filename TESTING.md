@@ -23,6 +23,24 @@ GitHub Actions executes these fixtures on an Android 14 (API 34) Google APIs x86
 
 JVM tests cover incremental UTF-8 chunk splitting (including CJK text and supplementary emoji code points) and bounded UTF-8 response reading. The MyMemory request path must keep the 450-byte query safety margin, a strict response-size cap, a small concurrency limit, cancellable timeouts, and explicit session consent. Test HTTP 429/5xx, timeouts, cancellation, malformed JSON, empty translations, and oversized responses before changing retry or provider-fallback behavior. Provider availability and quota are external and must not be represented as guaranteed.
 
+## Offline model catalog and low-resource installation tests
+
+- Check that the language picker contains only the intersection of supported OCR script languages and ML Kit's available translation codes.
+- Verify regional source-language tags (for example, `fr-FR` and `zh-Hans`) normalize correctly; Filipino's OCR alias `fil` maps to `tl`; unsupported scripts, unknown codes, and the current target language are excluded.
+- Verify model inventory uses one downloaded-model query and propagates coroutine cancellation.
+- Verify model installs happen only after explicit user action and require Wi-Fi; no automatic download, online consent, or provider fallback is initiated.
+- Remove a selected model, disable networking, and verify translation reports the model as unavailable without starting online translation.
+- On physical devices, record actual download sizes, installed storage, first-translation latency, warm latency, and peak memory. Do not infer download size from generic estimates or emulator observations.
+
+## Lazy OCR client lifecycle and Fast mode
+
+- Verify manager construction does not eagerly instantiate all recognizers.
+- Verify recognizer requests are limited to two in flight and clients are closed only after all active leases are released.
+- In Fast mode, verify distinctive Japanese/Korean detection retires unused script clients; changed/mixed-script fallback must recreate the needed recognizers without missing text.
+- Verify Chinese and unknown/ambiguous scripts retain full recognizer coverage, and Full mode continues to run all four recognizers.
+- Verify new installs default to Fast while saved Full and legacy balanced/quality values remain Full.
+- Profile cold/warm scan latency, CPU time, peak Java/native memory, and battery on representative low-end physical devices. Do not claim a performance gain without before/after device measurements.
+
 ## ZIP/CBZ archive reader validation
 
 - JVM fixtures build ZIP archives in memory and test ordered page metadata, JPEG/PNG/WebP signature matching, directory/metadata filtering, duplicate entry names, invalid MIME/extension combinations, and page extraction by entry ordinal.
