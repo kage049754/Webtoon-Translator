@@ -893,7 +893,7 @@ fun MainScreen(
                             }
                             Text("Offline language models", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                             Text(
-                                "Install only the languages you need. Installed models work without internet.",
+                                "Install only the languages you need. Downloads require Wi-Fi to avoid unexpected mobile-data use. Installed models work without internet.",
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
