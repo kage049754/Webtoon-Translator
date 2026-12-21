@@ -16,11 +16,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlin.math.abs
 
 /** A merged OCR region ready for translation and overlay rendering. */
 data class TextBlockResult(
     val text: String,
-    val boundingBox: Rect
+    val boundingBox: Rect,
+    val confidence: Float = 0f
 )
 
 /**
@@ -109,7 +111,7 @@ class TextRecognitionManager {
             for (line in block.lines) {
                 val box = line.boundingBox ?: continue
                 if (line.text.isNotBlank()) {
-                    lines += TextBlockResult(line.text, Rect(box))
+                    lines += TextBlockResult(line.text, Rect(box), line.confidence)
                 }
             }
         }
@@ -119,7 +121,7 @@ class TextRecognitionManager {
     private fun normalize(block: TextBlockResult): TextBlockResult? {
         val text = OcrTextSanitizer.normalize(block.text)
         if (text.isBlank()) return null
-        return TextBlockResult(text, Rect(block.boundingBox))
+        return TextBlockResult(text, Rect(block.boundingBox), block.confidence)
     }
 
     /**
@@ -145,7 +147,11 @@ class TextRecognitionManager {
                 val chosen = chooseBetterText(existing, candidate)
                 val union = Rect(existing.boundingBox)
                 union.union(candidate.boundingBox)
-                result[duplicateIndex] = TextBlockResult(chosen, union)
+                result[duplicateIndex] = TextBlockResult(
+                    chosen,
+                    union,
+                    maxOf(existing.confidence, candidate.confidence)
+                )
             }
         }
 
@@ -155,10 +161,17 @@ class TextRecognitionManager {
     private fun chooseBetterText(a: TextBlockResult, b: TextBlockResult): String {
         val aa = a.text.replace("\\s".toRegex(), "")
         val bb = b.text.replace("\\s".toRegex(), "")
+        val aHasTargetScript = OcrTextSanitizer.containsTargetScript(aa)
+        val bHasTargetScript = OcrTextSanitizer.containsTargetScript(bb)
+        if (aHasTargetScript != bHasTargetScript) return if (aHasTargetScript) a.text else b.text
+
+        if (a.confidence > 0f && b.confidence > 0f && abs(a.confidence - b.confidence) >= 0.06f) {
+            return if (a.confidence >= b.confidence) a.text else b.text
+        }
+
         return when {
             bb.length > aa.length -> b.text
             aa.length > bb.length -> a.text
-            OcrTextSanitizer.containsTargetScript(bb) && !OcrTextSanitizer.containsTargetScript(aa) -> b.text
             else -> a.text
         }
     }
@@ -264,6 +277,7 @@ class TextRecognitionManager {
 
             var currentBox = Rect(sorted[i].boundingBox)
             val currentTextParts = mutableListOf(sorted[i].text)
+            val confidenceSamples = mutableListOf(sorted[i].confidence)
             used[i] = true
 
             var changed = true
@@ -298,6 +312,7 @@ class TextRecognitionManager {
                     if (verticallyClose && horizontallyAligned && sideGapAcceptable) {
                         currentBox.union(box)
                         currentTextParts += sorted[j].text
+                        confidenceSamples += sorted[j].confidence
                         used[j] = true
                         changed = true
                     }
@@ -309,7 +324,9 @@ class TextRecognitionManager {
                     .joinToString(" ")
                     .replace(Regex("\\s{2,}"), " ")
                     .trim(),
-                currentBox
+                currentBox,
+                confidenceSamples.filter { it > 0f }.average()
+                    .takeIf { it.isFinite() }?.toFloat() ?: 0f
             )
         }
 

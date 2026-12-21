@@ -72,9 +72,17 @@ class OnlineTranslationManager {
     /**
      * Detect the source language and translate it to the selected target.
      */
+    suspend fun detectSourceLanguage(texts: List<String>): String? =
+        withContext(Dispatchers.IO) {
+            val sample = LanguageIdentificationSamplePolicy.buildSample(texts)
+            if (sample.isBlank()) return@withContext null
+            detectScriptLanguage(sample) ?: identifyLanguage(sample)
+        }
+
     suspend fun translate(
         text: String,
-        targetLanguageCode: String
+        targetLanguageCode: String,
+        sourceLanguageHint: String? = null
     ): OnlineTranslationResult? =
         withContext(Dispatchers.IO) {
 
@@ -86,33 +94,17 @@ class OnlineTranslationManager {
                 return@withContext null
             }
 
-            /*
-             * First try ML Kit language identification.
-             */
-            val detectedLanguage = try {
-                languageIdentifier.withLease { identifier ->
-                    identifier.identifyLanguage(cleanText)
-                        .awaitToCompletionOnCancellation()
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                null
-            }
-
-            /*
-             * Normalize ML Kit result.
-             *
-             * Examples:
-             * ja       -> ja
-             * ja-JP    -> ja
-             * zh-CN    -> zh
-             * ko-KR    -> ko
-             */
-            val sourceLanguage =
-                normalizeLanguage(detectedLanguage)
-                    ?: detectScriptLanguage(cleanText)
-                    ?: return@withContext null
+            // Script ranges are more reliable than statistical language ID for
+            // short CJK dialogue. For short Latin bubbles, use the page-level
+            // language hint instead of allowing a one-word false English result.
+            val pageHint = normalizeLanguage(sourceLanguageHint)
+            val sourceLanguage = detectScriptLanguage(cleanText)
+                ?: (if (LanguageIdentificationSamplePolicy.shouldUsePageHint(cleanText)) {
+                    pageHint ?: identifyLanguage(cleanText)
+                } else {
+                    identifyLanguage(cleanText) ?: pageHint
+                })
+                ?: return@withContext null
 
             val targetLanguage =
                 normalizeLanguage(targetLanguageCode)
@@ -168,31 +160,28 @@ class OnlineTranslationManager {
             result
         }
 
-    /**
-     * Convert language identifiers to simple two-letter codes.
-     */
-    private fun normalizeLanguage(
-        code: String?
-    ): String? {
+    /** Convert ML Kit tags to provider source codes, including Filipino's three-letter alias. */
+    private fun normalizeLanguage(code: String?): String? {
+        if (code.isNullOrBlank() || code.equals("und", ignoreCase = true)) return null
+        val normalized = code.lowercase(Locale.ROOT)
+            .substringBefore("-")
+            .substringBefore("_")
+            .trim()
+        val mapped = if (normalized == "fil") "tl" else normalized
+        return mapped.takeIf { it.length == 2 }
+    }
 
-        if (code.isNullOrBlank()) {
-            return null
+    private suspend fun identifyLanguage(text: String): String? {
+        val detected = try {
+            languageIdentifier.withLease { identifier ->
+                identifier.identifyLanguage(text).awaitToCompletionOnCancellation()
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
         }
-
-        if (code.equals("und", ignoreCase = true)) {
-            return null
-        }
-
-        val normalized =
-            code
-                .lowercase()
-                .substringBefore("-")
-                .substringBefore("_")
-                .trim()
-
-        return normalized.takeIf {
-            it.length == 2
-        }
+        return normalizeLanguage(detected)
     }
 
     /**
@@ -206,55 +195,8 @@ class OnlineTranslationManager {
      * "안녕"
      * "你好"
      */
-    private fun detectScriptLanguage(
-        text: String
-    ): String? {
-
-        var japaneseCount = 0
-        var koreanCount = 0
-        var chineseCount = 0
-
-        for (character in text) {
-
-            when {
-
-                // Hiragana
-                character in '\u3040'..'\u309F' -> {
-                    japaneseCount++
-                }
-
-                // Katakana
-                character in '\u30A0'..'\u30FF' -> {
-                    japaneseCount++
-                }
-
-                // Hangul
-                character in '\uAC00'..'\uD7AF' -> {
-                    koreanCount++
-                }
-
-                // CJK Unified Ideographs
-                character in '\u4E00'..'\u9FFF' -> {
-                    chineseCount++
-                }
-            }
-        }
-
-        return when {
-
-            japaneseCount > 0 ->
-                "ja"
-
-            koreanCount > 0 ->
-                "ko"
-
-            chineseCount > 0 ->
-                "zh"
-
-            else ->
-                null
-        }
-    }
+    private fun detectScriptLanguage(text: String): String? =
+        TranslationScriptDetectionPolicy.detectLanguageCode(text)
 
     /**
      * Send one translation request to MyMemory.

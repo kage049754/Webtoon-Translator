@@ -99,32 +99,42 @@ class TranslationManager {
         return translator
     }
 
-    suspend fun detectAndTranslate(text: String): TranslationResult? =
-        translationSlots.withPermit { detectAndTranslateWithPermit(text) }
+    /** Detect once from the combined page text so short speech bubbles can borrow context. */
+    suspend fun detectSourceLanguage(texts: List<String>): String? {
+        val sample = LanguageIdentificationSamplePolicy.buildSample(texts)
+        if (sample.isBlank()) return null
+        return detectScriptLanguage(sample) ?: identifyLanguageCode(sample)
+    }
 
-    private suspend fun detectAndTranslateWithPermit(text: String): TranslationResult? {
+    suspend fun detectAndTranslate(
+        text: String,
+        sourceLanguageHint: String? = null
+    ): TranslationResult? = translationSlots.withPermit {
+        detectAndTranslateWithPermit(text, sourceLanguageHint)
+    }
+
+    private suspend fun detectAndTranslateWithPermit(
+        text: String,
+        sourceLanguageHint: String?
+    ): TranslationResult? {
         val cleanText = normalizeText(text)
         if (cleanText.isBlank()) return null
 
-        // Script detection is immediate and more reliable for short manga
-        // snippets. Use ML Kit language identification only for Latin text.
-        val language = detectScriptLanguage(cleanText) ?: run {
-            val detected = try {
-                languageIdentifier.withLease { identifier ->
-                    identifier.identifyLanguage(cleanText)
-                        .awaitToCompletionOnCancellation()
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                "und"
-            }
-            mapToMlKitLanguage(detected)
-        } ?: return null
-
-        if (language == TranslateLanguage.ENGLISH || language !in supportedSources) {
-            return null
+        // Distinctive scripts are authoritative. Latin snippets borrow a page-level
+        // hint when they are too short for reliable stand-alone language identification.
+        val scriptLanguage = detectScriptLanguage(cleanText)
+        val pageHint = normalizeDetectedLanguageCode(sourceLanguageHint)
+        val identifiedLanguage = if (
+            LanguageIdentificationSamplePolicy.shouldUsePageHint(cleanText)
+        ) {
+            pageHint ?: identifyLanguageCode(cleanText)
+        } else {
+            identifyLanguageCode(cleanText) ?: pageHint
         }
+        val sourceLanguageCode = scriptLanguage ?: identifiedLanguage ?: return null
+        if (sourceLanguageCode == TranslateLanguage.ENGLISH) return null
+        val language = mapToMlKitLanguage(sourceLanguageCode) ?: return null
+        if (language !in supportedSources) return null
 
         return try {
             val translator = getOrCreateTranslator(language)
@@ -179,7 +189,26 @@ class TranslationManager {
 
     private fun detectScriptLanguage(text: String): String? =
         TranslationScriptDetectionPolicy.detectLanguageCode(text)
-            ?.let(::mapToMlKitLanguage)
+
+    private suspend fun identifyLanguageCode(text: String): String? {
+        val detected = try {
+            languageIdentifier.withLease { identifier ->
+                identifier.identifyLanguage(text).awaitToCompletionOnCancellation()
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+        return normalizeDetectedLanguageCode(detected)
+    }
+
+    private fun normalizeDetectedLanguageCode(code: String?): String? =
+        OfflineTranslationLanguagePolicy.normalizeSourceCode(
+            detectedCode = code,
+            supportedSourceCodes = supportedSourceLanguageCodes + TranslateLanguage.ENGLISH,
+            targetLanguageCode = ""
+        )
 
     fun close() {
         if (!closed.compareAndSet(false, true)) return
