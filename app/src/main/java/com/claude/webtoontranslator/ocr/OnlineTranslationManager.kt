@@ -30,6 +30,7 @@ class OnlineTranslationManager {
         // MyMemory documents a 500-byte limit for the q parameter.
         // Keep a safety margin.
         private const val MAX_QUERY_BYTES = 450
+        private const val MAX_RESPONSE_BYTES = 32 * 1024
         private const val MAX_CONCURRENT_REQUESTS = 3
 
         val SUPPORTED_TARGET_LANGUAGES: List<Pair<String, String>> =
@@ -130,7 +131,7 @@ class OnlineTranslationManager {
              * MyMemory has a byte limit, so split large OCR results.
              */
             val chunks =
-                splitByUtf8Bytes(
+                Utf8TextChunker.split(
                     text = cleanText,
                     maxBytes = MAX_QUERY_BYTES
                 )
@@ -257,119 +258,6 @@ class OnlineTranslationManager {
     }
 
     /**
-     * Split text without exceeding the UTF-8 byte limit.
-     *
-     * This is important for Japanese, Korean and Chinese
-     * because one character can use multiple UTF-8 bytes.
-     */
-    private fun splitByUtf8Bytes(
-        text: String,
-        maxBytes: Int
-    ): List<String> {
-
-        val result = mutableListOf<String>()
-
-        var current = StringBuilder()
-
-        fun flushCurrent() {
-
-            val value =
-                current
-                    .toString()
-                    .trim()
-
-            if (value.isNotBlank()) {
-                result += value
-            }
-
-            current = StringBuilder()
-        }
-
-        /*
-         * First try splitting around whitespace.
-         */
-        val pieces =
-            text.split(
-                Regex("(?<=\\s)|(?=\\s)")
-            )
-
-        for (piece in pieces) {
-
-            val candidate =
-                current.toString() + piece
-
-            val candidateBytes =
-                candidate
-                    .toByteArray(StandardCharsets.UTF_8)
-                    .size
-
-            if (candidateBytes <= maxBytes) {
-
-                current.append(piece)
-
-            } else {
-
-                flushCurrent()
-
-                val pieceBytes =
-                    piece
-                        .toByteArray(StandardCharsets.UTF_8)
-                        .size
-
-                if (pieceBytes <= maxBytes) {
-
-                    current.append(piece)
-
-                } else {
-
-                    /*
-                     * CJK text often has no spaces.
-                     * Split character-by-character when needed.
-                     */
-                    var smallPart = StringBuilder()
-
-                    for (character in piece) {
-
-                        val next =
-                            smallPart
-                                .toString() + character
-
-                        val nextBytes =
-                            next
-                                .toByteArray(StandardCharsets.UTF_8)
-                                .size
-
-                        if (nextBytes > maxBytes) {
-
-                            if (smallPart.isNotEmpty()) {
-                                result +=
-                                    smallPart
-                                        .toString()
-                                        .trim()
-                            }
-
-                            smallPart =
-                                StringBuilder()
-                        }
-
-                        smallPart.append(character)
-                    }
-
-                    if (smallPart.isNotEmpty()) {
-                        current.append(smallPart)
-                    }
-                }
-            }
-        }
-
-        flushCurrent()
-
-        return result.filter {
-            it.isNotBlank()
-        }
-    }
-
-    /**
      * Send one translation request to MyMemory.
      */
     private suspend fun translateChunk(
@@ -411,9 +299,12 @@ class OnlineTranslationManager {
 
                     val code = responseCode
                     val body = if (code in 200..299) {
-                        inputStream
-                            .bufferedReader(StandardCharsets.UTF_8)
-                            .use { it.readText() }
+                        inputStream.use { responseStream ->
+                            BoundedHttpResponseReader.readUtf8(
+                                responseStream,
+                                MAX_RESPONSE_BYTES
+                            )
+                        }
                     } else {
                         ""
                     }
@@ -421,6 +312,8 @@ class OnlineTranslationManager {
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (_: TranslationResponseTooLargeException) {
+                return null
             } catch (_: Exception) {
                 null
             }
