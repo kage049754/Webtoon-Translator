@@ -256,3 +256,18 @@ Last updated: 2026-12-21
 - Independently inspected XML: 12 tests, 0 failures, 0 errors, 0 skipped. The new `StudioStatusAccessibilityTest.statusMessageIsExposedAsPoliteLiveRegion` passed alongside the four OCR and seven grapheme tests.
 - The production status message is now exposed with Compose `LiveRegionMode.Polite`; UI behavior is unchanged apart from accessibility semantics.
 - TalkBack speech timing and OEM behavior remain unverified on physical devices.
+
+
+## ARISE continuation — online translation resource bounds (2026-12-21)
+
+### Keyless online provider and local-first boundary
+- The app already defaults to offline mode and uses downloadable ML Kit on-device translation models for the supported offline source languages.
+- Online mode defaults to MyMemory and does not require a user API key. Gemini remains optional and requires a user-supplied key. This is a keyless public endpoint, not a guarantee of unlimited/free availability; rate limits, availability, and provider terms remain external.
+- Per-session online consent remains mandatory. Only OCR text is sent through this text-translation path; screenshots are not sent by this provider path.
+
+### Online request memory and CPU improvements — in progress
+- Added `Utf8TextChunker`, which calculates UTF-8 lengths incrementally instead of repeatedly encoding growing strings. Long CJK text is split at Unicode code-point boundaries, avoiding broken UTF-16 surrogate pairs and reducing temporary allocations.
+- Added `BoundedHttpResponseReader` with a 32 KiB response cap so an unexpectedly large provider response cannot consume unbounded memory.
+- Added JVM tests for CJK byte limits, emoji surrogate pairs, whitespace boundaries, long unbroken text, UTF-8 response decoding, and response-size rejection.
+- Validation is pending on the final PR head. Do not claim CPU/memory gains until tests pass and physical-device profiling measures them.
+- Follow-up work remains: measure request count and latency on real OCR samples, review retry policy against provider rate limits, and benchmark low-end devices. No paid API or new key requirement is introduced.
