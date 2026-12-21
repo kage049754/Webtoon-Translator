@@ -427,331 +427,65 @@ fun MainScreen(
         ) {
 
             // =================================================
-            // APP ICON
+            // MINIMAL HOME CONTROLS
             // =================================================
-
-            Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .background(
-                        Color(0xFF080808),
-                        RoundedCornerShape(20.dp)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                    contentDescription = "IRISORA logo",
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(2.dp)
-                )
-            }
-
-            Spacer(
-                modifier =
-                    Modifier.height(24.dp)
-            )
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    "IRISORA",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.weight(1f)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(54.dp)
+                            .background(Color(0xFF080808), RoundedCornerShape(15.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                            contentDescription = "IRISORA logo",
+                            modifier = Modifier.fillMaxSize().padding(2.dp)
+                        )
+                    }
+                    Text(
+                        "IRISORA",
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
                 IconButton(
                     onClick = { showSettings = true },
                     modifier = Modifier.semantics(mergeDescendants = true) {
-                        contentDescription = "Open settings"
+                        contentDescription = "Open settings and about IRISORA"
                     }
                 ) {
                     Text("⚙", fontSize = 24.sp)
                 }
             }
 
-            Text(
-                "Stories Beyond Language.",
+            Spacer(Modifier.height(28.dp))
+
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(Modifier.height(14.dp))
-
-            Surface(
-                shape = RoundedCornerShape(50.dp),
-                color = MaterialTheme.colorScheme.secondary
-            ) {
-                Text(
-                    if (mode == "online") "ONLINE" else "OFFLINE",
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSecondary
-                )
-            }
-
-            Spacer(
-                modifier =
-                    Modifier.height(12.dp)
-            )
-
-            Text(
-
-                if (
-                    mode == "online"
-                ) {
-
-                    "Auto-detects supported text languages and overlays a translation into your chosen language."
-
-                } else {
-
-                    "Reads supported Latin-script languages plus Korean, Japanese, and Chinese text on screen and overlays an English translation over the original."
-                },
-
-                fontSize = 15.sp,
-
-                color =
-                    MaterialTheme.colorScheme.onSurfaceVariant,
-
-                modifier =
-                    Modifier.padding(
-                        horizontal = 8.dp
-                    )
-            )
-
-            Spacer(Modifier.height(16.dp))
-            Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant
             ) {
-                Column(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            "PRIVATE BY DEFAULT",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            "NO HISTORY",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                     Text(
-                        "Offline mode processes on-device. IRISORA does not save comic screenshots, OCR text, or translations, and does not keep a history.",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        "Online mode sends OCR text—not screenshots—only after you approve each session. Provider data handling follows its terms.",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(18.dp))
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Performance", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                    Text(
-                        if (performanceMode == "fast") "Fast" else "Full coverage",
-                        color = MaterialTheme.colorScheme.primary,
+                        if (mode == "online") "Online" else "Offline",
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold
                     )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("fast" to "Fast", "full" to "Full coverage").forEach { (value, label) ->
-                        FilterChip(
-                            selected = performanceMode == value,
-                            onClick = { scope.launch { settingsDataStore.setPerformanceMode(value) } },
-                            label = { Text(label) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-                Text(
-                    if (performanceMode == "fast") {
-                        "Prioritizes the last detected Japanese or Korean script and falls back when needed. Chinese keeps full coverage."
-                    } else {
-                        "Runs all four script recognizers for broader coverage on mixed or difficult pages."
-                    },
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Spacer(Modifier.height(20.dp))
-
-            // =================================================
-            // START BUTTON
-            // =================================================
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Button(
-                    onClick = {
-                        if (mode == "online") {
-                            showOnlineConsent = true
-                        } else {
-                            onStartOverlay(false)
-                        }
-                    },
-                    modifier = Modifier
-                        .weight(1.35f)
-                        .height(56.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors()
-                ) {
-                    Text(
-                        "Start Overlay",
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            if (!hasSavedArea) {
-                                settingsDataStore.setScanMode("select_area")
-                                Toast.makeText(
-                                    context,
-                                    "Start Overlay, then drag to select and save your scan area.",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            } else if (scanMode == "last_selected_area") {
-                                settingsDataStore.setScanMode("whole_screen")
-                                Toast.makeText(
-                                    context,
-                                    "Full screen mode selected.",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            } else {
-                                settingsDataStore.setScanMode("last_selected_area")
-                                Toast.makeText(
-                                    context,
-                                    "Last selected scan area selected.",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .weight(0.85f)
-                        .height(56.dp),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Text(
-                        when {
-                            !hasSavedArea -> "Scan Area"
-                            scanMode == "last_selected_area" -> "Full Screen"
-                            else -> "Saved Area"
-                        },
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(10.dp))
-
-            OutlinedButton(
-                onClick = { showImageStudio = true },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Text(
-                    "Translate an Image",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            Spacer(
-                modifier =
-                    Modifier.height(12.dp)
-            )
-
-            Text(
-
-                "The floating button and translations only appear over other apps after you grant the required permissions.",
-
-                fontSize = 12.sp,
-
-                color =
-                    MaterialTheme.colorScheme.onSurfaceVariant,
-
-                modifier =
-                    Modifier.padding(
-                        horizontal = 8.dp
-                    )
-            )
-
-            Spacer(
-                modifier =
-                    Modifier.height(28.dp)
-            )
-
-            // =================================================
-            // SIMPLE MODE / PROVIDER
-            // =================================================
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
-                    .padding(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(if (mode == "online") "Online mode" else "Offline mode", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            if (mode == "online") {
-                                "Recognized OCR text is sent to the selected provider only after you approve each overlay session."
-                            } else {
-                                "Uses downloaded on-device translation models. Comic text stays on this device."
-                            },
-                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                     Switch(
                         modifier = Modifier.semantics {
                             contentDescription = "Use online translation"
@@ -761,21 +495,117 @@ fun MainScreen(
                             scope.launch {
                                 settingsDataStore.setTranslationMode(if (isOnline) "online" else "offline")
                             }
-                            if (isOnline) {
-                                Toast.makeText(
-                                    context,
-                                    "Online mode requires approval when you start each overlay session.",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-                        },
-                        colors = SwitchDefaults.colors()
+                        }
                     )
                 }
-
             }
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(10.dp))
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Performance", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(
+                            selected = performanceMode == "fast",
+                            onClick = { scope.launch { settingsDataStore.setPerformanceMode("fast") } },
+                            label = { Text("Fast") }
+                        )
+                        FilterChip(
+                            selected = performanceMode == "full",
+                            onClick = { scope.launch { settingsDataStore.setPerformanceMode("full") } },
+                            label = { Text("Full") }
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(24.dp))
+
+            // =================================================
+            // PRIMARY ACTIONS
+            // =================================================
+            Button(
+                onClick = {
+                    if (mode == "online") {
+                        showOnlineConsent = true
+                    } else {
+                        onStartOverlay(false)
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(58.dp),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Text(
+                    "Start Overlay",
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            OutlinedButton(
+                onClick = {
+                    scope.launch {
+                        if (!hasSavedArea) {
+                            settingsDataStore.setScanMode("select_area")
+                            Toast.makeText(
+                                context,
+                                "Start Overlay, then drag to select and save your scan area.",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        } else if (scanMode == "last_selected_area") {
+                            settingsDataStore.setScanMode("whole_screen")
+                            Toast.makeText(context, "Full screen mode selected.", Toast.LENGTH_SHORT).show()
+                        } else {
+                            settingsDataStore.setScanMode("last_selected_area")
+                            Toast.makeText(context, "Last selected scan area selected.", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Text(
+                    when {
+                        !hasSavedArea -> "Scan Area"
+                        scanMode == "last_selected_area" -> "Full Screen"
+                        else -> "Saved Area"
+                    },
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            OutlinedButton(
+                onClick = { showImageStudio = true },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Text("Translate an Image", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+
+            Spacer(Modifier.height(24.dp))
+
             if (showSettings) {
                 AlertDialog(
                     onDismissRequest = { showSettings = false },
@@ -792,6 +622,31 @@ fun MainScreen(
                                 .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
+                            Text("About IRISORA", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                            Text(
+                                "Stories Beyond Language. IRISORA recognizes comic text, identifies supported source languages, and places translated text over the original text regions.",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            HorizontalDivider()
+                            Text("Privacy & data", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                            Text(
+                                "No history. Comic screenshots, recognized OCR text, and translations stay in the active session and are discarded when it ends. Downloaded offline language models remain on this device.",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                "Offline mode processes translation on this device with installed models. Online mode sends recognized OCR text—not the screenshot—to the selected provider only after you approve each overlay session. Provider handling is governed by that provider's terms.",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text("Permissions", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                            Text(
+                                "Start Overlay requires Display over other apps and Android screen-capture approval. Notifications may also be requested on supported Android versions. These permissions are used only for the overlay session.",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            HorizontalDivider()
                             Text("Performance", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                             Column(
                                 modifier = Modifier.selectableGroup(),
