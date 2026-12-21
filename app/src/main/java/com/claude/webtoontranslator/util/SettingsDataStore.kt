@@ -75,11 +75,8 @@ class SettingsDataStore(private val context: Context) {
 
     /** fast or full; missing settings default to Fast, legacy balanced/quality normalize to Full. */
     val performanceMode: Flow<String> =
-        context.dataStore.data.map { preferences ->
-            when (preferences[KEY_PERFORMANCE_MODE]?.lowercase()) {
-                null, "fast" -> "fast"
-                else -> "full"
-            }
+        context.dataStore.data.map {
+            PerformanceModePolicy.resolve(it[KEY_PERFORMANCE_MODE])
         }
 
     /**
