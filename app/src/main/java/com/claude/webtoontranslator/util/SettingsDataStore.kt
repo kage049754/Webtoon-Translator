@@ -1,5 +1,6 @@
 package com.claude.webtoontranslator.util
 
+import com.claude.webtoontranslator.ocr.PerformanceModePolicy
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
