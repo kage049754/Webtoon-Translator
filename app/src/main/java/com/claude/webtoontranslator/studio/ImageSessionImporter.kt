@@ -19,7 +19,11 @@ import java.io.IOException
  * No source copy, cache file, gallery entry, or persistent URI grant is created.
  */
 internal object ImageSessionImporter {
-    suspend fun decode(context: Context, uri: Uri): Bitmap = withContext(Dispatchers.IO) {
+    suspend fun decode(
+        context: Context,
+        uri: Uri,
+        onDecoded: (Bitmap) -> Unit
+    ): Bitmap = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val mimeType = resolver.getType(uri)
         require(mimeType == null || mimeType.startsWith("image/")) {
@@ -51,9 +55,15 @@ internal object ImageSessionImporter {
         val oriented = applyOrientation(bitmap, orientation)
         try {
             currentCoroutineContext().ensureActive()
+            // Register ownership before returning across withContext's cancellable
+            // dispatcher boundary so the caller can retire an undelivered bitmap.
+            onDecoded(oriented)
         } catch (cancelled: CancellationException) {
             if (!oriented.isRecycled) oriented.recycle()
             throw cancelled
+        } catch (failure: Exception) {
+            if (!oriented.isRecycled) oriented.recycle()
+            throw failure
         }
         oriented
     }

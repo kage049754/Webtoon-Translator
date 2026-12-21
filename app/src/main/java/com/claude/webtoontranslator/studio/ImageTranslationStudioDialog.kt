@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,32 +32,45 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.claude.webtoontranslator.ocr.TextRecognitionManager
 import com.claude.webtoontranslator.ocr.TranslationManager
+import com.claude.webtoontranslator.util.InFlightResourceRetainer
+import com.claude.webtoontranslator.util.withLease
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 private data class StudioTranslation(
     val sourceText: String,
@@ -77,25 +91,68 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     val translator = remember { TranslationManager() }
 
     var image by remember { mutableStateOf<Bitmap?>(null) }
+    var previewTransform by remember(image) {
+        mutableStateOf(ImagePreviewTransformPolicy.reset())
+    }
+    var previewViewport by remember(image) { mutableStateOf(IntSize.Zero) }
     var translations by remember { mutableStateOf<List<StudioTranslation>>(emptyList()) }
     var isBusy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("Choose a comic page to begin.") }
     var activeJob by remember { mutableStateOf<Job?>(null) }
+    val latestActiveJob by rememberUpdatedState(activeJob)
+
+    // Session ownership, OCR work, and Compose rendering each hold an explicit
+    // lease. Replaced or discarded pages are recycled only after the final lease.
+    val bitmapRetainer = remember {
+        InFlightResourceRetainer<Bitmap>(
+            closeResource = { bitmap ->
+                if (!bitmap.isRecycled) bitmap.recycle()
+            },
+            rememberClosedResources = false
+        )
+    }
+    val sessionLock = remember { Any() }
+    val sessionClosed = remember { AtomicBoolean(false) }
+    val pendingImports = remember { mutableSetOf<Bitmap>() }
+    val pendingBitmap = remember { AtomicReference<Bitmap?>(null) }
+    val sessionImage = remember { AtomicReference<Bitmap?>(null) }
+
+    fun retireOwnedBitmap(bitmap: Bitmap) {
+        bitmapRetainer.retire(bitmap)
+        bitmapRetainer.release(bitmap)
+    }
+
+    fun discardPendingImport() {
+        val bitmap = pendingBitmap.getAndSet(null) ?: return
+        synchronized(sessionLock) {
+            if (pendingImports.remove(bitmap)) {
+                retireOwnedBitmap(bitmap)
+            }
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose {
-            activeJob?.cancel()
+            sessionClosed.set(true)
+            latestActiveJob?.cancel()
+            synchronized(sessionLock) {
+                pendingImports.toList().forEach(::retireOwnedBitmap)
+                pendingImports.clear()
+                pendingBitmap.set(null)
+                sessionImage.getAndSet(null)?.let(::retireOwnedBitmap)
+            }
             runCatching { recognizer.close() }
             runCatching { translator.close() }
         }
     }
 
+    // Compose can still draw the old page until the image-change composition
+    // is committed, so rendering owns a separate short-lived bitmap lease.
     DisposableEffect(image) {
-        val ownedBitmap = image
+        val renderedBitmap = image
+        renderedBitmap?.let(bitmapRetainer::acquire)
         onDispose {
-            if (ownedBitmap != null && !ownedBitmap.isRecycled) {
-                ownedBitmap.recycle()
-            }
+            renderedBitmap?.let(bitmapRetainer::release)
         }
     }
 
@@ -108,16 +165,44 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                 isBusy = true
                 statusMessage = "Importing image into this temporary session…"
                 try {
-                    val decoded = ImageSessionImporter.decode(context, uri)
-                    image = decoded
+                    val decoded = ImageSessionImporter.decode(context, uri) { bitmap ->
+                        synchronized(sessionLock) {
+                            if (sessionClosed.get()) {
+                                if (!bitmap.isRecycled) bitmap.recycle()
+                            } else {
+                                bitmapRetainer.acquire(bitmap)
+                                pendingImports.add(bitmap)
+                                pendingBitmap.set(bitmap)
+                            }
+                        }
+                    }
+                    currentCoroutineContext().ensureActive()
+                    val accepted = synchronized(sessionLock) {
+                        val wasPending = pendingImports.remove(decoded)
+                        pendingBitmap.compareAndSet(decoded, null)
+                        if (!wasPending || sessionClosed.get()) {
+                            if (wasPending) retireOwnedBitmap(decoded)
+                            false
+                        } else {
+                            val previous = sessionImage.getAndSet(decoded)
+                            image = decoded
+                            previous?.let(::retireOwnedBitmap)
+                            true
+                        }
+                    }
+                    if (!accepted) return@launch
                     translations = emptyList()
                     statusMessage = "Image ready. Nothing has been saved."
                 } catch (cancelled: CancellationException) {
+                    discardPendingImport()
+                    if (!sessionClosed.get()) statusMessage = "Image import cancelled."
                     throw cancelled
                 } catch (_: Exception) {
+                    discardPendingImport()
                     statusMessage = "The image could not be opened. Choose another image."
                 } finally {
                     isBusy = false
+                    activeJob = null
                 }
             }
         }
@@ -234,6 +319,26 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                 modifier = Modifier
                                     .width(fitted.widthDp.dp)
                                     .height(fitted.heightDp.dp)
+                                    .clipToBounds()
+                                    .onSizeChanged { previewViewport = IntSize(it.width, it.height) }
+                                    .pointerInput(currentImage) {
+                                        detectTransformGestures { _, pan, zoom, _ ->
+                                            previewTransform = ImagePreviewTransformPolicy.applyGesture(
+                                                current = previewTransform,
+                                                panX = pan.x,
+                                                panY = pan.y,
+                                                zoomFactor = zoom,
+                                                viewportWidthPx = previewViewport.width,
+                                                viewportHeightPx = previewViewport.height
+                                            )
+                                        }
+                                    }
+                                    .graphicsLayer {
+                                        scaleX = previewTransform.scale
+                                        scaleY = previewTransform.scale
+                                        translationX = previewTransform.translationX
+                                        translationY = previewTransform.translationY
+                                    }
                             ) {
                                 Image(
                                     bitmap = currentImage.asImageBitmap(),
@@ -286,6 +391,51 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 11.sp
                         )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    previewTransform = ImagePreviewTransformPolicy.zoomBy(
+                                        previewTransform,
+                                        0.8f,
+                                        previewViewport.width,
+                                        previewViewport.height
+                                    )
+                                },
+                                enabled = previewTransform.scale > ImagePreviewTransformPolicy.MIN_SCALE
+                            ) {
+                                Text("Zoom out")
+                            }
+                            Text(
+                                "${(previewTransform.scale * 100f).toInt()}%",
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            TextButton(
+                                onClick = {
+                                    previewTransform = ImagePreviewTransformPolicy.zoomBy(
+                                        previewTransform,
+                                        1.25f,
+                                        previewViewport.width,
+                                        previewViewport.height
+                                    )
+                                },
+                                enabled = previewTransform.scale < ImagePreviewTransformPolicy.MAX_SCALE
+                            ) {
+                                Text("Zoom in")
+                            }
+                            TextButton(
+                                onClick = {
+                                    previewTransform = ImagePreviewTransformPolicy.reset()
+                                },
+                                enabled = previewTransform != ImagePreviewTransformPolicy.reset()
+                            ) {
+                                Text("Reset")
+                            }
+                        }
 
                         if (translations.isNotEmpty()) {
                             Divider()
@@ -343,6 +493,9 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(10.dp))
                         Text("Processing in memory…", fontSize = 12.sp)
+                        TextButton(onClick = { activeJob?.cancel() }) {
+                            Text("Cancel")
+                        }
                     }
                 }
 
@@ -371,8 +524,10 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                 isBusy = true
                                 statusMessage = "Reading text and translating with installed offline models…"
                                 try {
-                                    val blocks = withContext(Dispatchers.Default) {
-                                        recognizer.recognize(currentImage, performanceMode = "full")
+                                    val blocks = bitmapRetainer.withLease(currentImage) {
+                                        withContext(Dispatchers.Default) {
+                                            recognizer.recognize(currentImage, performanceMode = "full")
+                                        }
                                     }
                                     if (blocks.isEmpty()) {
                                         translations = emptyList()
@@ -396,11 +551,15 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                         }
                                     }
                                 } catch (cancelled: CancellationException) {
+                                    if (!sessionClosed.get()) {
+                                        statusMessage = "Processing cancelled. Your page remains in this temporary session."
+                                    }
                                     throw cancelled
                                 } catch (_: Exception) {
                                     statusMessage = "The image could not be processed. Try another image."
                                 } finally {
                                     isBusy = false
+                                    activeJob = null
                                 }
                             }
                         },
