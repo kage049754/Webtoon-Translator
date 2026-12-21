@@ -256,3 +256,14 @@ Last updated: 2026-12-21
 - Independently inspected XML: 12 tests, 0 failures, 0 errors, 0 skipped. The new `StudioStatusAccessibilityTest.statusMessageIsExposedAsPoliteLiveRegion` passed alongside the four OCR and seven grapheme tests.
 - The production status message is now exposed with Compose `LiveRegionMode.Polite`; UI behavior is unchanged apart from accessibility semantics.
 - TalkBack speech timing and OEM behavior remain unverified on physical devices.
+
+
+## ARISE continuation — offline language coverage and setup efficiency (2026-12-21)
+
+- Added an OCR-aware catalog that intersects ML Kit's available offline translation language codes with the evaluated Latin OCR language set and the currently bundled Chinese, Japanese, and Korean recognizers. Languages that the OCR layer cannot read are not offered as offline choices.
+- Expanded the offline translation engine to normalize Language Identification tags (including regional/script suffixes) into the same installed model catalog. Filipino OCR's `fil` alias maps to ML Kit's `tl` language code.
+- Replaced serial per-language installed-model checks with one `getDownloadedModels` inventory query. This reduces SDK calls during Settings open; the inventory still propagates coroutine cancellation.
+- Model installation is Wi-Fi-only by default to avoid unexpected cellular data use. No automatic downloads were added. The legacy bulk installer now requires an explicit set of languages and uses Wi-Fi conditions.
+- Added JVM policy tests for OCR/translation catalog intersection, target-language exclusion, duplicate normalization, regional tags, Filipino alias mapping, and unsupported scripts.
+- This batch is in progress and requires PR-head Gradle tests, zero-retention guard, Android 14 emulator instrumentation, and an inspected XML report before it can be marked verified.
+- Source references: [Text recognition v2 supported languages](https://developers.google.com/ml-kit/vision/text-recognition/v2/languages), [ML Kit translation](https://developers.google.com/ml-kit/language/translation), and [TranslateLanguage Android reference](https://developers.google.com/android/reference/com/google/mlkit/nl/translate/TranslateLanguage).
