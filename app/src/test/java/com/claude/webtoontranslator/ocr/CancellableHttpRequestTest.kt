@@ -1,0 +1,62 @@
+package com.claude.webtoontranslator.ocr
+
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CancellableHttpRequestTest {
+    private class BlockingConnection(url: URL) : HttpURLConnection(url) {
+        val requestStarted = CountDownLatch(1)
+        val disconnectCount = AtomicInteger(0)
+        private val disconnected = CountDownLatch(1)
+
+        override fun connect() = Unit
+
+        override fun disconnect() {
+            disconnectCount.incrementAndGet()
+            disconnected.countDown()
+        }
+
+        override fun usingProxy(): Boolean = false
+
+        override fun getResponseCode(): Int {
+            requestStarted.countDown()
+            if (!disconnected.await(5, TimeUnit.SECONDS)) {
+                throw IOException("Test request timed out")
+            }
+            throw IOException("Connection disconnected")
+        }
+    }
+
+    @Test fun cancellationDisconnectsAnInFlightBlockingRequest() = runBlocking {
+        val url = URL("http://unit.test/translation")
+        val connection = BlockingConnection(url)
+        val request = CancellableHttpRequest { connection }
+
+        val pending = async {
+            request.execute(url) {
+                responseCode
+            }
+        }
+
+        assertTrue(
+            withContext(Dispatchers.IO) {
+                connection.requestStarted.await(2, TimeUnit.SECONDS)
+            }
+        )
+
+        pending.cancelAndJoin()
+
+        assertTrue("Expected disconnect() to abort the request", connection.disconnectCount.get() > 0)
+    }
+}
