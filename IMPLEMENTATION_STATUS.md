@@ -181,6 +181,22 @@ Last updated: 2026-12-21
 - The earlier PR #19 workflow change passed Android 14 emulator instrumentation on run #468 / ID `50703334960`, including the real ML Kit OCR fixtures and report upload. PR #19 is stale and diverged from the active branch, so its commits were not merged.
 - A current-base implementation is in branch `ci/irisora-emulator-ocr-current`: it adds the emulator job to the active workflow, runs `connectedDebugAndroidTest`, uploads reports, makes milestone APK assembly depend on both fast validation and emulator instrumentation, and improves the Chinese Han-only fixture by invoking the Chinese recognizer directly.
 - The current branch also updates README and TESTING documentation to reflect the implemented image studio and emulator/device verification boundary.
-- The first current-branch run was superseded by the final documentation updates. A fresh full validation and milestone APK run is triggered by the final commit in this batch; verify its actual jobs and artifact before claiming success.
+- Final merged-source run #529 / ID `50760994465`: **success** — fast unit tests, zero-retention source guard, Android 14 emulator OCR instrumentation, debug APK assembly, APK non-empty check, SHA-256 recording, and artifact upload all passed.
 - The base-branch push validation run #519 / ID `50759597856` was also still running at the time of this update.
 - Physical-device OCR accuracy, vendor-specific behavior, TalkBack, overlay rotation/clipping, foldable behavior, and zero-retention process-death behavior remain unverified.
+
+
+### Final merged-source milestone — run #529
+- Run: #529 / ID `50760994465`.
+- Commit: `d7dbc6d17f801eb1074fbfb5ecb8feafab4b9f94` on `improve/irisora-overlay-polish`.
+- Result: **success** for all jobs: fast validation, Android 14 emulator instrumentation, and milestone APK.
+- Emulator: Android 14 (API 34), Google APIs x86_64. Four ML Kit OCR fixtures executed: Spanish/Latin, Korean/Hangul, Japanese/Kana, and Chinese/Han. Actual XML report: 4 tests, 0 failures, 0 errors, 0 skipped; execution time 1.731 seconds.
+- Test report artifact: `irisora-android-test-results`, ID `17421580202`, ZIP size 22,369 bytes; expires 2027-01-04.
+- APK: `app-debug.apk`, 123,457,802 bytes (about 118 MiB).
+- APK SHA-256: `2bbc2c7d6dc090baeabf404c88714466d2800962a5e148016dca0377ce54c806`.
+- Artifact: `irisora-debug-apk`, ID `17419854110`, ZIP size 62,012,526 bytes.
+- Artifact ZIP SHA-256: `5a4e898b6a61213c5cb067362127c3be7b3825759037a5f8f001033df6f14718`.
+- Download: https://github.com/kage049754/Webtoon-Translator/actions/runs/50760994465/artifacts/17419854110
+- Artifact expires: 2027-01-04.
+- Independent verification: downloaded the ZIP, `unzip -t` passed, extracted APK size matched 123,457,802 bytes, APK SHA-256 matched the CI log exactly, and the APK archive passed `unzip -t`.
+- Runtime boundary: Android 14 emulator OCR fixtures are verified. Physical-device install/use, overlay lifecycle, TalkBack, OEM behavior, rotation/foldables, and process-death zero-retention remain unverified.
