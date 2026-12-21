@@ -5,7 +5,9 @@ import android.graphics.Rect
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -95,6 +98,9 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
         mutableStateOf(ImagePreviewTransformPolicy.reset())
     }
     var previewViewport by remember(image) { mutableStateOf(IntSize.Zero) }
+    var cropMode by remember(image) { mutableStateOf(false) }
+    var cropStart by remember(image) { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
+    var cropEnd by remember(image) { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
     var translations by remember { mutableStateOf<List<StudioTranslation>>(emptyList()) }
     var isBusy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("Choose a comic page to begin.") }
@@ -128,6 +134,32 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
             if (pendingImports.remove(bitmap)) {
                 retireOwnedBitmap(bitmap)
             }
+        }
+    }
+
+    fun registerPendingBitmap(bitmap: Bitmap) {
+        synchronized(sessionLock) {
+            if (sessionClosed.get()) {
+                if (!bitmap.isRecycled) bitmap.recycle()
+            } else {
+                bitmapRetainer.acquire(bitmap)
+                pendingImports.add(bitmap)
+                pendingBitmap.set(bitmap)
+            }
+        }
+    }
+
+    fun acceptPendingBitmap(bitmap: Bitmap): Boolean = synchronized(sessionLock) {
+        val wasPending = pendingImports.remove(bitmap)
+        pendingBitmap.compareAndSet(bitmap, null)
+        if (!wasPending || sessionClosed.get()) {
+            if (wasPending) retireOwnedBitmap(bitmap)
+            false
+        } else {
+            val previous = sessionImage.getAndSet(bitmap)
+            image = bitmap
+            previous?.let(::retireOwnedBitmap)
+            true
         }
     }
 
@@ -165,32 +197,13 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                 isBusy = true
                 statusMessage = "Importing image into this temporary session…"
                 try {
-                    val decoded = ImageSessionImporter.decode(context, uri) { bitmap ->
-                        synchronized(sessionLock) {
-                            if (sessionClosed.get()) {
-                                if (!bitmap.isRecycled) bitmap.recycle()
-                            } else {
-                                bitmapRetainer.acquire(bitmap)
-                                pendingImports.add(bitmap)
-                                pendingBitmap.set(bitmap)
-                            }
-                        }
-                    }
+                    val decoded = ImageSessionImporter.decode(
+                        context = context,
+                        uri = uri,
+                        onDecoded = ::registerPendingBitmap
+                    )
                     currentCoroutineContext().ensureActive()
-                    val accepted = synchronized(sessionLock) {
-                        val wasPending = pendingImports.remove(decoded)
-                        pendingBitmap.compareAndSet(decoded, null)
-                        if (!wasPending || sessionClosed.get()) {
-                            if (wasPending) retireOwnedBitmap(decoded)
-                            false
-                        } else {
-                            val previous = sessionImage.getAndSet(decoded)
-                            image = decoded
-                            previous?.let(::retireOwnedBitmap)
-                            true
-                        }
-                    }
-                    if (!accepted) return@launch
+                    if (!acceptPendingBitmap(decoded)) return@launch
                     translations = emptyList()
                     statusMessage = "Image ready. Nothing has been saved."
                 } catch (cancelled: CancellationException) {
