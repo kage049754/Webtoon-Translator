@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.claude.webtoontranslator.MainActivity
@@ -39,6 +40,15 @@ class MinimalHomeScreenTest {
             composeRule.onAllNodesWithText("The floating button and translations only appear over other apps after you grant the required permissions.")
                 .fetchSemanticsNodes().isEmpty()
         )
+    }
+
+    @Test
+    fun settingsAllowManualSourceLanguageForAmbiguousPages() {
+        composeRule.onNodeWithContentDescription("Open settings and about IRISORA").performClick()
+        composeRule.onNodeWithText("Source language").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Auto-detect").performScrollTo().performClick()
+        composeRule.onNodeWithText("Japanese (ja)").performClick()
+        composeRule.onNodeWithText("Japanese (ja)").assertIsDisplayed()
     }
 
     @Test
