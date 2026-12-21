@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,6 +82,8 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     var isBusy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("Choose a comic page to begin.") }
     var activeJob by remember { mutableStateOf<Job?>(null) }
+    val latestImage by rememberUpdatedState(image)
+    val latestActiveJob by rememberUpdatedState(activeJob)
 
     // The dialog owns each imported bitmap until it is retired. OCR takes an
     // additional lease so disposal cannot recycle pixels while ML Kit still uses them.
@@ -111,12 +114,12 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     DisposableEffect(Unit) {
         onDispose {
             sessionClosed.set(true)
-            activeJob?.cancel()
+            latestActiveJob?.cancel()
             synchronized(sessionLock) {
                 pendingImports.toList().forEach(bitmapRetainer::retire)
                 pendingImports.clear()
                 pendingBitmap.set(null)
-                image?.let(bitmapRetainer::retire)
+                latestImage?.let(bitmapRetainer::retire)
             }
             runCatching { recognizer.close() }
             runCatching { translator.close() }
