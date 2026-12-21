@@ -359,3 +359,13 @@ Last updated: 2026-12-21
 - PR #42's PR workflow intentionally skipped the milestone APK job. A new merged-source milestone APK build is triggered by this status commit (commit message contains `[build-apk]`).
 - Do not describe the APK as current/downloadable until the merged-source build completes, the APK artifact is downloaded, archive integrity is checked, and its SHA-256 matches the CI log.
 - No physical-device runtime or TalkBack behavior is implied by emulator success.
+
+
+## ARISE continuation — adaptive image import memory budgets (2026-12-21)
+
+- Updated `ImageImportDecodePolicy` to choose decode budgets by saved performance mode and Android's `ActivityManager.isLowRamDevice` classification.
+- Standard Fast imports are capped at 3,072 pixels on the longest edge and 9 MP; standard Full retains 4,096 pixels and 16 MP. Low-RAM Full uses 3,072 pixels/9 MP. Low-RAM Fast uses 2,400 pixels/6 MP to preserve typical 1,080 × 2,400 phone pages without an extra power-of-two decode sample.
+- `ImageSessionImporter` applies the chosen sample size in `BitmapFactory.Options`, before allocating the page bitmap, then preserves EXIF orientation and the existing in-memory-only ownership flow.
+- Image Translation Studio passes its saved Fast/Full mode into the importer and now reports a recoverable out-of-memory message instead of leaving an opaque failure.
+- Added JVM tests for all four budgets, common phone-page preservation, and the expected sample-size differences for oversized images.
+- This batch is pending PR-head CI. No peak-RAM, decode-time, battery, preview-quality, or OCR-accuracy improvement is claimed until final CI and physical low-end-device measurements are available.
