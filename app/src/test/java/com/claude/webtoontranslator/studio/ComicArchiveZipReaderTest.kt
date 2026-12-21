@@ -185,6 +185,33 @@ class ComicArchiveZipReaderTest {
     }
 
     @Test(expected = ComicArchiveLimitExceededException::class)
+    fun indexCountsCentralDirectoryAndTrailingBytesInArchiveLimit() {
+        val entries = (0 until 100).map { index ->
+            "metadata-$index.txt" to ByteArray(8) { index.toByte() }
+        }.toTypedArray()
+        val archive = createArchive(*entries)
+        val paddedArchive = archive + ByteArray(1_024)
+
+        ComicArchiveZipReader.index(
+            ByteArrayInputStream(paddedArchive),
+            ComicArchiveLimits(maxArchiveBytes = archive.size.toLong())
+        )
+    }
+
+    @Test(expected = ComicArchiveLimitExceededException::class)
+    fun readPageCountsCentralDirectoryAndTrailingBytesInArchiveLimit() {
+        val archive = createArchive("page.png" to pngFixture(12))
+        val page = ComicArchiveZipReader.index(ByteArrayInputStream(archive)).pages.single()
+        val paddedArchive = archive + ByteArray(1_024)
+
+        ComicArchiveZipReader.readPage(
+            ByteArrayInputStream(paddedArchive),
+            page,
+            ComicArchiveLimits(maxArchiveBytes = archive.size.toLong())
+        )
+    }
+
+    @Test(expected = ComicArchiveLimitExceededException::class)
     fun readPageAppliesLimitsToEntriesSkippedBeforeTheSelectedPage() {
         val bytes = createArchive(
             "large.txt" to ByteArray(40) { 1 },
