@@ -315,3 +315,11 @@ Last updated: 2026-12-21
 - Fast mode retires unneeded Japanese/Korean clients after distinctive script detection; Full coverage remains selectable. A later changed/mixed-script page can recreate a client through fallback. Active operations retain leases until completion before native client close.
 - New installs default to Fast; existing legacy `balanced`/`quality` settings still normalize to Full coverage.
 - JVM policy tests cover recognizer retention and performance-mode normalization. No measured RAM, CPU, battery, or latency gain is claimed until combined PR validation and physical low-end device benchmarks pass.
+
+
+### Combined offline-first and low-memory implementation — in progress
+- Consolidated the validated offline-language catalog and lazy OCR client work on a branch based on the post-PR #40 development head.
+- Both the floating overlay and Image Translation Studio now read the same saved Fast/Full OCR setting. The studio no longer forces Full mode regardless of the user's setting.
+- The combined branch adds no new translation provider or required API key. MyMemory remains the no-key optional online path; Gemini remains optional and key-based. Online consent remains per session.
+- Final combined PR-head validation is pending. Independent offline-language run #626 and archive PR #40 run #625 passed on their respective heads, but they do not replace validation of the consolidated source.
+- No RAM, latency, CPU, or battery improvement is marked Verified until the combined tests pass and representative physical low-end Android measurements are recorded.
