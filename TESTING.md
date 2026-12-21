@@ -66,3 +66,14 @@ JVM tests cover incremental UTF-8 chunk splitting (including CJK text and supple
 ## Privacy boundary
 
 Fixtures are generated in memory. Do not add real user comic pages, OCR text, or private translation data to test resources, logs, screenshots, or CI artifacts.
+
+
+## Adaptive image import memory budgets
+
+- Verify standard Fast imports use a 3,072-pixel longest-edge/9 MP decode budget and standard Full imports retain the 4,096-pixel/16 MP budget.
+- Verify Android low-RAM Fast imports use 2,400 pixels/6 MP and low-RAM Full uses 3,072 pixels/9 MP.
+- Verify mode-specific `inSampleSize` is applied before BitmapFactory allocates the decoded page and that common 1,080 × 2,400 low-RAM Fast pages remain unsampled.
+- Verify the imported image still receives EXIF orientation handling, is held only in the active session, and is recycled on cancel, replacement, session close, and decode failure.
+- Test an input large enough to exceed the selected memory budget and verify the UI displays a recoverable error instead of persisting the source or crashing.
+- On representative low-end physical devices, measure import latency, peak Java/native memory, preview quality, OCR accuracy, and battery impact before making a performance claim.
+
