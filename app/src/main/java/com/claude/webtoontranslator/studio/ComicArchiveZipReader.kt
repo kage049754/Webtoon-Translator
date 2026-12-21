@@ -336,8 +336,12 @@ internal object ComicArchiveZipReader {
 
         override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
             if (length == 0) return 0
-            val remainingWithSentinel = (maxBytes - bytesRead + 1L).coerceAtLeast(1L)
-            val allowedLength = minOf(length.toLong(), remainingWithSentinel).toInt()
+            val remaining = maxBytes - bytesRead
+            val allowedLength = if (remaining < length.toLong()) {
+                (remaining + 1L).toInt().coerceAtLeast(1)
+            } else {
+                length
+            }
             val count = super.read(buffer, offset, allowedLength)
             if (count > 0) recordBytes(count.toLong())
             return count
