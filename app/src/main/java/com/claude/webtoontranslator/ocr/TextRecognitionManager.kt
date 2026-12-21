@@ -2,7 +2,6 @@ package com.claude.webtoontranslator.ocr
 
 import android.graphics.Bitmap
 import android.graphics.Rect
-import com.claude.webtoontranslator.ocr.awaitToCompletionOnCancellation
 import com.claude.webtoontranslator.util.InFlightResourceRetainer
 import com.claude.webtoontranslator.util.withLease
 import com.google.mlkit.vision.common.InputImage
