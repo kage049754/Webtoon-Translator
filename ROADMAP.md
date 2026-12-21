@@ -13,7 +13,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 ## Phase 1 — Stabilize existing translator
 - [ ] Audit MediaProjection and foreground-service lifecycle across Android versions (partial hardening merged: capture initialization failure stops the service; capture/projection cleanup is idempotent; duplicate starts are rejected; scan jobs are cancelled before SDK cleanup; selector state prevents overlapping scans; default-display and Android 14 captured-content size changes resize the capture pipeline; Android-version matrix and device runtime remain unverified).
 - [ ] Audit OCR recognizer selection, concurrency, deduplication, reading order, and memory pressure. Reading-order, Fast-mode selection, script detection, two-request concurrency, lazy recognizer creation, and Fast-mode client retirement have JVM tests; emulator and physical-device performance profiling remain.
-- [x] Add representative multilingual image-based OCR regression fixtures (four in-memory Android instrumentation tests cover accented Spanish/Latin, Korean/Hangul, Japanese/Kana, and Chinese/Han; run #529 executed all four on Android 14 emulator (4 passed, 0 failures); physical-device OCR accuracy remains unverified).
+- [x] Add representative multilingual image-based OCR and language-identification regression fixtures (Android 14 coverage now includes Hindi/Devanagari OCR plus Spanish, Filipino, French, and Indonesian page-language identification alongside Japanese/Korean/Chinese OCR; PR #55 run #50903966335 passed 22/22 instrumentation tests; physical-device accuracy remains unverified).
 - [ ] Improve cancellation, retry, timeout, and provider error handling (partial fixes merged in PRs #4 and #6: offline model inventory propagates coroutine cancellation; overlay shutdown cancels scan jobs before closing ML Kit clients; three tests each cover cancellation and independent resource cleanup).
 - [ ] Validate offline model download/install/remove and supported language pairs (the selectable catalog now intersects ML Kit translation codes with supported OCR scripts; Language ID tags normalize into the same model catalog; a single downloaded-model inventory query replaces serial checks; explicit Wi-Fi-only installs; JVM tests passed on the corrected branch; physical download/storage and offline fallback still need device verification).
 - [x] Add a screen-reader text summary and polite live updates for translated overlay content (run #237 passed; individual virtual nodes and device-level TalkBack behavior remain).
@@ -119,12 +119,16 @@ Always fix regressions and security/lifecycle issues before adding major feature
 
 ### OCR detection and replacement reliability (active priority)
 - [x] Prevent Han-dominant OCR text from being confidently accepted as English when language identification returns `en`; preserve uncertainty unless a non-English signal is available, in both offline and online translation (PR #47, run #767).
-- [ ] Validate page-context language identification for short Filipino, Spanish, French, Indonesian, Japanese, Korean, and Chinese speech bubbles; ensure clear scripts override incorrect English predictions.
+- [x] Add Android 14 page-context language-identification fixtures for Spanish, Hindi, Filipino, French, and Indonesian; retain Japanese/Korean/Chinese OCR fixture coverage (PR #55; 22/22 Android 14 tests passed).
+- [ ] Validate language identification and overlay accuracy with real comics on physical devices, including mixed scripts, vertical writing, and low-resolution captures.
 - [ ] Compare OCR line confidence selection across Latin/Kana/Hangul/Han fixtures and measure text recovery, duplicate suppression, and bounding-box alignment.
 - [ ] Verify no-result UI distinguishes no detected text from detected-but-untranslated text and gives an actionable source-model hint.
 - [ ] Inspect expanded text replacement patches for collisions, contrast, clipping, and long translated dialogue on Android 14 and a low-end physical device.
 - [x] Add a manual source-language override for ambiguous language identification, including short Latin dialogue (PR #48 merged; the selected language is applied consistently to floating offline/online scans and Image Translation Studio; the preference stores only a language code).
-- [ ] Validate page-context language identification for short Filipino, Spanish, French, Indonesian, Japanese, Korean, and Chinese dialogue bubbles on Android 14 and physical devices (Spanish and Hindi emulator fixtures passed with PR #48/#49; Filipino, French, and Indonesian fixtures are being added in PR #51).
+- [x] Add offline Devanagari OCR and Hindi to the offline source-language catalog; keep full recognizer coverage for Devanagari in Fast mode until a reliable pre-OCR mixed-script classifier exists (PR #55; Android 14 validation passed).
+- [x] Preserve Indic combining marks during OCR sanitization and translation-overlay result validation so short Hindi text is not discarded (PR #55; regression fixtures passed).
+- [x] Distinguish short, valid Devanagari translations from punctuation-only or corrupted output in the floating overlay quality filter (PR #54 merged; 17 Android 14 tests passed).
+
 
 ### Language confidence and script ambiguity
 - [ ] Compare confidence thresholds with generated multi-language page fixtures, including short Spanish/French/Filipino bubbles and punctuation-heavy OCR.
@@ -139,3 +143,11 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - Temporary tile bitmaps are recycled after each tile. The original page remains session-owned and follows the existing zero-retention cleanup path.
 - JVM tests cover tile grids, overlap, and bounds; an Android 14 fixture checks OCR at the top and bottom of a generated 4,000-pixel page.
 - Physical-device memory, speed, and accuracy measurements remain outstanding; emulator validation is not represented as a physical-device benchmark.
+
+
+### Latest verified milestone — multilingual OCR and overlay integration (2026-12-22)
+- PR #55 merged as `005dbc5ea91414ef855f6d8d13a991db43b4cb31`.
+- Push workflow run #50903966335: **success** — JVM tests, zero-retention guard, Android 14 OCR/language-identification instrumentation (22 passed, 0 failures), APK assembly, APK verification, and artifact upload.
+- Pull-request validation run #50903976162: **success** — same 22 Android 14 instrumentation tests; milestone APK correctly skipped on the PR event.
+- Universal debug APK: 124,150,083 bytes (119 MiB); SHA-256 `e5b85ac1643adbf4d09fe55971b52fbf545edd691bd5582e4e7c0cd5e6500ba9`; artifact ID `17482981907`.
+- APK includes arm64-v8a, armeabi-v7a, x86, and x86_64 native libraries. Physical-device installation, runtime, OCR accuracy, battery, and TalkBack checks remain outstanding.

@@ -415,3 +415,29 @@ Last updated: 2026-12-22
 - Selecting Online does not grant network consent. The explicit per-session approval dialog remains required when starting an online overlay.
 - Run #767 / ID `50860464193`: fast validation and the zero-retention guard passed; the guard scanned 48 production Kotlin files and 20 reviewed settings keys. Android 14 instrumentation: 16 passed, 0 failures, 0 errors, 0 skipped. Test artifact: `17462483788`.
 - The merged push workflow skipped the milestone APK job because its merge commit did not include the `[build-apk]` trigger marker. A documentation/status commit with that marker is being used to request the APK build; no APK is claimed from run #767.
+
+
+## ARISE milestone — multilingual OCR and overlay integration (2026-12-22)
+
+### PR #55 — merged and verified
+- PR: https://github.com/kage049754/Webtoon-Translator/pull/55
+- Merge commit: `005dbc5ea91414ef855f6d8d13a991db43b4cb31`.
+- Integrated Devanagari OCR using the bundled ML Kit recognizer and added Hindi to the offline source-language catalog.
+- Preserved Unicode combining marks in both OCR text sanitization and translation-overlay quality checks. Short valid Hindi output such as `हैं`, `क्यों`, and `स्त्री` is no longer rejected as punctuation/noise.
+- Devanagari pages retain full recognizer coverage in Fast mode; a Devanagari-only first pass cannot reliably discover CJK/Korean text it did not recognize. Japanese/Korean fast paths remain optimized.
+- Added Android 14 fixtures for Hindi OCR and page-level language identification in Spanish, Filipino, French, and Indonesian, alongside Japanese/Korean/Chinese OCR coverage.
+
+### CI and APK evidence
+- Push run #50903966335: **success**. Fast JVM validation, retry-helper tests, zero-retention guard, Android 14 instrumentation (22 passed, 0 failures), milestone APK assembly, checksum verification, and artifact upload all passed.
+- PR validation run #50903976162: **success**. Fast validation and 22 Android 14 instrumentation tests passed; APK build was correctly skipped for the pull-request event.
+- Artifact: `irisora-debug-apk`, ID `17482981907`, archive size 62,709,949 bytes. GitHub run: https://github.com/kage049754/Webtoon-Translator/actions/runs/50903966335
+- Extracted APK: `app-debug.apk`, 124,150,083 bytes (119 MiB). SHA-256: `e5b85ac1643adbf4d09fe55971b52fbf545edd691bd5582e4e7c0cd5e6500ba9`.
+- Local verification: APK recognized as an Android package; ZIP integrity test passed; CI verified non-empty APK and recorded the same SHA-256. APK contains native libraries for arm64-v8a, armeabi-v7a, x86, and x86_64.
+- The debug APK is ready for physical-device smoke testing. Emulator success does not establish real-device OCR accuracy, battery use, TalkBack behavior, or OEM compatibility.
+
+### Related merged fixes
+- PR #48: manual source-language override, opaque replacement patches, and shared overlay contrast policy.
+- PR #52: five-attempt transient HTTP 429 dependency retry budget and regression tests.
+- PR #54: Unicode-safe translation-overlay quality policy.
+- PR #55: integrated Devanagari/Hindi OCR, Unicode-safe OCR filtering, language-ID fixtures, and non-cancelling CI concurrency groups.
+
