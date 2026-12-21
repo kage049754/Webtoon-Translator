@@ -9,6 +9,15 @@ gradle assembleDebugAndroidTest --no-daemon
 
 The first command runs pure Kotlin/JVM regression tests. The second compiles and packages Android instrumentation tests without requiring a connected device.
 
+## OCR client lifecycle and low-memory mode
+
+- Verify constructing a `TextRecognitionManager` does not eagerly create recognizers.
+- Verify the first scan creates only selected clients and never exceeds two concurrent ML Kit requests.
+- In Fast mode, verify a page with distinctive Japanese or Korean text retires the unneeded script clients only after in-flight requests release them.
+- Verify a page that changes script recreates the needed recognizer through fallback and still returns the expected script text.
+- Verify Full coverage retains all four recognizers and legacy saved modes remain Full.
+- Measure cold-start latency, warm-scan latency, and peak Java/native memory on physical low-end Android devices. Do not equate lazy creation with a measured improvement without device results.
+
 ## Multilingual OCR fixtures
 
 ```bash
