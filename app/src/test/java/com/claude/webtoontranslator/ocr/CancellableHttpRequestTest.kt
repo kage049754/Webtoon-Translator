@@ -77,6 +77,6 @@ class CancellableHttpRequestTest {
 
         pending.cancelAndJoin()
 
-        assertTrue("Expected disconnect() to abort the request", connection.disconnectCount.get() > 0)
+        assertEquals("The active connection should be disconnected exactly once", 1, connection.disconnectCount.get())
     }
 }
