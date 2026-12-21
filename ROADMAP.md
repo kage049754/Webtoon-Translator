@@ -7,7 +7,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [x] Define GODHOOD engineering constitution and ARISE execution protocol.
 - [ ] Apply monochrome brand system consistently across launcher, app shell, dialogs, and notifications (launcher, in-app header, and notification status-bar icon use the monochrome mark; dialogs and remaining surfaces still need review).
 - [x] Explain zero-retention, no-history, and per-session online text consent on the home screen.
-- [x] Establish automated unit-test baseline and regression checks (54 JVM unit-test cases cover OCR sanitization, consent, reading order, recognizer selection, script detection, cancellation, resource cleanup, capture geometry, duplicate starts, and OCR concurrency; four Android instrumentation fixtures cover Spanish, Korean, Japanese, and Chinese OCR. CI compiles instrumentation tests but does not execute them on a device; APK production remains milestone-triggered).
+- [x] Establish automated unit-test baseline and regression checks (54 JVM unit-test cases cover OCR sanitization, consent, reading order, recognizer selection, script detection, cancellation, resource cleanup, capture geometry, duplicate starts, and OCR concurrency; four Android instrumentation fixtures cover Spanish, Korean, Japanese, and Chinese OCR. An Android 14 emulator workflow now executes them; physical-device coverage remains outstanding; milestone APK production waits for fast validation and emulator tests).
 - [x] Document architecture, data flows, permissions, and provider privacy (`ARCHITECTURE.md`; implementation facts reviewed against the manifest, activity, managers, and settings store).
 
 ## Phase 1 — Stabilize existing translator
@@ -31,8 +31,8 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 ## Phase 3 — Translation quality
 - [x] Translate independent image-studio bubbles concurrently while retaining the two-request ML Kit gate and original OCR reading order (PR #31; run #502 passed).
 - [ ] Context-aware translation using neighboring bubbles and reading order.
-- [ ] Glossary and user terminology overrides.
-- [ ] Keep OCR corrections and glossary edits in active session memory only; discard them when the session ends.
+- [x] Add session-only preferred terminology overrides with case-insensitive literal matching, longest-phrase precedence, and original-translation recomputation (PR #32 merged; run #518 fast validation passed).
+- [x] Keep OCR corrections and terminology edits in active session memory only; discard them when the session ends (PRs #30 and #32; zero-retention guard passed).
 - [ ] Better text layout for vertical writing, CJK line breaking, and mixed scripts.
 - [ ] Advanced background restoration/inpainting with a safe fallback.
 
