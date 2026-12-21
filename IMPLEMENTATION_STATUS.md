@@ -200,3 +200,16 @@ Last updated: 2026-12-21
 - Artifact expires: 2027-01-04.
 - Independent verification: downloaded the ZIP, `unzip -t` passed, extracted APK size matched 123,457,802 bytes, APK SHA-256 matched the CI log exactly, and the APK archive passed `unzip -t`.
 - Runtime boundary: Android 14 emulator OCR fixtures are verified. Physical-device install/use, overlay lifecycle, TalkBack, OEM behavior, rotation/foldables, and process-death zero-retention remain unverified.
+
+
+### PR #34 — Unicode-safe overlay text wrapping (merged)
+- PR: https://github.com/kage049754/Webtoon-Translator/pull/34
+- Merge commit: `e0b7ef0aa05fa5b227d010e8186ee4b386f5b93d`.
+- PR-head run #536 / ID `50762723197`: **passed** unit tests, zero-retention guard, and Android 14 emulator OCR instrumentation.
+- Merged-source run #537 / ID `50763928558`: **passed** fast validation and Android 14 emulator instrumentation.
+- Added seven JVM regression tests covering CJK script detection, supplementary Han ideographs, emoji/surrogate pairs, code-point tokenization, Latin word tokenization, whitespace, and empty input.
+- Replaced UTF-16 Char iteration with Unicode code-point iteration in the overlay text wrapper. The renderer now detects Han, Hiragana, Katakana, and Hangul using Unicode script metadata and preserves supplementary code points when splitting long words.
+- Corrected the font-fit fallback so its fallback line wrapping and draw font size use the same size.
+- Run #537 Android 14 report: 4 OCR tests, 0 failures, 0 errors, 0 skipped; execution time 2.423 seconds.
+- Run #537 artifact: `irisora-android-test-results`, ID `17422363096`, ZIP size 22,345 bytes; expires 2027-01-04.
+- Overlay visual layout still requires physical-device and screenshot-based verification across narrow bubbles, vertical writing, dynamic font scaling, and OEM font fallback.
