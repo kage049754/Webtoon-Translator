@@ -5,11 +5,13 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,6 +29,27 @@ class MultilingualOcrFixtureTest {
         text = "¡HOLA, MUNDO! ¿CÓMO ESTÁS?",
         expected = listOf("HOLA", "MUNDO", "CÓMO", "ESTÁS")
     )
+
+    @Test
+    fun identifiesSpanishFromCombinedShortDialogueBubbles() = runBlocking {
+        val sample = LanguageIdentificationSamplePolicy.buildSample(
+            listOf("Hola.", "¿Qué haces?", "Tenemos que salir ahora.", "No hay tiempo.")
+        )
+        val identifier = LanguageIdentification.getClient()
+        try {
+            val detected = LanguageIdentificationConfidencePolicy.select(
+                identifier.identifyPossibleLanguages(sample).await().map { candidate ->
+                    LanguageIdentificationConfidencePolicy.Candidate(
+                        languageTag = candidate.languageTag,
+                        confidence = candidate.confidence
+                    )
+                }
+            )
+            assertEquals("es", detected)
+        } finally {
+            identifier.close()
+        }
+    }
 
     @Test
     fun recognizesKoreanHangulText() = assertRecognized(

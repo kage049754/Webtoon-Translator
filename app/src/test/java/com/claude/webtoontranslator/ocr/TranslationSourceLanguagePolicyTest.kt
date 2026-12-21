@@ -50,6 +50,29 @@ class TranslationSourceLanguagePolicyTest {
         )
     }
 
+    @Test fun hanDominantTextNeverAcceptsEnglishAsItsSourceLanguage() {
+        assertNull(
+            TranslationSourceLanguagePolicy.resolve(
+                text = "这是一个测试",
+                scriptLanguage = null,
+                pageLanguageHint = "en",
+                lineLanguageGuess = "en"
+            )
+        )
+    }
+
+    @Test fun hanDominantTextCanUseAConfidentNonEnglishPageSignal() {
+        assertEquals(
+            "zh",
+            TranslationSourceLanguagePolicy.resolve(
+                text = "这是一个测试",
+                scriptLanguage = null,
+                pageLanguageHint = "zh",
+                lineLanguageGuess = "en"
+            )
+        )
+    }
+
     @Test fun missingSignalsRemainUndetermined() {
         assertNull(
             TranslationSourceLanguagePolicy.resolve(

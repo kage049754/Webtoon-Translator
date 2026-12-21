@@ -12,6 +12,17 @@ internal object TranslationSourceLanguagePolicy {
         // statistical guess such as "en" from a short line.
         if (!scriptLanguage.isNullOrBlank()) return scriptLanguage
 
+        // Han glyphs are shared by Chinese and Japanese. If the statistical
+        // detector calls a Han-dominant bubble English, do not silently accept
+        // that result: keep it unresolved unless another non-English signal
+        // identifies the page. This is safer than presenting untranslated
+        // CJK dialogue as confidently detected English.
+        if (TranslationScriptDetectionPolicy.isHanDominantWithoutKanaOrHangul(text)) {
+            return sequenceOf(pageLanguageHint, lineLanguageGuess)
+                .filterNotNull()
+                .firstOrNull { !it.equals("en", ignoreCase = true) }
+        }
+
         return if (LanguageIdentificationSamplePolicy.shouldUsePageHint(text)) {
             pageLanguageHint ?: lineLanguageGuess
         } else {
