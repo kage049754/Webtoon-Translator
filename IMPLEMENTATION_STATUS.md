@@ -369,3 +369,12 @@ Last updated: 2026-12-21
 - Temporary scaled bitmaps are recycled immediately after OCR completes. The original image remains session-owned and follows the existing cleanup path.
 - Added JVM tests for portrait and landscape scaling, Fast/Full behavior, outward coordinate restoration, fractional boundaries, and edge clamping.
 - This is pending PR-head validation. No OCR accuracy, RAM, CPU, battery, or latency gain is claimed until emulator checks pass and representative low-end physical-device benchmarks are recorded.
+
+## OCR and language-identification focus update
+
+- Added page-level language sampling (up to ML Kit's 200-character input limit) and page context for short Latin dialogue; script detection overrides false statistical language guesses for Japanese, Korean, and Chinese.
+- Added explicit normalization for Filipino `fil` to the provider code `tl`.
+- Used ML Kit line confidence to choose between overlapping recognizer outputs; bounding-box and confidence metadata are carried through scaling.
+- Replaced the ambiguous offline `EN?` no-result indicator with distinct no-text/no-translation states and diagnostic messages.
+- Improved replacement overlays with modest expansion bounded by neighboring OCR regions and clipping to the replacement patch.
+- This branch is under validation. Device-level OCR recall, precision, and visual typography still require fixture and physical-device checks; no measured accuracy or performance improvement is claimed yet.

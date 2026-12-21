@@ -98,13 +98,15 @@ class OnlineTranslationManager {
             // short CJK dialogue. For short Latin bubbles, use the page-level
             // language hint instead of allowing a one-word false English result.
             val pageHint = normalizeLanguage(sourceLanguageHint)
-            val sourceLanguage = detectScriptLanguage(cleanText)
-                ?: (if (LanguageIdentificationSamplePolicy.shouldUsePageHint(cleanText)) {
-                    pageHint ?: identifyLanguage(cleanText)
-                } else {
-                    identifyLanguage(cleanText) ?: pageHint
-                })
-                ?: return@withContext null
+            val usePageHint = pageHint != null &&
+                LanguageIdentificationSamplePolicy.shouldUsePageHint(cleanText)
+            val lineLanguageGuess = if (usePageHint) null else identifyLanguage(cleanText)
+            val sourceLanguage = TranslationSourceLanguagePolicy.resolve(
+                text = cleanText,
+                scriptLanguage = detectScriptLanguage(cleanText),
+                pageLanguageHint = pageHint,
+                lineLanguageGuess = lineLanguageGuess
+            ) ?: return@withContext null
 
             val targetLanguage =
                 normalizeLanguage(targetLanguageCode)

@@ -75,3 +75,13 @@ JVM tests cover incremental UTF-8 chunk splitting (including CJK text and supple
 ## Privacy boundary
 
 Fixtures are generated in memory. Do not add real user comic pages, OCR text, or private translation data to test resources, logs, screenshots, or CI artifacts.
+
+## OCR language-identification and replacement tests
+
+- Build a temporary page sample from multiple OCR regions, capped at 200 characters to match ML Kit's input limit; confirm no page content is persisted or logged.
+- Verify short Latin regions use page context while longer lines may use independent detection.
+- Verify Kana/Hangul/Han evidence overrides an incorrect statistical `en` result; Han-only remains ambiguous and follows the current Chinese fallback.
+- Verify Filipino `fil` and regional tags normalize to provider code `tl`; `und` and script-only tags are rejected.
+- Verify line confidence is preserved and higher-confidence text can win duplicate overlaps without losing script-consistent output.
+- Verify replacement patches expand only modestly, do not cross neighboring OCR boxes, stay within view bounds, and clip translated text inside the replacement region.
+- Run Android 14 OCR fixtures plus real manga/webtoon samples that cover small fonts, vertical Japanese text, curved/rotated text, gradients, speech-bubble outlines, and multiple adjacent bubbles. Physical-device accuracy remains a release gate.

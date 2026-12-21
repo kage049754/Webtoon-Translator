@@ -124,14 +124,15 @@ class TranslationManager {
         // hint when they are too short for reliable stand-alone language identification.
         val scriptLanguage = detectScriptLanguage(cleanText)
         val pageHint = normalizeDetectedLanguageCode(sourceLanguageHint)
-        val identifiedLanguage = if (
+        val usePageHint = pageHint != null &&
             LanguageIdentificationSamplePolicy.shouldUsePageHint(cleanText)
-        ) {
-            pageHint ?: identifyLanguageCode(cleanText)
-        } else {
-            identifyLanguageCode(cleanText) ?: pageHint
-        }
-        val sourceLanguageCode = scriptLanguage ?: identifiedLanguage ?: return null
+        val lineLanguageGuess = if (usePageHint) null else identifyLanguageCode(cleanText)
+        val sourceLanguageCode = TranslationSourceLanguagePolicy.resolve(
+            text = cleanText,
+            scriptLanguage = scriptLanguage,
+            pageLanguageHint = pageHint,
+            lineLanguageGuess = lineLanguageGuess
+        ) ?: return null
         if (sourceLanguageCode == TranslateLanguage.ENGLISH) return null
         val language = mapToMlKitLanguage(sourceLanguageCode) ?: return null
         if (language !in supportedSources) return null
