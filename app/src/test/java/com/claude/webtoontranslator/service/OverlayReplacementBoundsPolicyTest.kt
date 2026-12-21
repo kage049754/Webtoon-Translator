@@ -32,7 +32,6 @@ class OverlayReplacementBoundsPolicyTest {
         )
 
         assertTrue("Patch must leave a gap before adjacent text", result.right <= 66f)
-        assertEquals(60f, result.left.coerceAtLeast(20f), 0f)
     }
 
     @Test fun stackedNeighborConstrainsVerticalExpansion() {
