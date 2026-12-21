@@ -202,6 +202,24 @@ class ComicArchiveZipReaderTest {
         )
     }
 
+    @Test(expected = ComicArchiveLimitExceededException::class)
+    fun readPageAppliesLimitsToEntriesAfterTheSelectedPage() {
+        val bytes = createArchive(
+            "page.png" to pngFixture(12),
+            "large.txt" to ByteArray(40) { 1 }
+        )
+        val index = ComicArchiveZipReader.index(
+            ByteArrayInputStream(bytes),
+            ComicArchiveLimits(maxEntryBytes = 64)
+        )
+
+        ComicArchiveZipReader.readPage(
+            ByteArrayInputStream(bytes),
+            index.pages.single(),
+            ComicArchiveLimits(maxEntryBytes = 16)
+        )
+    }
+
     @Test(expected = java.io.IOException::class)
     fun rejectsAnIndexedPageWhenTheArchiveEntryNameChanges() {
         val firstArchive = createArchive("page.png" to pngFixture(12))
