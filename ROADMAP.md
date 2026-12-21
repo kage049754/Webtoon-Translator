@@ -37,8 +37,8 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [ ] Advanced background restoration/inpainting with a safe fallback.
 
 ## Phase 4 — Reader and batch workflows
-- [ ] Built-in comic reader for local folders and supported archives.
-- [ ] Batch translation only as an ephemeral active session; cancellation or exit must purge all intermediate page data (no resumable persistent queue).
+- [ ] Built-in comic reader for local folders and supported archives (bounded streaming ZIP/CBZ indexing and on-demand JPEG/PNG/WebP page reads are implemented as backend groundwork on `feature/irisora-archive-import-core-v2`; picker, navigation UI, session integration, and physical memory profiling remain).
+- [ ] Batch translation only as an ephemeral active session; cancellation or exit must purge all intermediate page data (no resumable persistent queue). Archive import groundwork streams pages on demand with no extraction; batch/session integration remains.
 - [x] No translation export, save-to-gallery, library copy, or history feature in the default product; translated output exists only on-screen during the active session.
 - [ ] Session-only series context; no persisted page text, glossary content, bookmarks, reading history, or per-series content metadata.
 
@@ -89,3 +89,8 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - [ ] Measure online request count, provider latency, retries, and cancellation under real-world OCR text; optimize without breaking per-bubble alignment or exceeding provider limits.
 - [ ] Validate keyless provider availability and rate-limit behavior; keep API-key providers optional and never silently send content to a different provider.
 - [ ] Benchmark memory and CPU use of response parsing and chunk preparation on low-end devices; retain strict response byte caps and bounded concurrency.
+
+
+### ZIP/CBZ archive-reader groundwork
+- [ ] Complete PR-head verification and integration for the bounded streaming ZIP/CBZ archive reader. Current implementation supports ordered metadata indexing and on-demand JPEG/PNG/WebP bytes with no extraction; archive picker, page navigation, decoded bitmap lifecycle, and ephemeral batch workflow remain.
+- [ ] Profile archive indexing and page decode on low-end physical devices before increasing default entry/size limits.

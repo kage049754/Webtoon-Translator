@@ -23,6 +23,13 @@ GitHub Actions executes these fixtures on an Android 14 (API 34) Google APIs x86
 
 JVM tests cover incremental UTF-8 chunk splitting (including CJK text and supplementary emoji code points) and bounded UTF-8 response reading. The MyMemory request path must keep the 450-byte query safety margin, a strict response-size cap, a small concurrency limit, cancellable timeouts, and explicit session consent. Test HTTP 429/5xx, timeouts, cancellation, malformed JSON, empty translations, and oversized responses before changing retry or provider-fallback behavior. Provider availability and quota are external and must not be represented as guaranteed.
 
+## ZIP/CBZ archive reader validation
+
+- JVM fixtures build ZIP archives in memory and test ordered page metadata, JPEG/PNG/WebP signature matching, directory/metadata filtering, duplicate entry names, invalid MIME/extension combinations, and page extraction by entry ordinal.
+- Resource-limit tests cover compressed archive size (including central directory and trailing data), total entry count, image page count, entry-name length, per-entry expanded bytes, and total expanded bytes. Limits are applied to entries both before and after the selected page.
+- Page indexing must not retain image byte arrays or write extracted paths. Reading a page may allocate only one bounded byte array for that selected page.
+- This does not validate the Android picker, large decoded bitmaps, multi-page session behavior, or low-end device memory. These require separate integration and physical-device tests before release.
+
 ## Privacy boundary
 
 Fixtures are generated in memory. Do not add real user comic pages, OCR text, or private translation data to test resources, logs, screenshots, or CI artifacts.
