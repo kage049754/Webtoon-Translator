@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -47,7 +48,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -99,6 +103,8 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     }
     var previewViewport by remember(image) { mutableStateOf(IntSize.Zero) }
     var cropMode by remember(image) { mutableStateOf(false) }
+    var cropStart by remember(image) { mutableStateOf<Offset?>(null) }
+    var cropEnd by remember(image) { mutableStateOf<Offset?>(null) }
     var cropStart by remember(image) { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
     var cropEnd by remember(image) { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
     var translations by remember { mutableStateOf<List<StudioTranslation>>(emptyList()) }
@@ -334,16 +340,18 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                     .height(fitted.heightDp.dp)
                                     .clipToBounds()
                                     .onSizeChanged { previewViewport = IntSize(it.width, it.height) }
-                                    .pointerInput(currentImage) {
-                                        detectTransformGestures { _, pan, zoom, _ ->
-                                            previewTransform = ImagePreviewTransformPolicy.applyGesture(
-                                                current = previewTransform,
-                                                panX = pan.x,
-                                                panY = pan.y,
-                                                zoomFactor = zoom,
-                                                viewportWidthPx = previewViewport.width,
-                                                viewportHeightPx = previewViewport.height
-                                            )
+                                    .pointerInput(currentImage, cropMode) {
+                                        if (!cropMode) {
+                                            detectTransformGestures { _, pan, zoom, _ ->
+                                                previewTransform = ImagePreviewTransformPolicy.applyGesture(
+                                                    current = previewTransform,
+                                                    panX = pan.x,
+                                                    panY = pan.y,
+                                                    zoomFactor = zoom,
+                                                    viewportWidthPx = previewViewport.width,
+                                                    viewportHeightPx = previewViewport.height
+                                                )
+                                            }
                                         }
                                     }
                                     .graphicsLayer {
@@ -397,6 +405,59 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                         }
                                     }
                                 }
+
+                                Canvas(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .then(
+                                            if (cropMode) {
+                                                Modifier.pointerInput(currentImage) {
+                                                    detectDragGestures(
+                                                        onDragStart = { point ->
+                                                            cropStart = point
+                                                            cropEnd = point
+                                                        },
+                                                        onDrag = { change, _ ->
+                                                            cropEnd = change.position
+                                                            change.consume()
+                                                        },
+                                                        onDragCancel = {
+                                                            cropStart = null
+                                                            cropEnd = null
+                                                        }
+                                                    )
+                                                }
+                                            } else {
+                                                Modifier
+                                            }
+                                        )
+                                ) {
+                                    val start = cropStart
+                                    val end = cropEnd
+                                    if (cropMode && start != null && end != null) {
+                                        val left = minOf(start.x, end.x)
+                                        val top = minOf(start.y, end.y)
+                                        val right = maxOf(start.x, end.x)
+                                        val bottom = maxOf(start.y, end.y)
+                                        val selected = Size(
+                                            width = (right - left).coerceAtLeast(0f),
+                                            height = (bottom - top).coerceAtLeast(0f)
+                                        )
+                                        if (selected.width > 0f && selected.height > 0f) {
+                                            drawRect(
+                                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                                                topLeft = Offset(left, top),
+                                                size = selected
+                                            )
+                                            drawRect(
+                                                color = MaterialTheme.colorScheme.primary,
+                                                topLeft = Offset(left, top),
+                                                size = selected,
+                                                style = Stroke(width = 3.dp.toPx())
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                         Text(
@@ -405,48 +466,143 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                             fontSize = 11.sp
                         )
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            TextButton(
-                                onClick = {
-                                    previewTransform = ImagePreviewTransformPolicy.zoomBy(
-                                        previewTransform,
-                                        0.8f,
-                                        previewViewport.width,
-                                        previewViewport.height
-                                    )
-                                },
-                                enabled = previewTransform.scale > ImagePreviewTransformPolicy.MIN_SCALE
+                        if (!cropMode) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Zoom out")
+                                TextButton(
+                                    onClick = {
+                                        previewTransform = ImagePreviewTransformPolicy.zoomBy(
+                                            previewTransform, 0.8f,
+                                            previewViewport.width, previewViewport.height
+                                        )
+                                    },
+                                    enabled = previewTransform.scale > ImagePreviewTransformPolicy.MIN_SCALE
+                                ) { Text("Zoom out") }
+                                Text(
+                                    "${(previewTransform.scale * 100f).toInt()}%",
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                                TextButton(
+                                    onClick = {
+                                        previewTransform = ImagePreviewTransformPolicy.zoomBy(
+                                            previewTransform, 1.25f,
+                                            previewViewport.width, previewViewport.height
+                                        )
+                                    },
+                                    enabled = previewTransform.scale < ImagePreviewTransformPolicy.MAX_SCALE
+                                ) { Text("Zoom in") }
+                                TextButton(
+                                    onClick = {
+                                        previewTransform = ImagePreviewTransformPolicy.reset()
+                                    },
+                                    enabled = previewTransform != ImagePreviewTransformPolicy.reset()
+                                ) { Text("Reset") }
+                                TextButton(
+                                    onClick = {
+                                        previewTransform = ImagePreviewTransformPolicy.reset()
+                                        cropStart = null
+                                        cropEnd = null
+                                        cropMode = true
+                                        statusMessage = "Drag over the page to choose the area to keep."
+                                    }
+                                ) { Text("Crop") }
                             }
+                        } else {
+                            val cropBounds = if (cropStart != null && cropEnd != null) {
+                                ImageCropSelectionPolicy.mapPreviewSelection(
+                                    startX = cropStart!!.x,
+                                    startY = cropStart!!.y,
+                                    endX = cropEnd!!.x,
+                                    endY = cropEnd!!.y,
+                                    viewportWidthPx = previewViewport.width,
+                                    viewportHeightPx = previewViewport.height,
+                                    imageWidthPixels = currentImage.width,
+                                    imageHeightPixels = currentImage.height
+                                )
+                            } else null
+
                             Text(
-                                "${(previewTransform.scale * 100f).toInt()}%",
-                                style = MaterialTheme.typography.labelMedium
+                                "Drag across the page to select a crop. The selection stays inside the original image.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            TextButton(
-                                onClick = {
-                                    previewTransform = ImagePreviewTransformPolicy.zoomBy(
-                                        previewTransform,
-                                        1.25f,
-                                        previewViewport.width,
-                                        previewViewport.height
-                                    )
-                                },
-                                enabled = previewTransform.scale < ImagePreviewTransformPolicy.MAX_SCALE
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("Zoom in")
-                            }
-                            TextButton(
-                                onClick = {
-                                    previewTransform = ImagePreviewTransformPolicy.reset()
-                                },
-                                enabled = previewTransform != ImagePreviewTransformPolicy.reset()
-                            ) {
-                                Text("Reset")
+                                OutlinedButton(
+                                    onClick = {
+                                        cropMode = false
+                                        cropStart = null
+                                        cropEnd = null
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    enabled = !isBusy
+                                ) { Text("Cancel crop") }
+                                Button(
+                                    onClick = {
+                                        val bounds = cropBounds ?: return@Button
+                                        val source = currentImage
+                                        activeJob?.cancel()
+                                        activeJob = scope.launch {
+                                            isBusy = true
+                                            statusMessage = "Cropping in memory…"
+                                            try {
+                                                val croppedBitmap = bitmapRetainer.withLease(source) {
+                                                    withContext(Dispatchers.Default) {
+                                                        val created = Bitmap.createBitmap(
+                                                            source,
+                                                            bounds.left,
+                                                            bounds.top,
+                                                            bounds.width,
+                                                            bounds.height
+                                                        )
+                                                        val output = if (created === source) {
+                                                            source.copy(Bitmap.Config.ARGB_8888, false)
+                                                                ?: throw IllegalStateException("Crop bitmap could not be copied")
+                                                        } else {
+                                                            created
+                                                        }
+                                                        try {
+                                                            currentCoroutineContext().ensureActive()
+                                                            registerPendingBitmap(output)
+                                                        } catch (cancelled: CancellationException) {
+                                                            if (!output.isRecycled) output.recycle()
+                                                            throw cancelled
+                                                        } catch (failure: Exception) {
+                                                            if (!output.isRecycled) output.recycle()
+                                                            throw failure
+                                                        }
+                                                        output
+                                                    }
+                                                }
+                                                currentCoroutineContext().ensureActive()
+                                                if (!acceptPendingBitmap(croppedBitmap)) return@launch
+                                                translations = emptyList()
+                                                previewTransform = ImagePreviewTransformPolicy.reset()
+                                                cropMode = false
+                                                cropStart = null
+                                                cropEnd = null
+                                                statusMessage = "Crop applied. Run OCR again to translate the selected area."
+                                            } catch (cancelled: CancellationException) {
+                                                discardPendingImport()
+                                                if (!sessionClosed.get()) statusMessage = "Cropping cancelled."
+                                                throw cancelled
+                                            } catch (_: Exception) {
+                                                discardPendingImport()
+                                                statusMessage = "The crop could not be applied. Try another selection."
+                                            } finally {
+                                                isBusy = false
+                                                activeJob = null
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    enabled = cropBounds != null && !isBusy
+                                ) { Text("Apply crop") }
                             }
                         }
 
