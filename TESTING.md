@@ -19,6 +19,21 @@ Connect an Android device or start an emulator first. The instrumentation suite 
 
 GitHub Actions executes these fixtures on an Android 14 (API 34) Google APIs x86_64 emulator. The Compose accessibility fixture verifies that Image Translation Studio status messages are exposed as polite live-region announcements; PR #37 run #572 passed this assertion on the Android 14 emulator. The same instrumentation suite also verifies overlay grapheme wrapping for combining marks, emoji ZWJ families, regional-indicator flags, variation selectors, skin-tone modifiers, and supplementary Han characters. The workflow enables KVM when available and allows the emulator's software CPU fallback when it is not. Connected-test reports are uploaded for diagnosis. This verifies the configured emulator environment only; physical-device OCR accuracy, vendor-specific behavior, and TalkBack still require separate device testing.
 
+## Lazy language-identification lifecycle
+
+- Verify constructing the offline and online translation managers does not instantiate an ML Kit Language Identifier.
+- Verify the first ambiguous/Latin text request creates exactly one shared identifier and concurrent calls share the same client.
+- Verify distinctive Japanese/Korean text handled by script detection does not allocate the identifier in the offline path.
+- Verify closing a manager before first use creates no client; closing during an active identification call defers native close until its lease is released.
+- Verify new calls after close are rejected and no resource is recreated.
+
+## Gemini request and response bounds
+
+- Verify Gemini serialized request bodies larger than 128 KiB are rejected before an HTTP request is started.
+- Verify Gemini response reads stop at 128 KiB and malformed/oversized provider responses fail safely.
+- Verify MyMemory remains capped to 450 UTF-8 bytes per query and 32 KiB per response.
+- Test cancellation during network IO and confirm the active connection is disconnected when the session ends.
+
 ## Online translation resource-bound tests
 
 JVM tests cover incremental UTF-8 chunk splitting (including CJK text and supplementary emoji code points) and bounded UTF-8 response reading. The MyMemory request path must keep the 450-byte query safety margin, a strict response-size cap, a small concurrency limit, cancellable timeouts, and explicit session consent. Test HTTP 429/5xx, timeouts, cancellation, malformed JSON, empty translations, and oversized responses before changing retry or provider-fallback behavior. Provider availability and quota are external and must not be represented as guaranteed.
