@@ -46,6 +46,33 @@ class MultilingualOcrFixtureTest {
         expected = listOf("你好", "世界")
     )
 
+    @Test
+    fun recognizesTextNearBothEndsOfTallWebtoonPage() = runBlocking {
+        val bitmap = Bitmap.createBitmap(1080, 4_000, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(Color.WHITE)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            textSize = 88f
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        }
+        canvas.drawText("TOP PANEL DIALOGUE", 72f, 650f, paint)
+        canvas.drawText("BOTTOM PANEL DIALOGUE", 72f, 3_450f, paint)
+
+        val manager = TextRecognitionManager()
+        try {
+            val blocks = manager.recognize(bitmap, performanceMode = "fast")
+            val normalized = blocks.map { it.text.uppercase(Locale.ROOT) }
+            assertTrue("Top panel text missing: $normalized", normalized.any { "TOP" in it && "PANEL" in it })
+            assertTrue("Bottom panel text missing: $normalized", normalized.any { "BOTTOM" in it && "PANEL" in it })
+            val bottom = blocks.first { "BOTTOM" in it.text.uppercase(Locale.ROOT) }
+            assertTrue("Bottom panel coordinates were not restored: ${bottom.boundingBox}", bottom.boundingBox.top > 3_000)
+        } finally {
+            manager.close()
+            bitmap.recycle()
+        }
+    }
+
     /**
      * Chinese Han-only text is ambiguous to the combined pipeline because
      * Japanese and Chinese both use Han characters. Exercise ML Kit's Chinese

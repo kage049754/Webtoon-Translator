@@ -378,3 +378,10 @@ Last updated: 2026-12-21
 - Replaced the ambiguous offline `EN?` no-result indicator with distinct no-text/no-translation states and diagnostic messages.
 - Improved replacement overlays with modest expansion bounded by neighboring OCR regions and clipping to the replacement patch.
 - This branch is under validation. Device-level OCR recall, precision, and visual typography still require fixture and physical-device checks; no measured accuracy or performance improvement is claimed yet.
+
+## Long webtoon-page OCR
+
+- Added overlapping tile OCR for images exceeding a 2,560-pixel edge, with sequential tile processing and per-tile bitmap recycling.
+- Fast mode preserves the lettering scale of long portrait/landscape strips when their short edge is within the working tile edge; the page is segmented rather than downscaled to one small preview.
+- Adjacent-tile text boxes are translated back into page coordinates and deduplicated after the full page is scanned.
+- Added JVM tile-grid/overlap/bounds tests and an Android 14 fixture that checks readable text at the top and bottom of a tall generated page. Awaiting CI results; no device-level speed or accuracy claim is made.

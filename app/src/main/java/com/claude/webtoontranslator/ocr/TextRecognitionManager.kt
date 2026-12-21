@@ -16,6 +16,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlin.math.abs
 
 /** A merged OCR region ready for translation and overlay rendering. */
@@ -54,6 +56,46 @@ class TextRecognitionManager {
     @Volatile private var preferredScript: String? = null
 
     suspend fun recognize(bitmap: Bitmap, performanceMode: String = "balanced"): List<TextBlockResult> {
+        val tiles = OcrImageTilingPolicy.tiles(bitmap.width, bitmap.height)
+        if (tiles.size == 1) {
+            val only = tiles.single()
+            if (only.left == 0 && only.top == 0 &&
+                only.right == bitmap.width && only.bottom == bitmap.height
+            ) {
+                return recognizeTile(bitmap, performanceMode)
+            }
+        }
+
+        val stitched = mutableListOf<TextBlockResult>()
+        for (bounds in tiles) {
+            currentCoroutineContext().ensureActive()
+            val tile = Bitmap.createBitmap(
+                bitmap,
+                bounds.left,
+                bounds.top,
+                bounds.width,
+                bounds.height
+            )
+            try {
+                val localBlocks = recognizeTile(tile, performanceMode)
+                localBlocks.forEach { block ->
+                    val sourceBounds = Rect(block.boundingBox).apply {
+                        offset(bounds.left, bounds.top)
+                    }
+                    stitched += TextBlockResult(
+                        text = block.text,
+                        boundingBox = sourceBounds,
+                        confidence = block.confidence
+                    )
+                }
+            } finally {
+                if (tile !== bitmap && !tile.isRecycled) tile.recycle()
+            }
+        }
+        return mergeAndOrder(stitched, performanceMode)
+    }
+
+    private suspend fun recognizeTile(bitmap: Bitmap, performanceMode: String): List<TextBlockResult> {
         val image = InputImage.fromBitmap(bitmap, 0)
         val selected = selectRecognizers(performanceMode)
         val firstPass = recognizeWith(selected, image)
@@ -104,6 +146,32 @@ class TextRecognitionManager {
             rightToLeft = preferredScript == "japanese"
         )
     }
+
+
+    private fun mergeAndOrder(
+        allLines: List<TextBlockResult>,
+        performanceMode: String
+    ): List<TextBlockResult> {
+        if (allLines.isEmpty()) {
+            retireUnneededFastModeClients(performanceMode)
+            return emptyList()
+        }
+        val cleaned = allLines
+            .mapNotNull { normalize(it) }
+            .filter { OcrTextSanitizer.isPlausibleText(it.text) }
+            .filter { it.text.replace("\\s".toRegex(), "").length >= minConfidentLength }
+        val deduplicated = deduplicateOverlapping(cleaned)
+        val merged = mergeNearbyLines(deduplicated)
+        updatePreferredScript(merged)
+        retireUnneededFastModeClients(performanceMode)
+        return ReadingOrderPolicy.sort(
+            merged.map { block ->
+                ReadingOrderItem(block, block.boundingBox.left, block.boundingBox.top, block.boundingBox.bottom)
+            },
+            rightToLeft = preferredScript == "japanese"
+        )
+    }
+
 
     private fun extractLines(text: Text): List<TextBlockResult> {
         val lines = mutableListOf<TextBlockResult>()

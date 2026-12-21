@@ -123,3 +123,9 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - [ ] Verify no-result UI distinguishes no detected text from detected-but-untranslated text and gives an actionable source-model hint.
 - [ ] Inspect expanded text replacement patches for collisions, contrast, clipping, and long translated dialogue on Android 14 and a low-end physical device.
 - [ ] Add manual source-language override for cases where automatic language identification is still ambiguous, especially single-word Latin dialogue.
+
+### Long-page and small-text OCR
+- [ ] Validate overlapping tile seams across tall/long webtoon strips and ensure adjacent tile duplicates collapse without joining neighboring bubbles.
+- [ ] Measure minimum readable glyph height in Fast and Full modes for native-resolution page tiles, including narrow strips and high-resolution landscape spreads.
+- [ ] Verify temporary tile bitmap recycling after OCR success, cancellation, recognizer failure, and out-of-memory failure on low-memory physical devices.
+- [ ] Benchmark full-page OCR latency and peak native memory against the prior single-scaled-bitmap path.

@@ -85,3 +85,11 @@ Fixtures are generated in memory. Do not add real user comic pages, OCR text, or
 - Verify line confidence is preserved and higher-confidence text can win duplicate overlaps without losing script-consistent output.
 - Verify replacement patches expand only modestly, do not cross neighboring OCR boxes, stay within view bounds, and clip translated text inside the replacement region.
 - Run Android 14 OCR fixtures plus real manga/webtoon samples that cover small fonts, vertical Japanese text, curved/rotated text, gradients, speech-bubble outlines, and multiple adjacent bubbles. Physical-device accuracy remains a release gate.
+
+## Long-page tiled OCR
+
+- Verify a 1,080 × 4,000 generated page retains its lettering scale in Fast mode and is scanned as overlapping tiles.
+- Verify tile edges never exceed 2,560 pixels, overlap is 256 pixels, and no source coordinates are omitted.
+- Verify OCR from the bottom tile is translated back to the correct original page position and duplicated seam detections are fused.
+- Verify tiles are processed sequentially and temporary crop bitmaps are recycled after each recognizer pass, including cancellation/failure paths.
+- Run generated Android fixtures for top/bottom page dialogue; then inspect physical low-RAM behavior before release.

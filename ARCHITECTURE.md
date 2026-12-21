@@ -109,3 +109,9 @@ Update this document whenever permissions, data flows, persistent keys, provider
 - Latin snippets with fewer than 24 letters can use a page-level language hint; longer snippets may be identified independently. Filipino's `fil` language tag is normalized to the provider's `tl` code.
 - Translated replacement patches may expand modestly around the OCR region for readability, but their growth is constrained by neighboring recognized text regions and the view bounds. Text drawing is clipped to the replacement patch.
 - OCR page text and language samples remain transient in memory for the active scan/session; they are not written to logs, history, files, or network in offline mode.
+
+## Long-page OCR tiling
+
+- Long portrait/landscape comic strips preserve the short-edge text scale in Fast mode instead of shrinking the full page to 1,920 pixels.
+- The OCR manager splits oversized inputs into sequential 2,560-pixel tiles with 256-pixel overlap, maps detections back to original page coordinates, and fuses duplicate detections after all tiles finish.
+- Temporary tile bitmaps are recycled after each tile. The caller still owns the source image until the scan/session closes.
