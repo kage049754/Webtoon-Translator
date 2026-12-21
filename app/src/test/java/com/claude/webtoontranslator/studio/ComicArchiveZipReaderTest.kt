@@ -1,0 +1,248 @@
+package com.claude.webtoontranslator.studio
+
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ComicArchiveZipReaderTest {
+    @Test
+    fun indexesSupportedImageEntriesInArchiveOrderWithoutRetainingPageBytes() {
+        val firstPng = pngFixture(16)
+        val secondWebp = webpFixture(18)
+        val bytes = createArchive(
+            "ComicInfo.xml" to "metadata".toByteArray(),
+            "chapter/page-01.png" to firstPng,
+            "notes.txt" to "ignored".toByteArray(),
+            "chapter/page-02.webp" to secondWebp
+        )
+
+        val index = ComicArchiveZipReader.index(ByteArrayInputStream(bytes))
+
+        assertEquals(2, index.pages.size)
+        assertEquals(1, index.pages[0].entryOrdinal)
+        assertEquals("page-01.png", index.pages[0].displayName)
+        assertEquals(ComicArchiveImageFormat.PNG, index.pages[0].format)
+        assertEquals(firstPng.size.toLong(), index.pages[0].sizeBytes)
+        assertEquals(3, index.pages[1].entryOrdinal)
+        assertEquals(ComicArchiveImageFormat.WEBP, index.pages[1].format)
+        assertEquals(
+            "metadata".length + firstPng.size + "ignored".length + secondWebp.size,
+            index.totalUncompressedBytes
+        )
+    }
+
+    @Test
+    fun readPageReturnsOnlyTheRequestedPageBytes() {
+        val first = jpegFixture(20)
+        val second = pngFixture(24)
+        val bytes = createArchive(
+            "page.jpg" to first,
+            "page.png" to second
+        )
+        val index = ComicArchiveZipReader.index(ByteArrayInputStream(bytes))
+
+        val loaded = ComicArchiveZipReader.readPage(
+            ByteArrayInputStream(bytes),
+            index.pages[1]
+        )
+
+        assertArrayEquals(second, loaded)
+    }
+
+    @Test
+    fun duplicateEntryNamesRemainAddressableByOrdinal() {
+        val first = pngFixture(13)
+        val second = pngFixture(19)
+        val bytes = createArchive(
+            "page.png" to first,
+            "page.png" to second
+        )
+        val index = ComicArchiveZipReader.index(ByteArrayInputStream(bytes))
+
+        assertEquals(2, index.pages.size)
+        assertEquals(index.pages[0].entryName, index.pages[1].entryName)
+        assertArrayEquals(
+            second,
+            ComicArchiveZipReader.readPage(ByteArrayInputStream(bytes), index.pages[1])
+        )
+    }
+
+    @Test
+    fun rejectsFilesWhoseExtensionAndImageSignatureDoNotMatch() {
+        val bytes = createArchive(
+            "looks-like-image.png" to "not a png".toByteArray(),
+            "image.txt" to pngFixture(10),
+            "real.jpg" to jpegFixture(12)
+        )
+
+        val index = ComicArchiveZipReader.index(ByteArrayInputStream(bytes))
+
+        assertEquals(1, index.pages.size)
+        assertEquals("real.jpg", index.pages.single().displayName)
+        assertEquals(ComicArchiveImageFormat.JPEG, index.pages.single().format)
+    }
+
+    @Test
+    fun ignoresDirectoryEntries() {
+        val bytes = createArchive(
+            "chapter/" to byteArrayOf(),
+            "chapter/page.png" to pngFixture(12)
+        )
+
+        val index = ComicArchiveZipReader.index(ByteArrayInputStream(bytes))
+
+        assertEquals(1, index.pages.size)
+        assertEquals(1, index.pages.single().entryOrdinal)
+    }
+
+    @Test
+    fun recognizesCbzAndZipMimeTypesWithoutAcceptingOtherDocuments() {
+        assertTrue(ComicArchiveZipReader.supportsArchive("MANGA.CBZ", "application/vnd.comicbook+zip"))
+        assertTrue(ComicArchiveZipReader.supportsArchive("chapter.zip", "application/zip"))
+        assertTrue(ComicArchiveZipReader.supportsArchive("chapter.cbz", null))
+        assertFalse(ComicArchiveZipReader.supportsArchive("chapter.pdf", "application/pdf"))
+        assertFalse(ComicArchiveZipReader.supportsArchive("chapter.zip", "application/pdf"))
+    }
+
+    @Test
+    fun stripsArchiveFoldersAndControlCharactersFromDisplayNames() {
+        val bytes = createArchive(
+            "folder/..\\chapter/pa\u0000ge.png" to pngFixture(12)
+        )
+
+        val page = ComicArchiveZipReader.index(ByteArrayInputStream(bytes)).pages.single()
+
+        assertEquals("page.png", page.displayName)
+    }
+
+    @Test(expected = ComicArchiveLimitExceededException::class)
+    fun rejectsArchivesWithTooManyEntries() {
+        val bytes = createArchive(
+            "one.txt" to byteArrayOf(1),
+            "two.txt" to byteArrayOf(2)
+        )
+
+        ComicArchiveZipReader.index(
+            ByteArrayInputStream(bytes),
+            ComicArchiveLimits(maxEntries = 1)
+        )
+    }
+
+    @Test(expected = ComicArchiveLimitExceededException::class)
+    fun rejectsArchivesWithTooManyPages() {
+        val bytes = createArchive(
+            "one.png" to pngFixture(12),
+            "two.png" to pngFixture(12)
+        )
+
+        ComicArchiveZipReader.index(
+            ByteArrayInputStream(bytes),
+            ComicArchiveLimits(maxPages = 1)
+        )
+    }
+
+    @Test(expected = ComicArchiveLimitExceededException::class)
+    fun rejectsEntriesLargerThanThePerEntryLimit() {
+        val bytes = createArchive("page.png" to pngFixture(40))
+
+        ComicArchiveZipReader.index(
+            ByteArrayInputStream(bytes),
+            ComicArchiveLimits(maxEntryBytes = 16)
+        )
+    }
+
+    @Test(expected = ComicArchiveLimitExceededException::class)
+    fun rejectsArchivesThatExpandBeyondTheTotalLimit() {
+        val bytes = createArchive(
+            "one.txt" to ByteArray(20) { 1 },
+            "two.txt" to ByteArray(20) { 2 }
+        )
+
+        ComicArchiveZipReader.index(
+            ByteArrayInputStream(bytes),
+            ComicArchiveLimits(maxTotalUncompressedBytes = 30)
+        )
+    }
+
+    @Test(expected = ComicArchiveLimitExceededException::class)
+    fun rejectsCompressedArchivesLargerThanTheInputLimit() {
+        val bytes = createArchive("page.png" to pngFixture(200))
+
+        ComicArchiveZipReader.index(
+            ByteArrayInputStream(bytes),
+            ComicArchiveLimits(maxArchiveBytes = 32)
+        )
+    }
+
+    @Test(expected = ComicArchiveLimitExceededException::class)
+    fun readPageAppliesLimitsToEntriesSkippedBeforeTheSelectedPage() {
+        val bytes = createArchive(
+            "large.txt" to ByteArray(40) { 1 },
+            "page.png" to pngFixture(12)
+        )
+        val index = ComicArchiveZipReader.index(
+            ByteArrayInputStream(bytes),
+            ComicArchiveLimits(maxEntryBytes = 64)
+        )
+
+        ComicArchiveZipReader.readPage(
+            ByteArrayInputStream(bytes),
+            index.pages.single(),
+            ComicArchiveLimits(maxEntryBytes = 16)
+        )
+    }
+
+    @Test(expected = java.io.IOException::class)
+    fun rejectsAnIndexedPageWhenTheArchiveEntryNameChanges() {
+        val firstArchive = createArchive("page.png" to pngFixture(12))
+        val indexedPage = ComicArchiveZipReader.index(ByteArrayInputStream(firstArchive)).pages.single()
+        val changedArchive = createArchive("renamed.png" to pngFixture(12))
+
+        ComicArchiveZipReader.readPage(ByteArrayInputStream(changedArchive), indexedPage)
+    }
+
+    @Test
+    fun emptyArchivesProduceAnEmptyIndex() {
+        val index = ComicArchiveZipReader.index(ByteArrayInputStream(createArchive()))
+
+        assertTrue(index.pages.isEmpty())
+        assertEquals(0L, index.totalUncompressedBytes)
+    }
+
+    private fun createArchive(vararg entries: Pair<String, ByteArray>): ByteArray {
+        val output = ByteArrayOutputStream()
+        ZipOutputStream(output).use { zip ->
+            entries.forEach { (name, contents) ->
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(contents)
+                zip.closeEntry()
+            }
+        }
+        return output.toByteArray()
+    }
+
+    private fun pngFixture(payloadBytes: Int): ByteArray =
+        byteArrayOf(
+            0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
+        ) + ByteArray(payloadBytes) { it.toByte() }
+
+    private fun jpegFixture(payloadBytes: Int): ByteArray =
+        byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte()) +
+            ByteArray(payloadBytes) { it.toByte() }
+
+    private fun webpFixture(payloadBytes: Int): ByteArray {
+        val payload = ByteArray(payloadBytes) { it.toByte() }
+        val riffSize = payload.size + 4
+        return byteArrayOf(
+            0x52, 0x49, 0x46, 0x46,
+            riffSize.toByte(), 0, 0, 0,
+            0x57, 0x45, 0x42, 0x50
+        ) + payload
+    }
+}
