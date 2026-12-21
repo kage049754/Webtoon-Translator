@@ -79,6 +79,23 @@ Last updated: 2026-12-21
 - PR #8 (merged) routes Latin-script text through ML Kit language identification so Spanish/French are not automatically treated as English; six tests passed on run #297.
 - PR #9 (merged) replaces the generic foreground-service notification glyph with a white monochrome IRISORA open-book mark.
 
+
+### Accessibility radio-option improvement (PR #20, merged)
+
+- PR: https://github.com/kage049754/Webtoon-Translator/pull/20
+- Merge commit: `15fe5503b2572a6c3037241ac1011100fead8f73`.
+- Source change: the Fast / Full coverage options now form one Compose selectable radio group. Selection semantics live on the full option surface, while the nested Material RadioButton is non-clickable to avoid duplicate accessibility actions.
+- Validation run: #364 / ID `50698829211`, commit `04d0f0e3409631b8ec3894a8b7c40634e0c4d0fe`.
+- Run #364 / ID `50698829211` is on the PR's parent commit (`04d0f0e3409631b8ec3894a8b7c40634e0c4d0fe`), not the PR #20 head. It passed `testDebugUnitTest`, Android instrumentation test compilation, and the zero-retention source guard, but does **not** validate the radio-option change.
+- The PR-head push workflow was cancelled when the PR merged; no successful test result for the new selectable semantics has yet been confirmed. This milestone build is intended to validate the merged source.
+- Physical TalkBack behavior remains unverified.
+
+### Current governance and validation boundary
+
+- The ARISE/GODHOOD/ROADMAP documentation updates and the Settings accessibility-label change are committed on the active development branch; governance changes do not alter Android runtime behavior.
+- PR #20 is merged. No new APK artifact was produced by run #364.
+- Run #364 validates the parent source only; the PR #20 accessibility change still requires a fresh source/build validation. Physical-device OCR, overlay lifecycle, rotation/foldable, and TalkBack behavior remain unverified.
+
 ## Static zero-retention guard
 
 - `scripts/verify_zero_retention.py` is included in fast validation and passed run #230 / ID `50652900251` on commit `9d6655dea36a87dbf0d2a600d17c2c3c3aa6b29f`.
