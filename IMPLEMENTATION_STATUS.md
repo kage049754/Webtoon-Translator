@@ -132,6 +132,7 @@ Last updated: 2026-12-21
 - Images, OCR text, manual edits, crop results, and translations stay in the active studio session only. No image export, gallery save, history, persistent page cache, or page-content upload path was added.
 - PR runs compiled Android instrumentation tests but did not execute them on an emulator or physical device. Photo Picker behavior, crop ergonomics, preview rendering, OCR accuracy, low-memory behavior, actual translation speed, and TalkBack remain to be tested on-device.
 - None of PR #27–#31 produced a milestone APK. The previous verified APK in this document (run #333) predates the studio and lifecycle changes; a fresh merged-source milestone build is required.
+- A new milestone APK build is triggered from the post-PR #31 development head by this status update. It must pass unit tests, instrumentation-test compilation, zero-retention validation, APK assembly, checksum recording, and artifact upload before the APK is described as available.
 
 ## Static zero-retention guard
 
