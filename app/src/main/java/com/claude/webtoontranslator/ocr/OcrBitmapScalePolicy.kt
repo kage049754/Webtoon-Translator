@@ -50,8 +50,6 @@ internal data class OcrBitmapScaleMapping(
  */
 internal object OcrBitmapScalePolicy {
     const val FAST_MAX_EDGE = 1_920
-    const val FULL_MAX_EDGE = 2_560
-
     fun forDimensions(
         width: Int,
         height: Int,
@@ -59,7 +57,11 @@ internal object OcrBitmapScalePolicy {
     ): OcrBitmapScaleMapping? {
         require(width > 0 && height > 0) { "OCR image dimensions must be positive" }
 
-        val maxEdge = if (performanceMode == "fast") FAST_MAX_EDGE else FULL_MAX_EDGE
+        // Preserve the previous full-resolution path for Full coverage. Only
+        // Fast mode trades excess pixels for lower OCR CPU/native memory use.
+        if (performanceMode != "fast") return null
+
+        val maxEdge = FAST_MAX_EDGE
         val longestEdge = maxOf(width, height)
         if (longestEdge <= maxEdge) return null
 
