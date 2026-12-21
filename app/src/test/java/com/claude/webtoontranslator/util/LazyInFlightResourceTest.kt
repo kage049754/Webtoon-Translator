@@ -7,6 +7,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.atomic.AtomicInteger
@@ -38,7 +39,7 @@ class LazyInFlightResourceTest {
                 async {
                     resource.withLease { lease ->
                         yield()
-                        assertTrue(lease != null)
+                        assertNotNull(lease)
                     }
                 }
             }.awaitAll()
