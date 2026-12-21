@@ -17,7 +17,7 @@ This document describes the implementation currently present in the Android app.
 | `MainActivity` / `MainScreen` | Settings and consent UI; requests overlay, notification, and screen-capture permissions; starts the overlay service. |
 | `OverlayService` | Owns the floating control, scan-area selection, translation session state, foreground notification, and visible translated overlay. |
 | `ScreenCaptureManager` | Creates a MediaProjection virtual display and ImageReader, tracks default-display rotation/density and Android 14 captured-app-window size changes, then copies one current frame into a bitmap for OCR. |
-| `TextRecognitionManager` | Runs ML Kit Latin, Korean, Japanese, and Chinese recognizers through a two-request concurrency gate; normalizes, deduplicates, orders, and merges OCR lines. |
+| `TextRecognitionManager` | Lazily creates ML Kit Latin, Korean, Japanese, and Chinese recognizers through a two-request concurrency gate; Fast mode retires unneeded Japanese/Korean clients after script detection and recreates them only when fallback requires them. |
 | `TranslationManager` | Uses ML Kit language identification and on-device translation models for offline translation. |
 | `OfflineLanguageModelManager` | Lists, installs, and removes supported ML Kit source-language model packs. |
 | `OnlineTranslationManager` | Detects language and submits OCR text to the MyMemory translation endpoint. |
@@ -52,7 +52,7 @@ The manifest sets `allowBackup=false` and `usesCleartextTraffic=false`. The over
 4. `TranslationManager` identifies the source language and checks that the required model is installed before translating on-device.
 5. Translated blocks are displayed in the active overlay session.
 
-Offline model packs are downloaded only when the user explicitly installs them from settings. The model manager supports Chinese, Japanese, Korean, Spanish, and French source models for English output. Model files are app-managed model resources, not comic-page content; their storage use must remain visible and they must remain removable.
+Offline model packs are downloaded only when the user explicitly installs them from settings; installation currently requires Wi-Fi to avoid unexpected mobile-data usage. The available language catalog intersects ML Kit translation language codes with the scripts supported by the app's current OCR stack: the evaluated Latin-script set plus Chinese, Japanese, and Korean for English output. The Settings screen retrieves the downloaded-model inventory in one model-manager query instead of checking each language serially. Missing models do not trigger automatic downloads or online fallback. Model files are app-managed model resources, not comic-page content; their storage use must remain visible and they must remain removable.
 
 ### Online path
 
@@ -89,7 +89,7 @@ This boundary is a design and source-review requirement. Static source guards do
 - Projection stop and service destruction must be safe if they race. Cleanup should clear references before calling platform release methods and attempt each resource independently so one exception cannot skip the rest.
 - OCR and translation managers own ML Kit clients and must be closed when the service is destroyed.
 - Coroutine cancellation must propagate; it must not be converted into an ordinary empty OCR/capture result.
-- OCR recognizer work is bounded to two concurrent ML Kit requests to reduce native memory pressure; measured latency and memory impact remain unprofiled.
+- OCR recognizer work is bounded to two concurrent ML Kit requests. Recognizer clients are created lazily, and Fast mode releases unused Japanese/Korean clients after distinctive script detection; Full coverage remains selectable. New installations default to Fast. These changes are intended to avoid unnecessary native allocations and work, but actual latency and memory improvements remain unmeasured until physical-device profiling.
 - The overlay uses a dedicated area-selection state, rejects repeated starts/selection callbacks, and opens the selector without allocating a screenshot that would immediately be discarded.
 
 ## Current limitations and verification gaps
