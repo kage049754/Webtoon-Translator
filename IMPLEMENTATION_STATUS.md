@@ -113,6 +113,7 @@ Last updated: 2026-12-21
 - PR #30 (OCR correction): https://github.com/kage049754/Webtoon-Translator/pull/30 — editable recognized text and per-bubble offline re-translation. Run #499 / ID `50705167330` passed all fast-validation gates. PR is stacked on PR #29 and is not merged.
 - PR #31 (parallel bubble translation): https://github.com/kage049754/Webtoon-Translator/pull/31 — runs independent bubble translations concurrently while reusing the existing two-slot ML Kit concurrency gate and preserving OCR order. Run #502 / ID `50705592766` is in progress; no result is claimed.
 - No new APK artifact was produced by these PR checks. The previous verified APK in this document predates PR #27 and PR #28.
+- A fresh milestone APK build is being triggered from the current development head after PR #27 and PR #28. It includes the session-only image import/overlay preview and zoom/pan, but not the still-open crop, OCR-correction, or parallel-translation PRs.
 
 ## Static zero-retention guard
 
