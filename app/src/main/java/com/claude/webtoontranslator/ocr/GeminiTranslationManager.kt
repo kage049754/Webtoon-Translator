@@ -148,8 +148,6 @@ class GeminiTranslationManager {
             throw cancelled
         } catch (_: Exception) {
             null
-        } finally {
-            // The request helper closes its connection on completion or cancellation.
         }
     }
     fun close() {
