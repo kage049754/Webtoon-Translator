@@ -35,7 +35,9 @@ internal class CancellableHttpRequest(
                 // Cancellation can race connection creation. Do not start the
                 // request if the continuation was cancelled before it opened.
                 if (!continuation.isActive) {
-                    runCatching { connection.disconnect() }
+                    if (activeConnection.compareAndSet(connection, null)) {
+                        runCatching { connection.disconnect() }
+                    }
                     return@launch
                 }
 
@@ -53,8 +55,11 @@ internal class CancellableHttpRequest(
                 }
             } finally {
                 connection?.let {
-                    activeConnection.compareAndSet(it, null)
-                    runCatching { it.disconnect() }
+                    // The cancellation handler may already have disconnected it.
+                    // Only the path that clears the active reference owns cleanup.
+                    if (activeConnection.compareAndSet(it, null)) {
+                        runCatching { it.disconnect() }
+                    }
                 }
             }
         }
