@@ -6,6 +6,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CaptureDisplayGeometryPolicyTest {
+    @Test fun validWindowBoundsProduceCaptureGeometry() {
+        assertEquals(
+            CaptureDisplayGeometry(2400, 1080, 440),
+            CaptureDisplayGeometryPolicy.fromBounds(2400, 1080, 440)
+        )
+    }
+
+    @Test fun invalidWindowBoundsOrDensityAreRejected() {
+        assertEquals(null, CaptureDisplayGeometryPolicy.fromBounds(0, 1080, 440))
+        assertEquals(null, CaptureDisplayGeometryPolicy.fromBounds(2400, -1, 440))
+        assertEquals(null, CaptureDisplayGeometryPolicy.fromBounds(2400, 1080, 0))
+    }
+
     @Test fun rotationThatSwapsDimensionsRequiresReconfigure() {
         val portrait = CaptureDisplayGeometry(1080, 2400, 440)
         val landscape = CaptureDisplayGeometry(2400, 1080, 440)

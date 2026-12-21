@@ -12,6 +12,14 @@ internal data class CaptureDisplayGeometry(
 }
 
 internal object CaptureDisplayGeometryPolicy {
+    fun fromBounds(
+        widthPixels: Int,
+        heightPixels: Int,
+        densityDpi: Int
+    ): CaptureDisplayGeometry? =
+        CaptureDisplayGeometry(widthPixels, heightPixels, densityDpi)
+            .takeIf { it.isValid() }
+
     fun requiresReconfigure(
         current: CaptureDisplayGeometry,
         next: CaptureDisplayGeometry
