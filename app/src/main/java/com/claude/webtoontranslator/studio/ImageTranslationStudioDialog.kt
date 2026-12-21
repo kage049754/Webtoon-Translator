@@ -891,7 +891,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                 isBusy = true
                                 statusMessage = "Reading text and translating with installed offline models…"
                                 try {
-                                    val (_, blocks) = bitmapRetainer.withLease(currentImage) {
+                                    val blocks = bitmapRetainer.withLease(currentImage) {
                                         withContext(Dispatchers.Default) {
                                             val mapping = OcrBitmapScalePolicy.forDimensions(
                                                 currentImage.width,
