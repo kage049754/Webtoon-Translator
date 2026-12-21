@@ -52,7 +52,7 @@ The manifest sets `allowBackup=false` and `usesCleartextTraffic=false`. The over
 4. `TranslationManager` identifies the source language and checks that the required model is installed before translating on-device.
 5. Translated blocks are displayed in the active overlay session.
 
-Offline model packs are downloaded only when the user explicitly installs them from settings. The model manager supports Chinese, Japanese, Korean, Spanish, and French source models for English output. Model files are app-managed model resources, not comic-page content; their storage use must remain visible and they must remain removable.
+Offline model packs are downloaded only when the user explicitly installs them from settings; downloads require Wi-Fi to avoid unexpected mobile-data use. The available source-language catalog is the intersection of ML Kit's available translation-language list and the Latin/Chinese/Japanese/Korean scripts supported by the app's OCR stack. The app offers the evaluated Latin OCR language set plus Chinese, Japanese, and Korean for English output; experimental OCR language mappings are not advertised as supported. The installed-model screen fetches the downloaded-model inventory in one SDK query rather than checking each language serially. Model files are app-managed model resources, not comic-page content; their storage use must remain visible and they must remain removable.
 
 ### Online path
 
