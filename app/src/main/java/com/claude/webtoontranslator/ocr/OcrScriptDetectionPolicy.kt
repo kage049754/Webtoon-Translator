@@ -11,6 +11,7 @@ internal object OcrScriptDetectionPolicy {
     fun detect(text: String): String? {
         if (text.any { it in '\u3040'..'\u30FF' }) return "japanese"
         if (text.any { it in '\uAC00'..'\uD7AF' }) return "korean"
+        if (text.any { it in '\u0900'..'\u097F' }) return "devanagari"
         if (text.any { it in '\u4E00'..'\u9FFF' }) return "chinese"
         if (text.any { it.isLetter() }) return "latin"
         return null

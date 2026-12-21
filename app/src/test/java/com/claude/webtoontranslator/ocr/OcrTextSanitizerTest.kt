@@ -14,6 +14,14 @@ class OcrTextSanitizerTest {
         assertTrue(OcrTextSanitizer.isPlausibleText("あ"))
         assertTrue(OcrTextSanitizer.isPlausibleText("한"))
         assertTrue(OcrTextSanitizer.isPlausibleText("你"))
+        assertTrue(OcrTextSanitizer.isPlausibleText("न"))
+    }
+
+    @Test fun keepsDevanagariWordsWithCombiningVowelSignsAndVirama() {
+        assertTrue(OcrTextSanitizer.isPlausibleText("हैं"))
+        assertTrue(OcrTextSanitizer.isPlausibleText("क्यों"))
+        assertTrue(OcrTextSanitizer.isPlausibleText("स्त्री"))
+        assertFalse(OcrTextSanitizer.isPlausibleText("ि"))
     }
 
     @Test fun rejectsIsolatedLatinNoiseButKeepsCommonWords() {
@@ -37,6 +45,7 @@ class OcrTextSanitizerTest {
         assertTrue(OcrTextSanitizer.containsTargetScript("今日は"))
         assertTrue(OcrTextSanitizer.containsTargetScript("안녕하세요"))
         assertTrue(OcrTextSanitizer.containsTargetScript("你好"))
+        assertTrue(OcrTextSanitizer.containsTargetScript("नमस्ते"))
         assertFalse(OcrTextSanitizer.containsTargetScript("Hello world"))
     }
 }

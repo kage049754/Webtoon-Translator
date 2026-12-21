@@ -20,6 +20,10 @@ class OcrScriptDetectionPolicyTest {
         assertEquals("chinese", OcrScriptDetectionPolicy.detect("漢字漢字"))
     }
 
+    @Test fun devanagariIdentifiesItsOwnRecognizerWithoutAssumingHindiLanguage() {
+        assertEquals("devanagari", OcrScriptDetectionPolicy.detect("नमस्ते दुनिया"))
+    }
+
     @Test fun latinTextAndEmptyInputAreHandled() {
         assertEquals("latin", OcrScriptDetectionPolicy.detect("Hello world"))
         assertNull(OcrScriptDetectionPolicy.detect(""))
