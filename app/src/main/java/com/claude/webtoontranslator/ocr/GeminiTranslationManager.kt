@@ -27,7 +27,8 @@ class GeminiTranslationManager {
         apiKey: String,
         blocks: List<InputBlock>,
         targetLanguage: String,
-        seriesGlossary: Map<String, String> = emptyMap()
+        seriesGlossary: Map<String, String> = emptyMap(),
+        sourceLanguageCode: String? = null
     ): List<Result>? = withContext(Dispatchers.IO) {
         val key = apiKey.trim()
         if (key.isBlank() || blocks.isEmpty()) return@withContext null
@@ -42,7 +43,8 @@ class GeminiTranslationManager {
                         apiKey = key,
                         blocks = chunk,
                         targetLanguage = targetLanguage,
-                        seriesGlossary = seriesGlossary
+                        seriesGlossary = seriesGlossary,
+                        sourceLanguageCode = sourceLanguageCode
                     ) ?: emptyList()
                 }
         }
@@ -58,8 +60,18 @@ class GeminiTranslationManager {
             items.put(JSONObject().put("id", it.id).put("text", it.text))
         }
 
+        val sourceLanguageInstruction = sourceLanguageCode
+            ?.takeIf { it.isNotBlank() }
+            ?.let { code ->
+                val displayName = java.util.Locale.forLanguageTag(code)
+                    .getDisplayLanguage(java.util.Locale.ENGLISH)
+                    .ifBlank { code }
+                "The source language is $displayName (code: $code). Do not infer a different source language from short dialogue."
+            } ?: "Automatically identify the source language from the OCR text."
+
         val prompt = """
             You are a professional manga/manhwa/manhua translator.
+            $sourceLanguageInstruction
             Translate every dialogue/narration item into $targetLanguage.
             Preserve meaning, tone, honorific intent, character voice, and natural
             comic-style wording. Do not explain the translation.

@@ -84,7 +84,8 @@ class OnlineTranslationManager {
     suspend fun translate(
         text: String,
         targetLanguageCode: String,
-        sourceLanguageHint: String? = null
+        sourceLanguageHint: String? = null,
+        sourceLanguageOverride: String? = null
     ): OnlineTranslationResult? =
         withContext(Dispatchers.IO) {
 
@@ -100,14 +101,20 @@ class OnlineTranslationManager {
             // short CJK dialogue. For short Latin bubbles, use the page-level
             // language hint instead of allowing a one-word false English result.
             val pageHint = normalizeLanguage(sourceLanguageHint)
+            val forcedSourceLanguage = normalizeLanguage(sourceLanguageOverride)
             val usePageHint = pageHint != null &&
                 LanguageIdentificationSamplePolicy.shouldUsePageHint(cleanText)
-            val lineLanguageGuess = if (usePageHint) null else identifyLanguage(cleanText)
+            val lineLanguageGuess = if (forcedSourceLanguage != null || usePageHint) {
+                null
+            } else {
+                identifyLanguage(cleanText)
+            }
             val sourceLanguage = TranslationSourceLanguagePolicy.resolve(
                 text = cleanText,
                 scriptLanguage = detectScriptLanguage(cleanText),
                 pageLanguageHint = pageHint,
-                lineLanguageGuess = lineLanguageGuess
+                lineLanguageGuess = lineLanguageGuess,
+                sourceLanguageOverride = forcedSourceLanguage
             ) ?: return@withContext null
 
             val targetLanguage =
