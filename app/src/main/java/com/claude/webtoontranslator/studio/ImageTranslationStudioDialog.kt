@@ -123,10 +123,12 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
             sessionClosed.set(true)
             latestActiveJob?.cancel()
             synchronized(sessionLock) {
-                pendingImports.toList().forEach(bitmapRetainer::retire)
+                // Release the session-owned lease after retiring each bitmap.
+                // Active Compose/OCR leases keep it alive until their final release.
+                pendingImports.toList().forEach(::retireOwnedBitmap)
                 pendingImports.clear()
                 pendingBitmap.set(null)
-                latestImage?.let(bitmapRetainer::retire)
+                latestImage?.let(::retireOwnedBitmap)
             }
             runCatching { recognizer.close() }
             runCatching { translator.close() }
