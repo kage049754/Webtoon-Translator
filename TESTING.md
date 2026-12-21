@@ -38,7 +38,7 @@ JVM tests cover incremental UTF-8 chunk splitting (including CJK text and supple
 - Verify recognizer requests are limited to two in flight and clients are closed only after all active leases are released.
 - In Fast mode, verify distinctive Japanese/Korean detection retires unused script clients; changed/mixed-script fallback must recreate the needed recognizers without missing text.
 - Verify Chinese and unknown/ambiguous scripts retain full recognizer coverage, and Full mode continues to run all four recognizers.
-- Verify new installs default to Fast while saved Full and legacy balanced/quality values remain Full.
+- Verify new installs default to Fast while saved Full and legacy balanced/quality values remain Full. Confirm the floating overlay and Image Translation Studio both honor the same saved setting.
 - Profile cold/warm scan latency, CPU time, peak Java/native memory, and battery on representative low-end physical devices. Do not claim a performance gain without before/after device measurements.
 
 ## ZIP/CBZ archive reader validation
