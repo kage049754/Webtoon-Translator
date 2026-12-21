@@ -180,12 +180,21 @@ internal object ComicArchiveZipReader {
         limits: ComicArchiveLimits = ComicArchiveLimits()
     ): ByteArray {
         require(page.entryOrdinal >= 0) { "Page ordinal must not be negative" }
-        if (page.sizeBytes > limits.maxEntryBytes) {
+        if (page.entryOrdinal >= limits.maxEntries) {
+            throw ComicArchiveLimitExceededException("Selected page ordinal exceeds the archive entry limit")
+        }
+        if (page.sizeBytes < 3L || page.sizeBytes > limits.maxEntryBytes ||
+            page.sizeBytes > Int.MAX_VALUE.toLong()
+        ) {
             throw ComicArchiveLimitExceededException("Selected page exceeds the page-size safety limit")
         }
 
         var totalUncompressedBytes = 0L
         var entryOrdinal = 0
+        var pageCount = 0
+        var selectedBytes: ByteArray? = null
+        val buffer = ByteArray(BUFFER_SIZE)
+        val header = ByteArray(12)
 
         MaxBytesInputStream(input, limits.maxArchiveBytes).use { boundedInput ->
             ZipInputStream(boundedInput).use { zip ->
@@ -210,15 +219,11 @@ internal object ComicArchiveZipReader {
                         throw IOException("Selected archive page format changed")
                     }
 
-                    val output = if (selected) {
-                        ByteArrayOutputStream(page.sizeBytes.coerceAtMost(64L * 1024L).toInt())
-                    } else {
-                        null
-                    }
-                    val header = ByteArray(12)
+                    java.util.Arrays.fill(header, 0)
                     var headerBytes = 0
                     var entrySize = 0L
-                    val buffer = ByteArray(BUFFER_SIZE)
+                    val output = if (selected) ByteArray(page.sizeBytes.toInt()) else null
+                    var outputOffset = 0
 
                     while (true) {
                         val count = zip.read(buffer)
@@ -243,25 +248,38 @@ internal object ComicArchiveZipReader {
                             System.arraycopy(buffer, 0, header, headerBytes, copyCount)
                             headerBytes += copyCount
                         }
-                        output?.write(buffer, 0, count)
+                        if (output != null) {
+                            if (outputOffset > output.size - count) {
+                                throw IOException("Selected archive page size changed")
+                            }
+                            System.arraycopy(buffer, 0, output, outputOffset, count)
+                            outputOffset += count
+                        }
                     }
                     zip.closeEntry()
 
+                    if (format != null && hasSignature(format, header, headerBytes)) {
+                        pageCount++
+                        if (pageCount > limits.maxPages) {
+                            throw ComicArchiveLimitExceededException("Archive contains too many comic pages")
+                        }
+                    }
+
                     if (selected) {
-                        if (entrySize != page.sizeBytes) {
+                        if (entrySize != page.sizeBytes || outputOffset != output.size) {
                             throw IOException("Selected archive page size changed")
                         }
                         if (format == null || !hasSignature(format, header, headerBytes)) {
                             throw IOException("Selected archive entry is not a supported image")
                         }
-                        return output?.toByteArray()
-                            ?: throw IOException("Selected archive page could not be read")
+                        selectedBytes = output
                     }
                 }
             }
         }
 
-        throw IOException("Selected comic page was not found in the archive")
+        return selectedBytes
+            ?: throw IOException("Selected comic page was not found in the archive")
     }
 
     private fun formatForName(entryName: String): ComicArchiveImageFormat? {
