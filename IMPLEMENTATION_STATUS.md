@@ -214,3 +214,13 @@ Last updated: 2026-12-21
 - Run #537 artifact: `irisora-android-test-results`, ID `17422363096`, ZIP size 22,345 bytes; expires 2027-01-04.
 - Overlay visual layout still requires physical-device and screenshot-based verification across narrow bubbles, vertical writing, dynamic font scaling, and OEM font fallback.
 - A fresh milestone APK is requested for the merged Unicode-safe overlay implementation; it must pass the full fast-validation, emulator, APK checksum, and artifact checks before it is considered current.
+
+
+## ARISE continuation — grapheme-cluster-safe overlay wrapping
+
+- Branch: `fix/irisora-grapheme-safe-overlay`, based on merged milestone `de2368944be327b0b4a844cd1bba79e4a0443157`.
+- Improvement: replace code-point-only wrapping boundaries with Android ICU character BreakIterator boundaries. This prevents splitting combining sequences, emoji skin-tone modifiers, variation selectors, regional-indicator flags, and zero-width-joiner emoji families.
+- The app's `minSdk` is 24; Android ICU `BreakIterator.getCharacterInstance(Locale)` is available from API 24. See the [Android ICU BreakIterator API](https://developer.android.com/reference/android/icu/text/BreakIterator).
+- Added Android instrumentation cases for combining marks, ZWJ emoji, flags, variation selectors, skin-tone modifiers, mixed CJK/emoji text, and supplementary Han characters. The synthetic fixtures remain in memory.
+- JVM tests cover script detection and Latin word tokenization without invoking Android framework APIs.
+- Validation is pending. Do not mark this improvement complete until fast tests, zero-retention guard, Android 14 instrumentation, and the PR-head workflow have passed.
