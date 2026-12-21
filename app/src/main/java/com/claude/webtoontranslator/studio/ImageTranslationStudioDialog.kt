@@ -102,11 +102,18 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     val pendingImports = remember { mutableSetOf<Bitmap>() }
     val pendingBitmap = remember { AtomicReference<Bitmap?>(null) }
 
+    fun retireOwnedBitmap(bitmap: Bitmap) {
+        // The import/session owns one lease. Retire first, then release that
+        // ownership lease; active OCR/render leases defer the actual recycle.
+        bitmapRetainer.retire(bitmap)
+        bitmapRetainer.release(bitmap)
+    }
+
     fun discardPendingImport() {
         val bitmap = pendingBitmap.getAndSet(null) ?: return
         synchronized(sessionLock) {
             if (pendingImports.remove(bitmap)) {
-                bitmapRetainer.retire(bitmap)
+                retireOwnedBitmap(bitmap)
             }
         }
     }
@@ -160,12 +167,12 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                         val wasPending = pendingImports.remove(decoded)
                         pendingBitmap.compareAndSet(decoded, null)
                         if (!wasPending || sessionClosed.get()) {
-                            if (wasPending) bitmapRetainer.retire(decoded)
+                            if (wasPending) retireOwnedBitmap(decoded)
                             false
                         } else {
                             val previous = image
                             image = decoded
-                            previous?.let(bitmapRetainer::retire)
+                            previous?.let(::retireOwnedBitmap)
                             true
                         }
                     }
