@@ -15,8 +15,8 @@ internal object ImageImportDecodePolicy {
     const val LOW_RAM_FULL_MAX_EDGE_PIXELS = 3_072
     const val LOW_RAM_FULL_MAX_BITMAP_PIXELS = 9_000_000L
 
-    const val LOW_RAM_FAST_MAX_EDGE_PIXELS = 1_920
-    const val LOW_RAM_FAST_MAX_BITMAP_PIXELS = 4_000_000L
+    const val LOW_RAM_FAST_MAX_EDGE_PIXELS = 2_400
+    const val LOW_RAM_FAST_MAX_BITMAP_PIXELS = 6_000_000L
 
     internal data class DecodeLimits(
         val maxEdgePixels: Int,
