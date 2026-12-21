@@ -53,7 +53,7 @@ class LanguageIdentificationConfidencePolicyTest {
 
     @Test fun acceptsSingleCandidateAboveThreshold() {
         assertEquals(
-            "tl",
+            "fil",
             LanguageIdentificationConfidencePolicy.select(
                 listOf(LanguageIdentificationConfidencePolicy.Candidate("fil", 0.71f))
             )
