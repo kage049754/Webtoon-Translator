@@ -23,12 +23,13 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [x] Import a single image through Android Photo Picker into memory only (PR #28; MIME validation, EXIF orientation, bounded decode: 4,096-pixel maximum edge and 16-million-pixel maximum bitmap).
 - [x] Preview comic pages with aspect-ratio-preserving layout, OCR-aligned translation overlays, pinch zoom/pan, bounded transforms, and accessible zoom/reset controls (PR #28).
 - [x] Recognize OCR blocks and preserve their source-image bounding boxes so translated text remains positioned over its original bubble (PR #28).
-- [ ] Crop a page with drag selection, source-pixel bounds, minimum-size validation, and in-memory bitmap replacement (PR #29 open; equivalent implementation run #489 passed, exact clean-head run #496 still running).
-- [ ] Allow manual OCR correction and re-run translation for an individual bubble (PR #30 open/stacked on crop; run #499 passed, but PR remains unmerged).
-- [x] Display translated results as a session-only overlay/preview; images, OCR text, edits, and translations are not written to the gallery or persistent storage (PR #28; static zero-retention guard passed).
+- [x] Crop a page with drag selection, source-pixel bounds, minimum-size validation, and in-memory bitmap replacement (PR #29; run #506 passed).
+- [x] Allow manual OCR correction and re-run translation for an individual bubble while retaining its original bounding box (PR #30; run #499 passed).
+- [x] Display translated results as a session-only overlay/preview; images, OCR text, edits, and translations are not written to the gallery or persistent storage (PRs #28–#30; zero-retention guards passed).
 - [ ] If explicit export is ever offered, require a deliberate save action and keep it outside the default one-click flow.
 
 ## Phase 3 — Translation quality
+- [x] Translate independent image-studio bubbles concurrently while retaining the two-request ML Kit gate and original OCR reading order (PR #31; run #502 passed).
 - [ ] Context-aware translation using neighboring bubbles and reading order.
 - [ ] Glossary and user terminology overrides.
 - [ ] Keep OCR corrections and glossary edits in active session memory only; discard them when the session ends.
