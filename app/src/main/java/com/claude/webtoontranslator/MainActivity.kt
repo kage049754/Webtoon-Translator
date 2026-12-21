@@ -377,6 +377,7 @@ fun MainScreen(
     val offlineModelManager = remember { OfflineLanguageModelManager() }
     var installedOfflineLanguages by remember { mutableStateOf<Set<String>>(emptySet()) }
     var showSettings by remember { mutableStateOf(false) }
+    var showImageStudio by remember { mutableStateOf(false) }
     var showOnlineConsent by remember { mutableStateOf(false) }
     var geminiKeyInput by remember(geminiApiKey) { mutableStateOf(geminiApiKey) }
     var showGeminiKey by remember { mutableStateOf(false) }
@@ -683,6 +684,22 @@ fun MainScreen(
                 }
             }
 
+            Spacer(Modifier.height(10.dp))
+
+            OutlinedButton(
+                onClick = { showImageStudio = true },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Text(
+                    "Translate an Image",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
             Spacer(
                 modifier =
                     Modifier.height(12.dp)
@@ -984,6 +1001,12 @@ fun MainScreen(
                     containerColor = MaterialTheme.colorScheme.surface,
                     titleContentColor = MaterialTheme.colorScheme.onSurface,
                     textContentColor = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            if (showImageStudio) {
+                ImageTranslationStudioDialog(
+                    onDismiss = { showImageStudio = false }
                 )
             }
 
