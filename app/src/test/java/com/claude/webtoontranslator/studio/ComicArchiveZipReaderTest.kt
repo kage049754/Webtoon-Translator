@@ -32,7 +32,7 @@ class ComicArchiveZipReaderTest {
         assertEquals(3, index.pages[1].entryOrdinal)
         assertEquals(ComicArchiveImageFormat.WEBP, index.pages[1].format)
         assertEquals(
-            "metadata".length + firstPng.size + "ignored".length + secondWebp.size,
+            ("metadata".length + firstPng.size + "ignored".length + secondWebp.size).toLong(),
             index.totalUncompressedBytes
         )
     }
@@ -59,10 +59,14 @@ class ComicArchiveZipReaderTest {
     fun duplicateEntryNamesRemainAddressableByOrdinal() {
         val first = pngFixture(13)
         val second = pngFixture(19)
-        val bytes = createArchive(
+        val uniqueNamesArchive = createArchive(
             "page.png" to first,
-            "page.png" to second
+            "copy.png" to second
         )
+        // ZipOutputStream rejects duplicate names. Replacing the same-length
+        // UTF-8 name in both local and central directory records creates a
+        // valid duplicate-name archive without altering compressed payloads.
+        val bytes = replaceAscii(uniqueNamesArchive, "copy.png", "page.png")
         val index = ComicArchiveZipReader.index(ByteArrayInputStream(bytes))
 
         assertEquals(2, index.pages.size)
@@ -213,6 +217,26 @@ class ComicArchiveZipReaderTest {
 
         assertTrue(index.pages.isEmpty())
         assertEquals(0L, index.totalUncompressedBytes)
+    }
+
+    private fun replaceAscii(source: ByteArray, from: String, to: String): ByteArray {
+        require(from.length == to.length)
+        val result = source.copyOf()
+        val fromBytes = from.toByteArray(Charsets.UTF_8)
+        val toBytes = to.toByteArray(Charsets.UTF_8)
+        var offset = 0
+        while (offset <= result.size - fromBytes.size) {
+            val matches = fromBytes.indices.all { index ->
+                result[offset + index] == fromBytes[index]
+            }
+            if (matches) {
+                System.arraycopy(toBytes, 0, result, offset, toBytes.size)
+                offset += toBytes.size
+            } else {
+                offset++
+            }
+        }
+        return result
     }
 
     private fun createArchive(vararg entries: Pair<String, ByteArray>): ByteArray {
