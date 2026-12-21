@@ -36,6 +36,9 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Test transient dependency retry helper
+        run: bash scripts/test_gradle_retry.sh
+
       - name: Run unit tests
         run: bash scripts/gradle_retry.sh gradle testDebugUnitTest --no-daemon --stacktrace
 

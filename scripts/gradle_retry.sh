@@ -6,7 +6,7 @@ if [[ $# -eq 0 ]]; then
   exit 2
 fi
 
-max_attempts="${GRADLE_RETRY_MAX_ATTEMPTS:-3}"
+max_attempts="${GRADLE_RETRY_MAX_ATTEMPTS:-5}"
 delay_seconds="${GRADLE_RETRY_BASE_DELAY_SECONDS:-15}"
 attempt=1
 
@@ -32,7 +32,7 @@ while (( attempt <= max_attempts )); do
 
   rm -f "$log_file"
   if (( attempt == max_attempts )); then
-    echo "Maven Central rate limiting persisted after ${max_attempts} attempts." >&2
+    echo "Dependency repository rate limiting persisted after ${max_attempts} attempts." >&2
     exit "$command_status"
   fi
 
