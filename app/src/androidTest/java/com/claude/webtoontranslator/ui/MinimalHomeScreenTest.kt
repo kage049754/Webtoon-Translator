@@ -48,6 +48,9 @@ class MinimalHomeScreenTest {
         composeRule.onNodeWithText("Source language").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Auto-detect").performScrollTo().performClick()
         composeRule.onNodeWithText("Japanese (ja)").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Japanese (ja)").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("Japanese (ja)").assertIsDisplayed()
     }
 
