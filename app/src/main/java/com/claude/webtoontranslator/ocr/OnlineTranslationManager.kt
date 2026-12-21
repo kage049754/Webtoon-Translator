@@ -57,9 +57,9 @@ class OnlineTranslationManager {
 
     private val languageIdentifier =
         LanguageIdentification.getClient()
-    private val languageIdentifierRetainer = InFlightResourceRetainer<LanguageIdentifier> {
-        runCatching { it.close() }
-    }
+    private val languageIdentifierRetainer = InFlightResourceRetainer<LanguageIdentifier>(
+        closeResource = { identifier -> runCatching { identifier.close() } }
+    )
 
     private val requestSlots = Semaphore(MAX_CONCURRENT_REQUESTS)
     private val cancellableHttpRequest = CancellableHttpRequest()
