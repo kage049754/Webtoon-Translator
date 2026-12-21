@@ -6,7 +6,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [x] Confirm product identity: IRISORA — Stories Beyond Language.
 - [x] Define GODHOOD engineering constitution and ARISE execution protocol.
 - [ ] Apply monochrome brand system consistently across launcher, app shell, dialogs, and notifications (launcher, in-app header, and notification status-bar icon use the monochrome mark; dialogs and remaining surfaces still need review).
-- [ ] Keep the launch screen focused on mode, performance, and primary actions; keep privacy, language coverage, and permission explanations in Settings/About. Preserve the explicit online consent prompt at the start of every online overlay session.
+- [x] Keep the launch screen focused on mode, performance, and primary actions; keep privacy, language coverage, and permission explanations in Settings/About. Preserve the explicit online consent prompt at the start of every online overlay session (PR #47; Android 14 UI tests passed).
 - [x] Establish automated unit-test baseline and regression checks (54 JVM unit-test cases cover OCR sanitization, consent, reading order, recognizer selection, script detection, cancellation, resource cleanup, capture geometry, duplicate starts, and OCR concurrency; four Android instrumentation fixtures cover Spanish, Korean, Japanese, and Chinese OCR. An Android 14 emulator workflow now executes them; physical-device coverage remains outstanding; milestone APK production waits for fast validation and emulator tests).
 - [x] Document architecture, data flows, permissions, and provider privacy (`ARCHITECTURE.md`; implementation facts reviewed against the manifest, activity, managers, and settings store).
 
@@ -118,6 +118,7 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - [ ] Confirm the temporary scaled bitmap is recycled on success, cancellation, OCR failure, and out-of-memory failure without retaining source pages beyond the session.
 
 ### OCR detection and replacement reliability (active priority)
+- [x] Prevent Han-dominant OCR text from being confidently accepted as English when language identification returns `en`; preserve uncertainty unless a non-English signal is available, in both offline and online translation (PR #47, run #767).
 - [ ] Validate page-context language identification for short Filipino, Spanish, French, Indonesian, Japanese, Korean, and Chinese speech bubbles; ensure clear scripts override incorrect English predictions.
 - [ ] Compare OCR line confidence selection across Latin/Kana/Hangul/Han fixtures and measure text recovery, duplicate suppression, and bounding-box alignment.
 - [ ] Verify no-result UI distinguishes no detected text from detected-but-untranslated text and gives an actionable source-model hint.

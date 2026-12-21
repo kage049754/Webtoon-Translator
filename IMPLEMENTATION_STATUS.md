@@ -1,6 +1,6 @@
 # IRISORA Implementation Status
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 ## Repository baseline
 
@@ -396,9 +396,13 @@ Last updated: 2026-12-21
 - Physical-device memory, speed, and accuracy measurements remain outstanding; emulator validation is not represented as a physical-device benchmark.
 
 
-## ARISE continuation — minimal startup and information placement (2026-12-22)
+## PR #47 — language identification and minimal home (2026-12-22)
 
-- Reworked the launch screen into a compact control surface: IRISORA branding, one Offline/Online switch, a Fast/Full selector, and Start Overlay, Scan Area, and Translate an Image actions.
-- Removed the long product, privacy, permission, and performance paragraphs from the launch screen. Their explanations now live under Settings → About IRISORA / Privacy & data / Permissions.
-- Per-session online approval remains a separate mandatory confirmation when the user starts an online overlay; the compact switch does not grant consent by itself.
-- The Settings content and launch layout are committed on `ui/irisora-minimal-home`; UI build and emulator validation are pending. No APK or runtime success is claimed for this change yet.
+- Merge commit: `a89f4ae24312c562648e76af3185b54146b86e56`.
+- Han-dominant OCR text is no longer accepted as English solely because ML Kit's statistical page/line identifier returns `en`. If no non-English page or line signal exists, detection remains unknown rather than silently showing English. This policy applies to offline and online source-language detection.
+- Added regression coverage for Han-dominant source-language resolution, non-English page hints, and combined short Spanish dialogue. The Spanish page fixture uses the real ML Kit language-identification client.
+- Simplified the launch screen to IRISORA branding, an Offline/Online switch, a Fast/Full selector, and Start Overlay, Scan Area, and Translate an Image actions.
+- Moved capability, privacy, no-history, provider-handling, and permission explanations to Settings → About IRISORA / Privacy & data / Permissions.
+- Selecting Online does not grant network consent. The explicit per-session approval dialog remains required when starting an online overlay.
+- Run #767 / ID `50860464193`: fast validation and the zero-retention guard passed; the guard scanned 48 production Kotlin files and 20 reviewed settings keys. Android 14 instrumentation: 16 passed, 0 failures, 0 errors, 0 skipped. Test artifact: `17462483788`.
+- The merged push workflow skipped the milestone APK job because its merge commit did not include the `[build-apk]` trigger marker. A documentation/status commit with that marker is being used to request the APK build; no APK is claimed from run #767.

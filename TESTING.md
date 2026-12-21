@@ -109,3 +109,5 @@ Fixtures are generated in memory. Do not add real user comic pages, OCR text, or
 - Verify privacy, no-history, online-provider handling, supported-language and permission explanations are present in Settings/About rather than repeated on launch.
 - Verify choosing Online does not grant network consent; Start Overlay must still show the per-session approval prompt before OCR text can be sent.
 - Verify mode and performance choices remain persisted and that the three primary actions retain their prior navigation and behavior.
+- Android 14 instrumentation (PR #47 / run #767): `MinimalHomeScreenTest.homeShowsOnlyPrimaryControlsAndModeSelectors` and `privacyAndAboutExplanationsAreAvailableInSettings` both passed.
+- The same Android 14 run passed all 16 instrumentation tests: 0 failures, 0 errors, 0 skipped.
