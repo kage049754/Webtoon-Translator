@@ -12,7 +12,7 @@ internal object LanguageIdentificationSamplePolicy {
     fun buildSample(texts: Iterable<String>): String {
         val parts = texts.asSequence()
             .map { text ->
-                text.replace("\\u0000", "")
+                text.replace("\u0000", "")
                     .replace(Regex("[\\t\\r\\n]+"), " ")
                     .replace(Regex("\\s{2,}"), " ")
                     .trim()

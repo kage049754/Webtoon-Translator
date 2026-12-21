@@ -160,16 +160,8 @@ class OnlineTranslationManager {
             result
         }
 
-    /** Convert ML Kit tags to provider source codes, including Filipino's three-letter alias. */
-    private fun normalizeLanguage(code: String?): String? {
-        if (code.isNullOrBlank() || code.equals("und", ignoreCase = true)) return null
-        val normalized = code.lowercase(Locale.ROOT)
-            .substringBefore("-")
-            .substringBefore("_")
-            .trim()
-        val mapped = if (normalized == "fil") "tl" else normalized
-        return mapped.takeIf { it.length == 2 }
-    }
+    private fun normalizeLanguage(code: String?): String? =
+        LanguageCodePolicy.normalizeForOnlineProvider(code)
 
     private suspend fun identifyLanguage(text: String): String? {
         val detected = try {
