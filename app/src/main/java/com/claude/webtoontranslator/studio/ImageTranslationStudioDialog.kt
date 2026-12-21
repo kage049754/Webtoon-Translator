@@ -302,6 +302,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                     val decoded = ImageSessionImporter.decode(
                         context = context,
                         uri = uri,
+                        performanceMode = performanceMode,
                         onDecoded = ::registerPendingBitmap
                     )
                     currentCoroutineContext().ensureActive()
@@ -312,6 +313,9 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                     discardPendingImport()
                     if (!sessionClosed.get()) statusMessage = "Image import cancelled."
                     throw cancelled
+                } catch (_: OutOfMemoryError) {
+                    discardPendingImport()
+                    statusMessage = "This image is too large for available memory. Try Fast mode or a smaller page."
                 } catch (_: Exception) {
                     discardPendingImport()
                     statusMessage = "The image could not be opened. Choose another image."
