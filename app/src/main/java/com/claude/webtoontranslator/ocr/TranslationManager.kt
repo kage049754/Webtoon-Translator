@@ -3,6 +3,9 @@ package com.claude.webtoontranslator.ocr
 import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.languageid.LanguageIdentification
+import com.google.mlkit.nl.languageid.LanguageIdentifier
+import com.claude.webtoontranslator.util.InFlightResourceRetainer
+import com.claude.webtoontranslator.util.withLease
 import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.TranslateRemoteModel
 import com.google.mlkit.nl.translate.Translation
@@ -14,6 +17,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Offline manga translation.
@@ -24,6 +28,13 @@ import java.util.concurrent.ConcurrentHashMap
 class TranslationManager {
 
     private val languageIdentifier = LanguageIdentification.getClient()
+    private val languageIdentifierRetainer = InFlightResourceRetainer<LanguageIdentifier>(
+        closeResource = { identifier -> runCatching { identifier.close() } }
+    )
+    private val translatorRetainer = InFlightResourceRetainer<Translator>(
+        closeResource = { translator -> runCatching { translator.close() } }
+    )
+    private val closed = AtomicBoolean(false)
     private val translators = ConcurrentHashMap<String, Translator>()
     private val modelReady = ConcurrentHashMap.newKeySet<String>()
     // OCR can produce many independent bubbles. Bound native translation/model
@@ -48,9 +59,11 @@ class TranslationManager {
                 .map { language ->
                     async {
                         translationSlots.withPermit {
-                            getOrCreateTranslator(language)
-                                .downloadModelIfNeeded(conditions)
-                                .await()
+                            val translator = getOrCreateTranslator(language)
+                            translatorRetainer.withLease(translator) {
+                                translator.downloadModelIfNeeded(conditions)
+                                    .awaitToCompletionOnCancellation()
+                            }
                             modelReady += language
                         }
                     }
@@ -59,14 +72,21 @@ class TranslationManager {
         }
     }
 
-    private fun getOrCreateTranslator(sourceLanguage: String): Translator =
-        translators.computeIfAbsent(sourceLanguage) { _ ->
+    private fun getOrCreateTranslator(sourceLanguage: String): Translator {
+        check(!closed.get()) { "TranslationManager is closed" }
+        val translator = translators.computeIfAbsent(sourceLanguage) { _ ->
             val options = TranslatorOptions.Builder()
                 .setSourceLanguage(sourceLanguage)
                 .setTargetLanguage(TranslateLanguage.ENGLISH)
                 .build()
             Translation.getClient(options)
         }
+        if (closed.get()) {
+            translatorRetainer.retire(translator)
+            throw IllegalStateException("TranslationManager is closed")
+        }
+        return translator
+    }
 
     suspend fun detectAndTranslate(text: String): TranslationResult? =
         translationSlots.withPermit { detectAndTranslateWithPermit(text) }
@@ -79,7 +99,10 @@ class TranslationManager {
         // snippets. Use ML Kit language identification only for Latin text.
         val language = detectScriptLanguage(cleanText) ?: run {
             val detected = try {
-                languageIdentifier.identifyLanguage(cleanText).await()
+                languageIdentifierRetainer.withLease(languageIdentifier) {
+                    languageIdentifier.identifyLanguage(cleanText)
+                        .awaitToCompletionOnCancellation()
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -111,9 +134,9 @@ class TranslationManager {
                 modelReady += language
             }
 
-            val translated = translator.translate(cleanText).await()
-                .replace(Regex("\\s{2,}"), " ")
-                .trim()
+            val translated = translatorRetainer.withLease(translator) {
+                translator.translate(cleanText).awaitToCompletionOnCancellation()
+            }.replace(Regex("\\s{2,}"), " ").trim()
 
             if (translated.isBlank()) return null
 
@@ -150,8 +173,11 @@ class TranslationManager {
             ?.let(::mapToMlKitLanguage)
 
     fun close() {
-        closeEachSafely(listOf(languageIdentifier)) { it.close() }
-        closeEachSafely(translators.values) { it.close() }
+        if (!closed.compareAndSet(false, true)) return
+        languageIdentifierRetainer.retire(languageIdentifier)
+        translators.values.toList().forEach { translator ->
+            translatorRetainer.retire(translator)
+        }
         translators.clear()
         modelReady.clear()
     }

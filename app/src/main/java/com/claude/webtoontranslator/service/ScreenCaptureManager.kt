@@ -13,6 +13,7 @@ import android.os.Looper
 import android.util.DisplayMetrics
 import android.view.Display
 import android.view.WindowManager
+import com.claude.webtoontranslator.util.InFlightResourceRetainer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -30,9 +31,12 @@ class ScreenCaptureManager(
     private val windowManager = context.getSystemService(WindowManager::class.java)
         ?: throw IllegalStateException("Window manager unavailable")
     private val captureLock = Any()
-    private val readerRetainer = InFlightResourceRetainer<ImageReader> { reader ->
-        runCatching { reader.close() }
-    }
+    // captureLock serializes reader lookup/lease acquisition against retirement.
+    // Closed readers therefore need not be retained in the helper's identity set.
+    private val readerRetainer = InFlightResourceRetainer<ImageReader>(
+        closeResource = { reader -> runCatching { reader.close() } },
+        rememberClosedResources = false
+    )
     private val handler = Handler(Looper.getMainLooper())
 
     @Volatile private var imageReader: ImageReader? = null

@@ -1,4 +1,4 @@
-package com.claude.webtoontranslator.service
+package com.claude.webtoontranslator.util
 
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -10,6 +10,7 @@ import java.util.IdentityHashMap
  * must still have independent lifetimes.
  */
 internal class InFlightResourceRetainer<T : Any>(
+    private val rememberClosedResources: Boolean = true,
     private val closeResource: (T) -> Unit
 ) {
     private val lock = Any()
@@ -33,7 +34,7 @@ internal class InFlightResourceRetainer<T : Any>(
             if ((activeLeases[resource] ?: 0) > 0) {
                 retired.add(resource)
             } else {
-                closed.add(resource)
+                if (rememberClosedResources) closed.add(resource)
                 closeResource(resource)
             }
         }
@@ -50,9 +51,25 @@ internal class InFlightResourceRetainer<T : Any>(
             }
 
             activeLeases.remove(resource)
-            if (retired.remove(resource) && closed.add(resource)) {
+            if (retired.remove(resource)) {
+                if (rememberClosedResources) closed.add(resource)
                 closeResource(resource)
             }
         }
+    }
+}
+
+/**
+ * Keeps a resource alive across a suspend operation, releasing it on every exit path.
+ */
+internal suspend fun <T : Any, R> InFlightResourceRetainer<T>.withLease(
+    resource: T,
+    operation: suspend () -> R
+): R {
+    acquire(resource)
+    return try {
+        operation()
+    } finally {
+        release(resource)
     }
 }

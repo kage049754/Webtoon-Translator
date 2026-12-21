@@ -1,4 +1,4 @@
-package com.claude.webtoontranslator.service
+package com.claude.webtoontranslator.util
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows

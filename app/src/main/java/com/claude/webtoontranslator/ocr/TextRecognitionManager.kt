@@ -2,6 +2,8 @@ package com.claude.webtoontranslator.ocr
 
 import android.graphics.Bitmap
 import android.graphics.Rect
+import com.claude.webtoontranslator.util.InFlightResourceRetainer
+import com.claude.webtoontranslator.util.withLease
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
@@ -14,7 +16,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.tasks.await
 
 /** A merged OCR region ready for translation and overlay rendering. */
 data class TextBlockResult(
@@ -43,6 +44,12 @@ class TextRecognitionManager {
     // Full-coverage mode can use four script recognizers. Keep at most two ML Kit
     // requests active at once to limit native bitmap/model pressure on low-memory phones.
     private val recognizerSlots = OcrRecognizerConcurrencyGate(maxConcurrent = 2)
+
+    private val recognizerRetainer = InFlightResourceRetainer<TextRecognizer>(
+        closeResource = { recognizer ->
+            runCatching { recognizer.close() }
+        }
+    )
 
     @Volatile private var preferredScript: String? = null
 
@@ -172,7 +179,11 @@ class TextRecognitionManager {
             async {
                 recognizerSlots.withPermit {
                     try {
-                        extractLines(recognizer.process(image).await())
+                        recognizerRetainer.withLease(recognizer) {
+                            extractLines(
+                                recognizer.process(image).awaitToCompletionOnCancellation()
+                            )
+                        }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (_: Exception) {
@@ -275,6 +286,8 @@ class TextRecognitionManager {
     }
 
     fun close() {
-        closeEachSafely(recognizers) { it.second.close() }
+        recognizers.forEach { (_, recognizer) ->
+            recognizerRetainer.retire(recognizer)
+        }
     }
 }

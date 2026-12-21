@@ -1,13 +1,15 @@
 package com.claude.webtoontranslator.ocr
 
 import com.google.mlkit.nl.languageid.LanguageIdentification
+import com.google.mlkit.nl.languageid.LanguageIdentifier
+import com.claude.webtoontranslator.util.InFlightResourceRetainer
+import com.claude.webtoontranslator.util.withLease
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -55,6 +57,9 @@ class OnlineTranslationManager {
 
     private val languageIdentifier =
         LanguageIdentification.getClient()
+    private val languageIdentifierRetainer = InFlightResourceRetainer<LanguageIdentifier>(
+        closeResource = { identifier -> runCatching { identifier.close() } }
+    )
 
     private val requestSlots = Semaphore(MAX_CONCURRENT_REQUESTS)
     private val cancellableHttpRequest = CancellableHttpRequest()
@@ -85,9 +90,10 @@ class OnlineTranslationManager {
              * First try ML Kit language identification.
              */
             val detectedLanguage = try {
-                languageIdentifier
-                    .identifyLanguage(cleanText)
-                    .await()
+                languageIdentifierRetainer.withLease(languageIdentifier) {
+                    languageIdentifier.identifyLanguage(cleanText)
+                        .awaitToCompletionOnCancellation()
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -462,7 +468,6 @@ class OnlineTranslationManager {
      * Release ML Kit resources.
      */
     fun close() {
-
-        languageIdentifier.close()
+        languageIdentifierRetainer.retire(languageIdentifier)
     }
 }
