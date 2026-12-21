@@ -181,13 +181,13 @@ class TranslationOverlayView(context: Context) : View(context) {
             } else if (current.isEmpty() && textPaint.measureText(token) > maxWidth) {
                 // Force-break an unusually long word.
                 var piece = StringBuilder()
-                for (codePoint in OverlayTextTokenPolicy.splitCodePoints(token)) {
-                    val next = piece.toString() + codePoint
+                for (grapheme in OverlayTextTokenPolicy.splitGraphemeClusters(token)) {
+                    val next = piece.toString() + grapheme
                     if (piece.isNotEmpty() && textPaint.measureText(next) > maxWidth) {
                         lines += piece.toString()
-                        piece = StringBuilder(codePoint)
+                        piece = StringBuilder(grapheme)
                     } else {
-                        piece.append(codePoint)
+                        piece.append(grapheme)
                     }
                 }
                 current = piece
