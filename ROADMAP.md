@@ -88,7 +88,7 @@ Always fix regressions and security/lifecycle issues before adding major feature
 ### Online-mode efficiency and safety backlog
 - [ ] Measure online request count, provider latency, retries, and cancellation under real-world OCR text; optimize without breaking per-bubble alignment or exceeding provider limits.
 - [ ] Validate keyless provider availability and rate-limit behavior; keep API-key providers optional and never silently send content to a different provider.
-- [ ] Benchmark memory and CPU use of response parsing and chunk preparation on low-end devices; retain strict response byte caps and bounded concurrency.
+- [ ] Benchmark memory and CPU use of response parsing and chunk preparation on low-end devices; MyMemory now caps response bodies at 32 KiB and Gemini caps request/response bodies at 128 KiB while retaining bounded concurrency.
 
 
 ### ZIP/CBZ archive-reader groundwork
@@ -104,3 +104,9 @@ Always fix regressions and security/lifecycle issues before adding major feature
 ### Low-resource OCR progress
 - [ ] Verify lazy recognizer creation and Fast-mode client retirement on Android 14 emulator and physical low-end devices. Full coverage must continue to run every selected recognizer; Fast mode must still recreate clients when a different/mixed script needs fallback.
 - [ ] Record cold-start and warm-scan latency, peak Java/native memory, CPU time, and battery impact before marking a performance gain complete.
+
+
+### Lazy language-identification resources
+- [ ] Validate that Latin and ambiguous Han-only text lazily allocates Language Identification, while distinctive Korean/Japanese script text can use script detection without creating that extra client.
+- [ ] Verify close/cleanup races with active language-ID requests on emulator and physical devices; record native memory before and after session close.
+- [ ] Keep optional online providers bounded by request and response bytes. Verify provider errors and oversize results fail safely without retaining OCR text or triggering undisclosed provider fallback.
