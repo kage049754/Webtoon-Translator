@@ -13,7 +13,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 ## Phase 1 — Stabilize existing translator
 - [ ] Audit MediaProjection and foreground-service lifecycle across Android versions (partial hardening merged: capture initialization failure stops the service; capture/projection cleanup is idempotent; duplicate starts are rejected; scan jobs are cancelled before SDK cleanup; selector state prevents overlapping scans; default-display and Android 14 captured-content size changes resize the capture pipeline; Android-version matrix and device runtime remain unverified).
 - [ ] Audit OCR recognizer selection, concurrency, deduplication, reading order, and memory pressure. Reading-order, Fast-mode selection, script detection, and a two-request concurrency gate have pure Kotlin tests; ML Kit runtime behavior and measured performance remain unverified.
-- [x] Add representative multilingual image-based OCR regression fixtures (four in-memory Android instrumentation tests cover accented Spanish/Latin, Korean/Hangul, Japanese/Kana, and Chinese/Han; run #338 compiled them successfully; actual device OCR accuracy remains unverified until connectedDebugAndroidTest runs).
+- [x] Add representative multilingual image-based OCR regression fixtures (four in-memory Android instrumentation tests cover accented Spanish/Latin, Korean/Hangul, Japanese/Kana, and Chinese/Han; run #529 executed all four on Android 14 emulator (4 passed, 0 failures); physical-device OCR accuracy remains unverified).
 - [ ] Improve cancellation, retry, timeout, and provider error handling (partial fixes merged in PRs #4 and #6: offline model inventory propagates coroutine cancellation; overlay shutdown cancels scan jobs before closing ML Kit clients; three tests each cover cancellation and independent resource cleanup).
 - [ ] Validate offline model download/install/remove and supported language pairs (Latin-script Spanish/French text now defers to ML Kit language identification instead of being assumed English; six policy tests passed in run #297).
 - [x] Add a screen-reader text summary and polite live updates for translated overlay content (run #237 passed; individual virtual nodes and device-level TalkBack behavior remain).
@@ -68,3 +68,11 @@ This is a permanent, recurring workstream, not a one-time milestone. Every ARISE
 ## Execution order
 
 Always fix regressions and security/lifecycle issues before adding major features. Work in small increments; update this roadmap as evidence changes. At every development cycle, independently research and prioritize improvements rather than waiting for new user instructions. Keep the roadmap living, but do not inflate it with speculative features: each new item must have a clear user or engineering benefit, a reason to do it, and a way to verify it.
+
+
+### Latest merged milestone evidence
+- PR #32 merged: `70e41462d47cbd4f92753cec1b0302b3c76a6980` (session-only preferred terminology).
+- PR #33 merged: `d7dbc6d17f801eb1074fbfb5ecb8feafab4b9f94` (Android 14 emulator OCR execution and gated APK workflow).
+- Run #529 passed unit tests, zero-retention guard, all four Android 14 OCR instrumentation fixtures, APK assembly, checksum verification, and artifact upload.
+- APK SHA-256: `2bbc2c7d6dc090baeabf404c88714466d2800962a5e148016dca0377ce54c806`; artifact ID `17419854110`.
+- Emulator OCR report: 4 tests passed, 0 failures. Physical-device and full overlay runtime verification remain outstanding.
