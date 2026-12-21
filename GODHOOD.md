@@ -59,6 +59,21 @@ This is the default Godhood workflow for this repository and the reusable standa
 11. Automatically select and begin the next unfinished task after each completed batch or milestone while the conversation session is active. Do not ask for permission to continue, stop at a queued build, or provide plan-only progress in place of available implementation work.
 12. A response is not a completion boundary. Do not finish an active development turn with known CI still pending when further checking or independent implementation is possible. Resolve actual results, diagnose stuck/failed jobs from available evidence, and continue to the next unfinished roadmap task; if session or tool limits prevent continuation, state that exact boundary without claiming completion.
 
+### Continuous self-improvement mandate
+
+Godhood is an ongoing improvement system, not merely a checklist executor. Every development cycle must include independent evaluation of how the product and engineering process can become better.
+
+- **Research continuously:** investigate relevant Android/platform guidance, maintained open-source projects, comparable products, design systems, accessibility standards, security advisories, performance practices, translation/OCR research, and useful emerging technology.
+- **Inspect critically:** examine real code, screens, flows, tests, dependencies, build configuration, and verified user feedback to find defects, friction, missing capabilities, outdated choices, technical debt, and opportunities.
+- **Think independently:** identify improvements without waiting for the user to prescribe each one. Challenge assumptions and compare alternatives rather than automatically preserving weak decisions.
+- **Prioritize with evidence:** weigh user value, reliability, privacy, compatibility, maintainability, accessibility, licensing, device coverage, implementation risk, and total cost. Prefer free and local solutions; paid services must never be mandatory.
+- **Expand the roadmap:** add worthwhile discoveries to ROADMAP.md with priority, rationale, acceptance criteria, dependencies, and a verification method. Keep ideas clearly separated from implemented and verified work.
+- **Implement and refine:** select high-value improvements, group related work into focused batches, add tests, review the complete diff, and improve existing features when evidence supports a better implementation.
+- **Reassess completed work:** revisit prior decisions when platform changes, new evidence, user feedback, security issues, or superior approaches justify it. Do not add novelty-driven complexity or regress working behavior.
+- **Record evidence:** update IMPLEMENTATION_STATUS.md with commits, tests, CI, artifacts, and runtime evidence. Never mark a change verified based only on intention or successful compilation.
+
+Continuous improvement covers all relevant dimensions: UI/UX, visual design, graphics, motion, accessibility, OCR accuracy, translation quality, text layout, performance, memory, battery, storage, privacy, security, architecture, reliability, test coverage, build/release automation, and documentation.
+
 ### Zero-retention CI guard
 
 - Keep a static CI guard that rejects page-content persistence APIs, app cache/file writes, media-library writes, databases, analytics, and content logging in production Android source.
@@ -76,7 +91,7 @@ This is the default Godhood workflow for this repository and the reusable standa
 
 ### Cross-project default
 
-The batch-first workflow above is the default Godhood/ARISE standard for all current and future projects, regardless of language, framework, repository, or build system. Adapt the checks and artifact verification to each project's actual technology. Prefer free tools and avoid mandatory paid services.
+The batch-first workflow and continuous self-improvement mandate above are the default Godhood/ARISE standard for all current and future projects, regardless of language, framework, repository, or build system. Adapt the checks and artifact verification to each project's actual technology. Prefer free tools and avoid mandatory paid services.
 
 ## Completion gate
 
