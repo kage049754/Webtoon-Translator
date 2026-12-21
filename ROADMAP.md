@@ -33,7 +33,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [ ] Context-aware translation using neighboring bubbles and reading order.
 - [x] Add session-only preferred terminology overrides with case-insensitive literal matching, longest-phrase precedence, and original-translation recomputation (PR #32 merged; run #518 fast validation passed).
 - [x] Keep OCR corrections and terminology edits in active session memory only; discard them when the session ends (PRs #30 and #32; zero-retention guard passed).
-- [ ] Better text layout for vertical writing, CJK line breaking, and mixed scripts (Unicode code-point-safe CJK wrapping and supplementary character handling merged in PR #34; vertical writing and device-level visual verification remain).
+- [ ] Complete Unicode text layout: vertical writing, CJK line breaking, and mixed scripts (code-point-safe wrapping merged in PR #34; grapheme-cluster-safe wrapping for combining marks and emoji sequences is in progress on `fix/irisora-grapheme-safe-overlay`; vertical writing and device-level visual verification remain).
 - [ ] Advanced background restoration/inpainting with a safe fallback.
 
 ## Phase 4 — Reader and batch workflows
