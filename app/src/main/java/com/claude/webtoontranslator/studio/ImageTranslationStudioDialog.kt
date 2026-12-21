@@ -354,7 +354,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                     )
                 }
 
-                Divider()
+                HorizontalDivider()
 
                 Column(
                     modifier = Modifier
@@ -690,7 +690,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                         }
 
                         if (translations.isNotEmpty()) {
-                            Divider()
+                            HorizontalDivider()
                             Text(
                                 "Translation results",
                                 style = MaterialTheme.typography.titleMedium,
@@ -754,7 +754,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                             }
                         }
 
-                        Divider()
+                        HorizontalDivider()
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
