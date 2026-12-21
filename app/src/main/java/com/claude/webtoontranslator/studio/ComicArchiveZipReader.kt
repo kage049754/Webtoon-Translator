@@ -115,7 +115,6 @@ internal object ComicArchiveZipReader {
                     val format = if (entry.isDirectory) null else formatForName(entry.name)
                     val header = ByteArray(12)
                     var headerBytes = 0
-                    val entryBytes = ByteArrayOutputStream(0)
                     var entrySize = 0L
                     val buffer = ByteArray(BUFFER_SIZE)
 
