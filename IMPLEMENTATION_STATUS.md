@@ -239,8 +239,8 @@ Last updated: 2026-12-21
 - Branch: `feature/irisora-archive-import-core`, based on merged grapheme-safe milestone `c48fe21f6be911e2cb4f43e659dc1c88de29a48f`.
 - Added a ZIP/CBZ streaming index that retains ordered metadata only; it does not extract entries or write comic content to storage.
 - Added on-demand page reads by ZIP entry ordinal, supporting JPEG/PNG/WebP signatures and duplicate filenames, with limits for compressed input, entry count, page count, entry names, per-entry expansion, and total expansion.
-- The page reader was hardened to continue validating the full archive after reading the selected page and now fills one bounded byte array directly rather than growing/copying a ByteArrayOutputStream. This reduces peak transient memory and ensures entries after the selected page cannot bypass limits.
-- Added JVM tests for archive order, MIME validation, signatures, duplicate names, malicious/oversized entries, and resource limits before and after the selected page.
+- The page reader was hardened to continue validating the full archive after reading the selected page and now fills one bounded byte array directly rather than growing/copying a ByteArrayOutputStream. This reduces peak transient memory and ensures entries after the selected page cannot bypass limits. The ZIP stream is wrapped so the remaining central-directory/trailing source bytes are drained through the compressed-size limiter as well.
+- Added JVM tests for archive order, MIME validation, signatures, duplicate names, malicious/oversized entries, resource limits before and after the selected page, and compressed-size enforcement across central-directory/trailing bytes.
 - Earlier branch run #582 / ID `50822053580` passed fast validation but its emulator job and APK job were cancelled when the branch was updated. The current archive-reader revision has not yet completed CI; do not mark it verified until the latest PR-head run passes and its report is inspected.
 - This is backend groundwork only. The archive picker, reader UI, multi-page navigation, and ephemeral batch translation are not yet integrated.
 
