@@ -33,7 +33,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [ ] Context-aware translation using neighboring bubbles and reading order.
 - [x] Add session-only preferred terminology overrides with case-insensitive literal matching, longest-phrase precedence, and original-translation recomputation (PR #32 merged; run #518 fast validation passed).
 - [x] Keep OCR corrections and terminology edits in active session memory only; discard them when the session ends (PRs #30 and #32; zero-retention guard passed).
-- [ ] Complete Unicode text layout: vertical writing, CJK line breaking, and mixed scripts (code-point-safe wrapping merged in PR #34; grapheme-cluster-safe wrapping for combining marks and emoji sequences is in progress on `fix/irisora-grapheme-safe-overlay`; vertical writing and device-level visual verification remain).
+- [ ] Complete Unicode text layout: vertical writing, CJK line breaking, and mixed scripts (code-point-safe wrapping merged in PR #34; grapheme-cluster-safe wrapping for combining marks and emoji sequences merged in PR #36 and verified by runs #555/#557; vertical writing and physical-device visual verification remain).
 - [ ] Advanced background restoration/inpainting with a safe fallback.
 
 ## Phase 4 — Reader and batch workflows
@@ -55,7 +55,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 This is a permanent, recurring workstream, not a one-time milestone. Every ARISE cycle must inspect for new opportunities, research relevant solutions, add worthwhile work to this roadmap, and implement the highest-value improvements.
 
 - [ ] Maintain a recurring UX/UI audit across onboarding, overlay, settings, dialogs, typography, contrast, motion, responsive layouts, and visual consistency; record actionable findings and screenshots where available.
-- [ ] Maintain an accessibility audit covering TalkBack navigation, semantic labels, focus order, touch targets, dynamic text, contrast, reduced motion, and keyboard/switch access. Image Translation Studio status announcements are being upgraded to polite live-region semantics with an Android UI semantics test.
+- [ ] Maintain an accessibility audit covering TalkBack navigation, semantic labels, focus order, touch targets, dynamic text, contrast, reduced motion, and keyboard/switch access. PR #37 adds a polite live-region semantic and an Android UI semantics test for Image Translation Studio status updates; device TalkBack announcement behavior still needs physical-device verification.
 - [ ] Maintain an OCR and translation quality benchmark with representative multilingual comic samples, measurable accuracy/latency metrics, and privacy-safe test fixtures that contain no private user pages.
 - [ ] Profile memory, battery, CPU, storage, and latency on representative low-, mid-, and high-tier Android devices; prioritize measurable regressions and improvements.
 - [ ] Review Android platform changes, dependency updates, security advisories, and ML Kit/provider changes; adopt updates only after compatibility, privacy, license, and cost review.
