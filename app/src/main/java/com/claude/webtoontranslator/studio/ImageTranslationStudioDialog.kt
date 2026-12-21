@@ -29,6 +29,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -68,11 +70,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.claude.webtoontranslator.ocr.OfflineLanguageCatalog
 import com.claude.webtoontranslator.ocr.TextRecognitionManager
 import com.claude.webtoontranslator.ocr.OcrBitmapRect
 import com.claude.webtoontranslator.ocr.OcrBitmapScalePolicy
 import com.claude.webtoontranslator.ocr.TranslationManager
 import com.claude.webtoontranslator.util.SettingsDataStore
+import com.google.mlkit.nl.translate.TranslateLanguage
 import com.claude.webtoontranslator.util.InFlightResourceRetainer
 import com.claude.webtoontranslator.util.withLease
 import kotlinx.coroutines.CancellationException
@@ -104,7 +108,8 @@ private data class StudioTranslation(
     val translatedText: String?,
     val bounds: Rect,
     val rawTranslatedText: String? = translatedText,
-    val sourceLanguage: String? = null
+    val sourceLanguage: String? = null,
+    val sourceLanguageIsManual: Boolean = false
 )
 
 /**
@@ -125,6 +130,16 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     val recognizer = remember { TextRecognitionManager() }
     val translator = remember { TranslationManager() }
+    val sourceLanguageChoices = remember {
+        OfflineLanguageCatalog.sourceLanguageCodes(
+            availableLanguageCodes = TranslateLanguage.getAllLanguages(),
+            targetLanguageCode = TranslateLanguage.ENGLISH
+        )
+    }
+
+    var selectedSourceLanguage by remember { mutableStateOf("auto") }
+    var sourceLanguageMenuExpanded by remember { mutableStateOf(false) }
+    val sourceLanguageOverride = selectedSourceLanguage.takeIf { it != "auto" }
 
     var image by remember { mutableStateOf<Bitmap?>(null) }
     var previewTransform by remember(image) {
@@ -243,7 +258,11 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
             try {
                 val sourceLanguageHint = translations.getOrNull(index)?.sourceLanguage
                 val result = withContext(Dispatchers.Default) {
-                    translator.detectAndTranslate(sourceText, sourceLanguageHint)
+                    translator.detectAndTranslate(
+                        sourceText,
+                        sourceLanguageHint,
+                        sourceLanguageOverride
+                    )
                 }
                 translations = translations.mapIndexed { itemIndex, item ->
                     if (itemIndex == index && item.sourceText == sourceText) {
@@ -253,7 +272,8 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                 result?.translatedText,
                                 termOverrides
                             ),
-                            sourceLanguage = result?.sourceLanguage ?: item.sourceLanguage
+                            sourceLanguage = result?.sourceLanguage ?: sourceLanguageOverride ?: item.sourceLanguage,
+                            sourceLanguageIsManual = sourceLanguageOverride != null
                         )
                     } else {
                         item
@@ -269,6 +289,73 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                 throw cancelled
             } catch (_: Exception) {
                 statusMessage = "The correction could not be translated. Try again."
+            } finally {
+                isBusy = false
+                activeJob = null
+            }
+        }
+    }
+
+    fun retranslatePage(sourceOverride: String?) {
+        if (isBusy || translations.isEmpty()) return
+        val currentItems = translations
+        activeJob?.cancel()
+        activeJob = scope.launch {
+            isBusy = true
+            val selectedLabel = languageDisplayName(sourceOverride) ?: sourceOverride
+            statusMessage = if (sourceOverride == null) {
+                "Re-detecting the page language and translating all bubbles…"
+            } else {
+                "Using $selectedLabel as the source language for this session…"
+            }
+            try {
+                val pageLanguageHint = sourceOverride ?: withContext(Dispatchers.Default) {
+                    translator.detectSourceLanguage(currentItems.map { it.sourceText })
+                }
+                val updated = withContext(Dispatchers.Default) {
+                    coroutineScope {
+                        currentItems.map { item ->
+                            async {
+                                val result = translator.detectAndTranslate(
+                                    text = item.sourceText,
+                                    sourceLanguageHint = pageLanguageHint,
+                                    sourceLanguageOverride = sourceOverride
+                                )
+                                item.copy(
+                                    rawTranslatedText = result?.translatedText,
+                                    translatedText = SessionTerminologyPolicy.apply(
+                                        result?.translatedText,
+                                        termOverrides
+                                    ),
+                                    sourceLanguage = result?.sourceLanguage
+                                        ?: sourceOverride
+                                        ?: pageLanguageHint,
+                                    sourceLanguageIsManual = sourceOverride != null
+                                )
+                            }
+                        }.awaitAll()
+                    }
+                }
+                translations = updated
+                statusMessage = when {
+                    updated.any { !it.translatedText.isNullOrBlank() } && sourceOverride != null ->
+                        "Re-translated with $selectedLabel. This choice applies only until this session closes."
+                    updated.any { !it.translatedText.isNullOrBlank() } ->
+                        "Re-detected the source language and translated the page."
+                    sourceOverride != null ->
+                        "Selected $selectedLabel, but its offline model is not installed or did not return a translation. Install the model in Settings."
+                    pageLanguageHint != null ->
+                        "Detected ${languageDisplayName(pageLanguageHint) ?: pageLanguageHint}, but no usable offline translation was produced."
+                    else ->
+                        "The source language is still uncertain. Select a source language manually or review the recognized text."
+                }
+            } catch (cancelled: CancellationException) {
+                if (!sessionClosed.get()) statusMessage = "Page translation cancelled."
+                throw cancelled
+            } catch (_: OutOfMemoryError) {
+                statusMessage = "Not enough memory to re-translate the page. Try a smaller crop."
+            } catch (_: Exception) {
+                statusMessage = "The page could not be re-translated. Try again."
             } finally {
                 isBusy = false
                 activeJob = null
@@ -313,6 +400,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                     val decoded = ImageSessionImporter.decode(
                         context = context,
                         uri = uri,
+                        performanceMode = performanceMode,
                         onDecoded = ::registerPendingBitmap
                     )
                     currentCoroutineContext().ensureActive()
@@ -396,6 +484,57 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Source language", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text(
+                                "Auto-detect or override for this temporary session",
+                                fontSize = 10.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Box {
+                            OutlinedButton(
+                                onClick = { sourceLanguageMenuExpanded = true },
+                                enabled = !isBusy
+                            ) {
+                                Text(
+                                    if (sourceLanguageOverride == null) "Auto-detect"
+                                    else languageDisplayName(sourceLanguageOverride) ?: sourceLanguageOverride
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = sourceLanguageMenuExpanded,
+                                onDismissRequest = { sourceLanguageMenuExpanded = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Auto-detect") },
+                                    onClick = {
+                                        sourceLanguageMenuExpanded = false
+                                        selectedSourceLanguage = "auto"
+                                        if (translations.isNotEmpty()) retranslatePage(null)
+                                        else statusMessage = "Automatic source-language detection selected."
+                                    }
+                                )
+                                sourceLanguageChoices.forEach { code ->
+                                    DropdownMenuItem(
+                                        text = { Text(languageDisplayName(code) ?: code) },
+                                        onClick = {
+                                            sourceLanguageMenuExpanded = false
+                                            selectedSourceLanguage = code
+                                            if (translations.isNotEmpty()) retranslatePage(code)
+                                            else statusMessage = "${languageDisplayName(code) ?: code} selected for this temporary session."
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
 
                     val currentImage = image
                     if (currentImage == null) {
@@ -742,8 +881,13 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        item.sourceLanguage?.let { "Detected language · ${languageDisplayName(it) ?: it}" }
-                                            ?: "Language not confidently identified",
+                                        when {
+                                            item.sourceLanguageIsManual && item.sourceLanguage != null ->
+                                                "Selected source language · ${languageDisplayName(item.sourceLanguage) ?: item.sourceLanguage}"
+                                            item.sourceLanguage != null ->
+                                                "Detected language · ${languageDisplayName(item.sourceLanguage) ?: item.sourceLanguage}"
+                                            else -> "Language not confidently identified"
+                                        },
                                         fontSize = 11.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -957,7 +1101,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                         translations = emptyList()
                                         statusMessage = "No readable text was detected in this image."
                                     } else {
-                                        val pageLanguageHint = withContext(Dispatchers.Default) {
+                                        val pageLanguageHint = sourceLanguageOverride ?: withContext(Dispatchers.Default) {
                                             translator.detectSourceLanguage(blocks.map { it.text })
                                         }
                                         // Fan out the independent bubbles, while TranslationManager's
@@ -967,7 +1111,11 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                             coroutineScope {
                                                 blocks.map { block ->
                                                     async {
-                                                        val translated = translator.detectAndTranslate(block.text, pageLanguageHint)
+                                                        val translated = translator.detectAndTranslate(
+                                                            block.text,
+                                                            pageLanguageHint,
+                                                            sourceLanguageOverride
+                                                        )
                                                         StudioTranslation(
                                                             sourceText = block.text,
                                                             translatedText = SessionTerminologyPolicy.apply(
@@ -976,7 +1124,10 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                             ),
                                                             bounds = Rect(block.boundingBox),
                                                             rawTranslatedText = translated?.translatedText,
-                                                            sourceLanguage = translated?.sourceLanguage ?: pageLanguageHint
+                                                            sourceLanguage = translated?.sourceLanguage
+                                                                ?: sourceLanguageOverride
+                                                                ?: pageLanguageHint,
+                                                            sourceLanguageIsManual = sourceLanguageOverride != null
                                                         )
                                                     }
                                                 }.awaitAll()
@@ -984,8 +1135,12 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                         }
                                         translations = results
                                         statusMessage = when {
+                                            results.any { it.translatedText != null } && sourceLanguageOverride != null ->
+                                                "Translated using ${languageDisplayName(sourceLanguageOverride) ?: sourceLanguageOverride} and installed on-device models. The override is session-only."
                                             results.any { it.translatedText != null } ->
                                                 "Translated using installed on-device models. No content was uploaded."
+                                            sourceLanguageOverride != null ->
+                                                "Selected ${languageDisplayName(sourceLanguageOverride) ?: sourceLanguageOverride}, but no installed offline model translated the text. Install that source-language model in Settings."
                                             pageLanguageHint == "en" ->
                                                 "The page appears to be English already. Review the recognized text below if that detection looks wrong."
                                             pageLanguageHint != null ->

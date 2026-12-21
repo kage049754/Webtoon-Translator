@@ -1,5 +1,6 @@
 package com.claude.webtoontranslator.studio
 
+import android.app.ActivityManager
 import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
@@ -22,6 +23,7 @@ internal object ImageSessionImporter {
     suspend fun decode(
         context: Context,
         uri: Uri,
+        performanceMode: String = "full",
         onDecoded: (Bitmap) -> Unit
     ): Bitmap = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
@@ -42,8 +44,16 @@ internal object ImageSessionImporter {
         require(width > 0 && height > 0) { "Image dimensions could not be read" }
 
         val orientation = readExifOrientation(resolver, uri)
+        val isLowRamDevice = context
+            .getSystemService(ActivityManager::class.java)
+            ?.isLowRamDevice == true
         val options = BitmapFactory.Options().apply {
-            inSampleSize = ImageImportDecodePolicy.inSampleSize(width, height)
+            inSampleSize = ImageImportDecodePolicy.inSampleSize(
+                width = width,
+                height = height,
+                performanceMode = performanceMode,
+                isLowRamDevice = isLowRamDevice
+            )
             inPreferredConfig = Bitmap.Config.ARGB_8888
             inMutable = false
         }

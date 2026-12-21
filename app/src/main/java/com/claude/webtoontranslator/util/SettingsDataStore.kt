@@ -29,6 +29,7 @@ class SettingsDataStore(private val context: Context) {
         private val KEY_PERFORMANCE_MODE = stringPreferencesKey("performance_mode")
         private val KEY_ONLINE_TARGET_LANGUAGE = stringPreferencesKey("online_target_language")
         private val KEY_ONLINE_PROVIDER = stringPreferencesKey("online_provider")
+        private val KEY_SOURCE_LANGUAGE = stringPreferencesKey("source_language")
         private val KEY_GEMINI_API_KEY = stringPreferencesKey("gemini_api_key")
 
         // Scan area settings
@@ -90,6 +91,10 @@ class SettingsDataStore(private val context: Context) {
     /** "mymemory" or "gemini" */
     val onlineProvider: Flow<String> =
         context.dataStore.data.map { it[KEY_ONLINE_PROVIDER] ?: "mymemory" }
+
+    /** auto, or a user-selected two/three-letter source language code. */
+    val sourceLanguage: Flow<String> =
+        context.dataStore.data.map { it[KEY_SOURCE_LANGUAGE] ?: "auto" }
 
     val geminiApiKey: Flow<String> =
         context.dataStore.data.map { SecureApiKeyStore.decrypt(it[KEY_GEMINI_API_KEY] ?: "") }
@@ -184,6 +189,17 @@ class SettingsDataStore(private val context: Context) {
         context.dataStore.edit {
             it[KEY_ONLINE_PROVIDER] = value
         }
+    }
+
+    suspend fun setSourceLanguage(value: String) {
+        val normalized = value.trim().lowercase(java.util.Locale.ROOT)
+            .substringBefore("-").substringBefore("_")
+        val safeValue = if (normalized == "auto" || normalized.matches(Regex("[a-z]{2,3}"))) {
+            normalized
+        } else {
+            "auto"
+        }
+        context.dataStore.edit { it[KEY_SOURCE_LANGUAGE] = safeValue }
     }
 
     suspend fun migrateGeminiApiKeyIfNeeded() {

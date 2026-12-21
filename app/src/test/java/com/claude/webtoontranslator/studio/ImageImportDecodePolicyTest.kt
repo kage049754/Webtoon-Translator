@@ -20,8 +20,84 @@ class ImageImportDecodePolicyTest {
     }
 
     @Test
-    fun panoramaIsSampledByItsLongestEdge() {
-        assertEquals(8, ImageImportDecodePolicy.inSampleSize(20000, 1000))
+    fun panoramaIsSampledByPixelBudgetWithoutExcessiveExtraReduction() {
+        assertEquals(2, ImageImportDecodePolicy.inSampleSize(20000, 1000))
+    }
+
+    @Test
+    fun fastModeUsesSmallerDecodeBudgetThanFullMode() {
+        assertEquals(
+            ImageImportDecodePolicy.DecodeLimits(3072, 9_000_000L),
+            ImageImportDecodePolicy.limitsFor("fast", isLowRamDevice = false)
+        )
+        assertEquals(
+            ImageImportDecodePolicy.DecodeLimits(4096, 16_000_000L),
+            ImageImportDecodePolicy.limitsFor("full", isLowRamDevice = false)
+        )
+    }
+
+    @Test
+    fun lowRamDeviceReceivesTighterDecodeBudgets() {
+        assertEquals(
+            ImageImportDecodePolicy.DecodeLimits(2400, 6_000_000L),
+            ImageImportDecodePolicy.limitsFor("fast", isLowRamDevice = true)
+        )
+        assertEquals(
+            ImageImportDecodePolicy.DecodeLimits(3072, 9_000_000L),
+            ImageImportDecodePolicy.limitsFor("full", isLowRamDevice = true)
+        )
+    }
+
+    @Test
+    fun fastModePreservesTallWebtoonLetteringWhenPixelBudgetAllows() {
+        assertEquals(
+            1,
+            ImageImportDecodePolicy.inSampleSize(
+                width = 1080,
+                height = 8000,
+                performanceMode = "fast",
+                isLowRamDevice = false
+            )
+        )
+    }
+
+    @Test
+    fun veryTallPageUsesPixelBudgetInsteadOfLongEdgeToSelectDecodeScale() {
+        assertEquals(
+            2,
+            ImageImportDecodePolicy.inSampleSize(
+                width = 1080,
+                height = 30000,
+                performanceMode = "fast",
+                isLowRamDevice = false
+            )
+        )
+    }
+
+    @Test
+    fun lowRamFastModePreservesBoundsWithinItsSmallerPixelBudget() {
+        assertEquals(
+            2,
+            ImageImportDecodePolicy.inSampleSize(
+                width = 1080,
+                height = 8000,
+                performanceMode = "fast",
+                isLowRamDevice = true
+            )
+        )
+    }
+
+    @Test
+    fun standardLandscapeStillHonorsBothEdgeAndPixelCaps() {
+        assertEquals(
+            4,
+            ImageImportDecodePolicy.inSampleSize(
+                width = 8000,
+                height = 6000,
+                performanceMode = "fast",
+                isLowRamDevice = false
+            )
+        )
     }
 
     @Test(expected = IllegalArgumentException::class)

@@ -1095,9 +1095,13 @@ state = State.READY
         bitmap: Bitmap
     ): List<OverlayItem> {
 
+        val sourceLanguageOverride = settingOrDefault("auto") {
+            settingsDataStore.sourceLanguage.first()
+        }.takeIf { it != "auto" }
         // Identify one bounded sample from the whole page. Short dialogue lines
         // inherit this context instead of being guessed independently as English.
-        val sourceLanguageHint = translationManager.detectSourceLanguage(blocks.map { it.text })
+        val sourceLanguageHint = sourceLanguageOverride
+            ?: translationManager.detectSourceLanguage(blocks.map { it.text })
 
         // OCR blocks are independent. Translate them concurrently so a page
         // with many bubbles does not wait for each bubble serially.
@@ -1107,7 +1111,11 @@ state = State.READY
                 .map { block ->
                     async(Dispatchers.Default) {
                         val result =
-                            translationManager.detectAndTranslate(block.text, sourceLanguageHint)
+                            translationManager.detectAndTranslate(
+                                block.text,
+                                sourceLanguageHint,
+                                sourceLanguageOverride
+                            )
                                 ?: return@async null
 
                         if (!isUsableTranslation(block.text, result.translatedText)) {
@@ -1139,9 +1147,13 @@ state = State.READY
         targetLang: String
     ): List<OverlayItem> {
 
-        // Page context is used only for short Latin snippets; clear CJK script
-        // evidence still takes priority inside OnlineTranslationManager.
-        val sourceLanguageHint = onlineTranslationManager.detectSourceLanguage(blocks.map { it.text })
+        val sourceLanguageOverride = settingOrDefault("auto") {
+            settingsDataStore.sourceLanguage.first()
+        }.takeIf { it != "auto" }
+        // Page context is used only for short Latin snippets; clear Kana/Hangul
+        // evidence and an explicit setting take priority over statistical ID.
+        val sourceLanguageHint = sourceLanguageOverride
+            ?: onlineTranslationManager.detectSourceLanguage(blocks.map { it.text })
 
         val provider = settingOrDefault("mymemory") {
             settingsDataStore.onlineProvider.first()
@@ -1161,7 +1173,8 @@ state = State.READY
                 geminiTranslationManager.translatePage(
                     apiKey = apiKey,
                     blocks = geminiBlocks,
-                    targetLanguage = targetLang
+                    targetLanguage = targetLang,
+                    sourceLanguage = sourceLanguageOverride
                 )
 
             if (!results.isNullOrEmpty()) {
@@ -1178,7 +1191,7 @@ state = State.READY
                             geminiTranslation
                         } else {
                             onlineTranslationManager
-                                .translate(block.text, targetLang, sourceLanguageHint)
+                                .translate(block.text, targetLang, sourceLanguageHint, sourceLanguageOverride)
                                 ?.translatedText
                                 ?.takeIf { isUsableTranslation(block.text, it) }
                         }
@@ -1206,7 +1219,7 @@ state = State.READY
                 .filter { it.text.any(Char::isLetter) }
                 .map { block ->
                     async(Dispatchers.IO) {
-                        val result = onlineTranslationManager.translate(block.text, targetLang, sourceLanguageHint)
+                        val result = onlineTranslationManager.translate(block.text, targetLang, sourceLanguageHint, sourceLanguageOverride)
                             ?: return@async null
                         if (!isUsableTranslation(block.text, result.translatedText)) {
                             return@async null

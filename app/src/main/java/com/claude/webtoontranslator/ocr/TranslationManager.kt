@@ -108,14 +108,16 @@ class TranslationManager {
 
     suspend fun detectAndTranslate(
         text: String,
-        sourceLanguageHint: String? = null
+        sourceLanguageHint: String? = null,
+        sourceLanguageOverride: String? = null
     ): TranslationResult? = translationSlots.withPermit {
-        detectAndTranslateWithPermit(text, sourceLanguageHint)
+        detectAndTranslateWithPermit(text, sourceLanguageHint, sourceLanguageOverride)
     }
 
     private suspend fun detectAndTranslateWithPermit(
         text: String,
-        sourceLanguageHint: String?
+        sourceLanguageHint: String?,
+        sourceLanguageOverride: String?
     ): TranslationResult? {
         val cleanText = normalizeText(text)
         if (cleanText.isBlank()) return null
@@ -131,7 +133,8 @@ class TranslationManager {
             text = cleanText,
             scriptLanguage = scriptLanguage,
             pageLanguageHint = pageHint,
-            lineLanguageGuess = lineLanguageGuess
+            lineLanguageGuess = lineLanguageGuess,
+            sourceLanguageOverride = normalizeDetectedLanguageCode(sourceLanguageOverride)
         ) ?: return null
         if (sourceLanguageCode == TranslateLanguage.ENGLISH) return null
         val language = mapToMlKitLanguage(sourceLanguageCode) ?: return null
