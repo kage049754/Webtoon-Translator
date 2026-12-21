@@ -85,3 +85,10 @@ Fixtures are generated in memory. Do not add real user comic pages, OCR text, or
 - Verify line confidence is preserved and higher-confidence text can win duplicate overlaps without losing script-consistent output.
 - Verify replacement patches expand only modestly, do not cross neighboring OCR boxes, stay within view bounds, and clip translated text inside the replacement region.
 - Run Android 14 OCR fixtures plus real manga/webtoon samples that cover small fonts, vertical Japanese text, curved/rotated text, gradients, speech-bubble outlines, and multiple adjacent bubbles. Physical-device accuracy remains a release gate.
+
+## Confidence-aware language identification
+
+- Test candidate lists where top language confidence is high and clearly separated, close (for example en 0.52 vs fr 0.44), below threshold, or undetermined.
+- Verify ambiguous scores return no automatic language result and the UI communicates uncertainty instead of showing English.
+- Verify Kana and Hangul remain definitive Japanese/Korean signals while Han-only text is left to confidence-aware identification.
+- Verify language candidate processing remains in memory, uses bounded page samples, propagates cancellation, and does not persist or log page text.

@@ -109,3 +109,9 @@ Update this document whenever permissions, data flows, persistent keys, provider
 - Latin snippets with fewer than 24 letters can use a page-level language hint; longer snippets may be identified independently. Filipino's `fil` language tag is normalized to the provider's `tl` code.
 - Translated replacement patches may expand modestly around the OCR region for readability, but their growth is constrained by neighboring recognized text regions and the view bounds. Text drawing is clipped to the replacement patch.
 - OCR page text and language samples remain transient in memory for the active scan/session; they are not written to logs, history, files, or network in offline mode.
+
+## Confidence-aware source-language identification
+
+- Page samples use ML Kit's possible-language confidence distribution, not only its single most-likely label. A candidate is accepted only when its confidence and margin over the next candidate meet the app's thresholds.
+- Close English/non-English candidates remain undetermined; they are not silently converted to English.
+- Kana and Hangul remain decisive Japanese/Korean signals. Han-only text remains ambiguous between Japanese kanji and Chinese Han and is resolved through statistical language confidence rather than an automatic Chinese assumption.
