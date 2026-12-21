@@ -8,7 +8,7 @@ class OcrBitmapScalePolicyTest {
     @Test
     fun doesNotUpscaleImagesUnderModeLimit() {
         assertNull(OcrBitmapScalePolicy.forDimensions(1080, 1920, "fast"))
-        assertNull(OcrBitmapScalePolicy.forDimensions(2048, 2560, "full"))
+        assertNull(OcrBitmapScalePolicy.forDimensions(4_000, 8_000, "full"))
     }
 
     @Test
@@ -27,14 +27,13 @@ class OcrBitmapScalePolicyTest {
     }
 
     @Test
-    fun fullModePreservesMorePixelsThanFastMode() {
+    fun fullModeKeepsSourceResolutionWhileFastUsesFewerPixels() {
         val fast = OcrBitmapScalePolicy.forDimensions(1440, 3200, "fast")
         val full = OcrBitmapScalePolicy.forDimensions(1440, 3200, "full")
 
         assertEquals(1920, fast?.targetHeight)
-        assertEquals(2560, full?.targetHeight)
         assertEquals(864, fast?.targetWidth)
-        assertEquals(1152, full?.targetWidth)
+        assertNull(full)
     }
 
     @Test
