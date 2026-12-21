@@ -81,6 +81,47 @@ class ImageCropSelectionPolicyTest {
     }
 
     @Test
+    fun rejectsNonFiniteDragCoordinates() {
+        val invalidCoordinates = listOf(
+            Float.NaN to 20f,
+            Float.POSITIVE_INFINITY to 20f,
+            20f to Float.NEGATIVE_INFINITY
+        )
+
+        invalidCoordinates.forEach { (startX, endX) ->
+            assertNull(
+                ImageCropSelectionPolicy.mapPreviewSelection(
+                    startX = startX,
+                    startY = 10f,
+                    endX = endX,
+                    endY = 100f,
+                    viewportWidthPx = 200,
+                    viewportHeightPx = 120,
+                    imageWidthPixels = 1000,
+                    imageHeightPixels = 600
+                )
+            )
+        }
+    }
+
+    @Test
+    fun acceptsCropExactlyAtTheMinimumSourcePixelEdge() {
+        val bounds = ImageCropSelectionPolicy.mapPreviewSelection(
+            startX = 0f,
+            startY = 0f,
+            endX = 24f,
+            endY = 24f,
+            viewportWidthPx = 100,
+            viewportHeightPx = 100,
+            imageWidthPixels = 100,
+            imageHeightPixels = 100
+        )
+
+        assertEquals(24, bounds?.width)
+        assertEquals(24, bounds?.height)
+    }
+
+    @Test
     fun rejectsInvalidViewportOrImageDimensions() {
         assertNull(
             ImageCropSelectionPolicy.mapPreviewSelection(
