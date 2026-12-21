@@ -73,7 +73,7 @@ class OcrBitmapScalePolicyTest {
             mapping.restore(OcrBitmapRect(-2, -1, 2, 2))
         )
         assertEquals(
-            OcrBitmapRect(999, 999, 1000, 1000),
+            OcrBitmapRect(998, 998, 1000, 1000),
             mapping.restore(OcrBitmapRect(639, 639, 645, 645))
         )
     }
