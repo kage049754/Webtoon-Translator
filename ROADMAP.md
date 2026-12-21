@@ -15,7 +15,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [ ] Audit OCR recognizer selection, concurrency, deduplication, reading order, and memory pressure. Reading-order, Fast-mode selection, script detection, and a two-request concurrency gate have pure Kotlin tests; ML Kit runtime behavior and measured performance remain unverified.
 - [x] Add representative multilingual image-based OCR regression fixtures (four in-memory Android instrumentation tests cover accented Spanish/Latin, Korean/Hangul, Japanese/Kana, and Chinese/Han; run #529 executed all four on Android 14 emulator (4 passed, 0 failures); physical-device OCR accuracy remains unverified).
 - [ ] Improve cancellation, retry, timeout, and provider error handling (partial fixes merged in PRs #4 and #6: offline model inventory propagates coroutine cancellation; overlay shutdown cancels scan jobs before closing ML Kit clients; three tests each cover cancellation and independent resource cleanup).
-- [ ] Validate offline model download/install/remove and supported language pairs (Latin-script Spanish/French text now defers to ML Kit language identification instead of being assumed English; six policy tests passed in run #297).
+- [ ] Validate offline model download/install/remove and supported language pairs (the model catalog now intersects ML Kit translation codes with evaluated Latin OCR plus Chinese/Japanese/Korean scripts; Language ID regional tags normalize into the same model catalog; one model-inventory query replaces serial per-language checks; user-triggered installs require Wi-Fi; JVM policy tests added, PR validation pending).
 - [x] Add a screen-reader text summary and polite live updates for translated overlay content (run #237 passed; individual virtual nodes and device-level TalkBack behavior remain).
 - [ ] Verify overlay geometry, clipping, rotation, density, and full accessibility behavior (partial implementation merged in PRs #7 and #14: default-display rotation/density and Android 14 captured-app-window resize events update the virtual display and ImageReader safely; geometry tests pass; physical rotation, app-window capture, foldable runtime behavior, and clipping remain unverified).
 
@@ -83,3 +83,9 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - Run #537 passed unit tests, zero-retention guard, and Android 14 emulator OCR fixtures (4/4).
 - The overlay wrapper now tokenizes Unicode code points instead of UTF-16 code units and uses Unicode script metadata for Han/Hiragana/Katakana/Hangul. A font-fit fallback mismatch was corrected.
 - Remaining validation: real-device rendering, vertical text, dynamic font sizes, and OEM font fallback.
+
+
+### Offline language catalog and model setup
+- [ ] Complete PR-head and Android 14 verification for OCR-aligned offline language coverage, language tag normalization, single-query model inventory, and Wi-Fi-only explicit downloads.
+- [ ] Measure model storage sizes through actual ML Kit downloads on representative devices; display measured sizes only when the SDK exposes reliable values. Do not hard-code a generic size estimate.
+- [ ] Verify a model that is absent or removed produces an actionable offline message and never silently downloads or switches to an online provider.
