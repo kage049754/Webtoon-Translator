@@ -419,6 +419,7 @@ class OnlineTranslationManager {
                 null
             }
 
+            var malformedResponse = false
             if (response != null && response.first in 200..299) {
                 if (response.second.isBlank()) return null
 
@@ -431,16 +432,19 @@ class OnlineTranslationManager {
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
+                    malformedResponse = true
                     null
                 }
 
                 if (!translated.isNullOrBlank()) return translated
+                if (!malformedResponse) return null
             }
 
-            // Retry timeouts, network interruptions, rate limits, and 5xx.
-            // Client errors and provider-declared failures are not retried.
+            // Retry timeouts, network interruptions, malformed responses,
+            // rate limits, and 5xx. Do not retry client errors or provider-declared failures.
             val responseCode = response?.first
-            val retryable = response == null ||
+            val retryable = malformedResponse ||
+                response == null ||
                 responseCode == 408 ||
                 responseCode == 429 ||
                 (responseCode != null && responseCode >= 500)
