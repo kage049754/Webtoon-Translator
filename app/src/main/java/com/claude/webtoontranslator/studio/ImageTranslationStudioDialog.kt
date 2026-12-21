@@ -37,6 +37,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +70,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.claude.webtoontranslator.ocr.TextRecognitionManager
 import com.claude.webtoontranslator.ocr.TranslationManager
+import com.claude.webtoontranslator.util.SettingsDataStore
 import com.claude.webtoontranslator.util.InFlightResourceRetainer
 import com.claude.webtoontranslator.util.withLease
 import kotlinx.coroutines.CancellationException
@@ -109,6 +111,8 @@ private data class StudioTranslation(
 @Composable
 fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val settingsDataStore = remember(context) { SettingsDataStore(context) }
+    val performanceMode by settingsDataStore.performanceMode.collectAsState(initial = "fast")
     val scope = rememberCoroutineScope()
     val recognizer = remember { TextRecognitionManager() }
     val translator = remember { TranslationManager() }
@@ -354,7 +358,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            "One page · temporary session",
+                            "One page · temporary session · ${if (performanceMode == "fast") "Fast OCR" else "Full OCR"}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -887,7 +891,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                 try {
                                     val blocks = bitmapRetainer.withLease(currentImage) {
                                         withContext(Dispatchers.Default) {
-                                            recognizer.recognize(currentImage, performanceMode = "full")
+                                            recognizer.recognize(currentImage, performanceMode = performanceMode)
                                         }
                                     }
                                     if (blocks.isEmpty()) {
