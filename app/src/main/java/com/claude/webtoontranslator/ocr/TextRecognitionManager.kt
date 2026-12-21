@@ -45,9 +45,9 @@ class TextRecognitionManager {
     // requests active at once to limit native bitmap/model pressure on low-memory phones.
     private val recognizerSlots = OcrRecognizerConcurrencyGate(maxConcurrent = 2)
 
-    private val recognizerRetainer = InFlightResourceRetainer<TextRecognizer> { recognizer ->
-        runCatching { recognizer.close() }
-    }
+InFlightResourceRetainer<TextRecognizer>(closeResource = { recognizer ->
+        runCatching { recognizer.close()
+    })
 
     @Volatile private var preferredScript: String? = null
 
