@@ -12,7 +12,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import org.json.JSONObject
-import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -58,6 +57,7 @@ class OnlineTranslationManager {
         LanguageIdentification.getClient()
 
     private val requestSlots = Semaphore(MAX_CONCURRENT_REQUESTS)
+    private val cancellableHttpRequest = CancellableHttpRequest()
 
     data class OnlineTranslationResult(
         val detectedSourceLanguage: String?,
@@ -394,60 +394,63 @@ class OnlineTranslationManager {
                 "&mt=1"
 
         repeat(3) { attempt ->
-            var connection: HttpURLConnection? = null
+            val response = try {
+                cancellableHttpRequest.execute(URL(requestUrl)) {
+                    requestMethod = "GET"
+                    connectTimeout = TIMEOUT_MS
+                    readTimeout = TIMEOUT_MS
+                    useCaches = false
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("User-Agent", "IRISORA/1.0")
 
-            try {
-                connection =
-                    (URL(requestUrl).openConnection() as HttpURLConnection).apply {
-                        requestMethod = "GET"
-                        connectTimeout = TIMEOUT_MS
-                        readTimeout = TIMEOUT_MS
-                        useCaches = false
-                        setRequestProperty("Accept", "application/json")
-                        setRequestProperty("User-Agent", "WebtoonTranslator/1.0")
-                    }
-
-                val responseCode = connection.responseCode
-
-                if (responseCode in 200..299) {
-                    val response =
-                        connection.inputStream
+                    val code = responseCode
+                    val body = if (code in 200..299) {
+                        inputStream
                             .bufferedReader(StandardCharsets.UTF_8)
                             .use { it.readText() }
-
-                    if (response.isBlank()) return null
-
-                    val json = JSONObject(response)
-                    if (json.optInt("responseStatus", 0) != 200) return null
-
-                    val translated =
-                        json.optJSONObject("responseData")
-                            ?.optString("translatedText", "")
-                            ?.trim()
-
-                    return if (!translated.isNullOrBlank()) translated else null
+                    } else {
+                        ""
+                    }
+                    code to body
                 }
-
-                // Retry only transient failures such as rate limiting or server errors.
-                val retryable =
-                    responseCode == 408 ||
-                        responseCode == 429 ||
-                        responseCode >= 500
-
-                if (!retryable) return null
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                // Network interruptions are transient; retry a small bounded number of times.
-            } finally {
-                connection?.disconnect()
+                null
             }
+
+            if (response != null && response.first in 200..299) {
+                if (response.second.isBlank()) return null
+
+                val translated = try {
+                    val json = JSONObject(response.second)
+                    if (json.optInt("responseStatus", 0) != 200) return null
+                    json.optJSONObject("responseData")
+                        ?.optString("translatedText", "")
+                        ?.trim()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+
+                if (!translated.isNullOrBlank()) return translated
+            }
+
+            // Retry timeouts, network interruptions, rate limits, and 5xx.
+            // Client errors and provider-declared failures are not retried.
+            val responseCode = response?.first
+            val retryable = response == null ||
+                responseCode == 408 ||
+                responseCode == 429 ||
+                (responseCode != null && responseCode >= 500)
+
+            if (!retryable) return null
 
             if (attempt < 2) {
                 delay(350L * (attempt + 1))
             }
         }
-
         return null
     }
 
