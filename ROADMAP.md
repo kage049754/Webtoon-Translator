@@ -44,7 +44,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 
 ## Phase 5 — Performance, privacy, and release readiness
 - [x] Add and validate a CI source guard against page-content persistence APIs (run #333 passed across 23 production Kotlin files and 20 reviewed settings keys; full device/runtime audit remains outstanding).
-- [ ] Profile OCR/translation latency, memory, battery, and large-page behavior.
+- [ ] Profile OCR/translation latency, memory, battery, and large-page behavior. Add benchmarks for UTF-8 chunk preparation, bounded HTTP response handling, provider request counts, and large image/archive workloads.
 - [ ] Complete zero-retention audit across files, databases, cache, logs, backups, gallery, and process-death recovery (static source inspection has found no page-content persistence path; device/runtime and provider verification remain).
 - [x] Per-session disclosure and explicit opt-in before cloud text transmission; no default uploads. Provider-side retention is disclosed and remains subject to provider terms.
 - [ ] Tablet, foldable, landscape, and accessibility validation.
@@ -83,3 +83,9 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - Run #537 passed unit tests, zero-retention guard, and Android 14 emulator OCR fixtures (4/4).
 - The overlay wrapper now tokenizes Unicode code points instead of UTF-16 code units and uses Unicode script metadata for Han/Hiragana/Katakana/Hangul. A font-fit fallback mismatch was corrected.
 - Remaining validation: real-device rendering, vertical text, dynamic font sizes, and OEM font fallback.
+
+
+### Online-mode efficiency and safety backlog
+- [ ] Measure online request count, provider latency, retries, and cancellation under real-world OCR text; optimize without breaking per-bubble alignment or exceeding provider limits.
+- [ ] Validate keyless provider availability and rate-limit behavior; keep API-key providers optional and never silently send content to a different provider.
+- [ ] Benchmark memory and CPU use of response parsing and chunk preparation on low-end devices; retain strict response byte caps and bounded concurrency.
