@@ -271,3 +271,13 @@ Last updated: 2026-12-21
 - Added JVM tests for CJK byte limits, emoji surrogate pairs, whitespace boundaries, long unbroken text, UTF-8 response decoding, and response-size rejection.
 - Validation is pending on the final PR head. Do not claim CPU/memory gains until tests pass and physical-device profiling measures them.
 - Follow-up work remains: measure request count and latency on real OCR samples, review retry policy against provider rate limits, and benchmark low-end devices. No paid API or new key requirement is introduced.
+
+
+## ARISE continuation — bounded ZIP/CBZ archive reader groundwork (2026-12-21)
+
+- PR #38 draft branch's archive implementation was validated on its corrected code head `1bd7090f6abf39796911f96a3f377094df473194`. Run #602 / ID `50824591880`: **success** — JVM unit tests, zero-retention guard, and Android 14 emulator instrumentation. The milestone APK job was skipped for pull-request validation.
+- Android test artifact `irisora-android-test-results`, ID `17448391927`, digest `sha256:61fa65eccbc1b94061be513199032906ca3d5bb1e00acf864b6a336460189a56`. Independently inspected XML: 11 tests, 0 failures, 0 errors, 0 skipped (4 multilingual OCR + 7 grapheme-boundary checks).
+- Archive JVM tests passed in the fast validation job. They cover order, duplicate names, signature checks, limits before/after the selected page, and full compressed-size accounting including central-directory/trailing bytes.
+- The code was copied to `feature/irisora-archive-import-core-v2`, based on the updated development branch after PR #39, to avoid overlapping documentation conflicts. Revalidation is required on this new PR head.
+- The archive reader indexes metadata without extracting page entries; page content is accumulated only for the selected bounded entry and held in memory. It supports ZIP/CBZ with JPEG/PNG/WebP pages. No RAR/7z support is claimed.
+- This remains backend groundwork, not a user-facing reader. Picker integration, multi-page navigation, session cleanup on cancel/exit/process death, actual image decoding, and on-device RAM profiling remain outstanding.
