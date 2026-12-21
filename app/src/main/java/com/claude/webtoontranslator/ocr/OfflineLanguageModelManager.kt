@@ -47,7 +47,7 @@ class OfflineLanguageModelManager {
                 .toSet()
         }
 
-    /** Download only on Wi-Fi by default; packs are approximately 30 MB each. */
+    /** Download only on Wi-Fi by default; actual model sizes are managed by ML Kit. */
     suspend fun install(languageCode: String) {
         val language = languages.firstOrNull { it.code == languageCode }
             ?: throw IllegalArgumentException("Unsupported offline language")
