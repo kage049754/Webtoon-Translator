@@ -1,5 +1,7 @@
 package com.claude.webtoontranslator.service
 
+import com.claude.webtoontranslator.ocr.OcrBitmapRect
+import com.claude.webtoontranslator.ocr.OcrBitmapScalePolicy
 import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
@@ -778,24 +780,52 @@ state = State.READY
         // One complete in-memory snapshot per tap. OCR and translation results are
         // not cached between scans or written to persistent storage.
         val performanceMode = settingsDataStore.performanceMode.first()
-        val ocrBitmap = bitmap
-
-        val blocks =
+        val (ocrScaleMapping, blocks) = try {
             withContext(Dispatchers.Default) {
-                textRecognitionManager.recognize(ocrBitmap, performanceMode)
+                val mapping = OcrBitmapScalePolicy.forDimensions(
+                    bitmap.width,
+                    bitmap.height,
+                    performanceMode
+                )
+                val ocrBitmap = mapping?.let {
+                    Bitmap.createScaledBitmap(bitmap, it.targetWidth, it.targetHeight, true)
+                } ?: bitmap
+                try {
+                    mapping to textRecognitionManager.recognize(ocrBitmap, performanceMode)
+                } finally {
+                    if (ocrBitmap !== bitmap) recycleTemporaryBitmap(ocrBitmap)
+                }
             }
+        } catch (_: OutOfMemoryError) {
+            state = State.READY
+            setButtonLabel("!")
+            Toast.makeText(
+                this,
+                "Not enough memory to prepare the scan. Try a smaller scan area or Fast mode.",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
 
         /*
-         * Move OCR coordinates back to the
-         * original full-screen coordinates.
+         * OCR may use a reduced working bitmap in Fast mode. Restore each box
+         * to the original scan-bitmap pixel coordinates before applying the
+         * scan-area offset and displaying it over the full-resolution capture.
          */
         val adjustedBlocks =
             blocks.map { block ->
 
-                val adjustedRect =
-                    Rect(
-                        block.boundingBox
+                val originalBounds = ocrScaleMapping?.restore(
+                    OcrBitmapRect(
+                        block.boundingBox.left,
+                        block.boundingBox.top,
+                        block.boundingBox.right,
+                        block.boundingBox.bottom
                     )
+                )
+                val adjustedRect = originalBounds?.let { bounds ->
+                    Rect(bounds.left, bounds.top, bounds.right, bounds.bottom)
+                } ?: Rect(block.boundingBox)
 
                 adjustedRect.offset(offsetX, offsetY)
 
