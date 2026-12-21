@@ -97,7 +97,6 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     var isBusy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("Choose a comic page to begin.") }
     var activeJob by remember { mutableStateOf<Job?>(null) }
-    val latestImage by rememberUpdatedState(image)
     val latestActiveJob by rememberUpdatedState(activeJob)
 
     // Session ownership, OCR work, and Compose rendering each hold an explicit
@@ -114,6 +113,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     val sessionClosed = remember { AtomicBoolean(false) }
     val pendingImports = remember { mutableSetOf<Bitmap>() }
     val pendingBitmap = remember { AtomicReference<Bitmap?>(null) }
+    val sessionImage = remember { AtomicReference<Bitmap?>(null) }
 
     fun retireOwnedBitmap(bitmap: Bitmap) {
         bitmapRetainer.retire(bitmap)
@@ -137,7 +137,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                 pendingImports.toList().forEach(::retireOwnedBitmap)
                 pendingImports.clear()
                 pendingBitmap.set(null)
-                latestImage?.let(::retireOwnedBitmap)
+                sessionImage.getAndSet(null)?.let(::retireOwnedBitmap)
             }
             runCatching { recognizer.close() }
             runCatching { translator.close() }
@@ -182,7 +182,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                             if (wasPending) retireOwnedBitmap(decoded)
                             false
                         } else {
-                            val previous = image
+                            val previous = sessionImage.getAndSet(decoded)
                             image = decoded
                             previous?.let(::retireOwnedBitmap)
                             true
