@@ -24,6 +24,87 @@ class ImageImportDecodePolicyTest {
         assertEquals(8, ImageImportDecodePolicy.inSampleSize(20000, 1000))
     }
 
+    @Test
+    fun fastModeUsesSmallerDecodeBudgetThanFullMode() {
+        assertEquals(
+            ImageImportDecodePolicy.DecodeLimits(3072, 9_000_000L),
+            ImageImportDecodePolicy.limitsFor("fast", isLowRamDevice = false)
+        )
+        assertEquals(
+            ImageImportDecodePolicy.DecodeLimits(4096, 16_000_000L),
+            ImageImportDecodePolicy.limitsFor("full", isLowRamDevice = false)
+        )
+    }
+
+    @Test
+    fun lowRamDeviceReceivesTighterDecodeBudgets() {
+        assertEquals(
+            ImageImportDecodePolicy.DecodeLimits(2400, 6_000_000L),
+            ImageImportDecodePolicy.limitsFor("fast", isLowRamDevice = true)
+        )
+        assertEquals(
+            ImageImportDecodePolicy.DecodeLimits(3072, 9_000_000L),
+            ImageImportDecodePolicy.limitsFor("full", isLowRamDevice = true)
+        )
+    }
+
+    @Test
+    fun commonPhonePageDoesNotGetSampledOnLowRamFastMode() {
+        assertEquals(
+            1,
+            ImageImportDecodePolicy.inSampleSize(
+                width = 1080,
+                height = 2400,
+                performanceMode = "fast",
+                isLowRamDevice = true
+            )
+        )
+    }
+
+    @Test
+    fun oversizedFastImportUsesLowerPixelCount() {
+        assertEquals(
+            4,
+            ImageImportDecodePolicy.inSampleSize(
+                width = 8000,
+                height = 6000,
+                performanceMode = "fast",
+                isLowRamDevice = false
+            )
+        )
+        assertEquals(
+            8,
+            ImageImportDecodePolicy.inSampleSize(
+                width = 8000,
+                height = 6000,
+                performanceMode = "fast",
+                isLowRamDevice = true
+            )
+        )
+    }
+
+    @Test
+    fun fullModeOnLowRamDeviceRemainsHigherResolutionThanFastMode() {
+        assertEquals(
+            4,
+            ImageImportDecodePolicy.inSampleSize(
+                width = 10000,
+                height = 6000,
+                performanceMode = "full",
+                isLowRamDevice = true
+            )
+        )
+        assertEquals(
+            8,
+            ImageImportDecodePolicy.inSampleSize(
+                width = 10000,
+                height = 6000,
+                performanceMode = "fast",
+                isLowRamDevice = true
+            )
+        )
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsInvalidImageDimensions() {
         ImageImportDecodePolicy.inSampleSize(0, 100)
