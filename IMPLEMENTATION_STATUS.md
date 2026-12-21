@@ -6,7 +6,8 @@ Last updated: 2026-12-21
 
 - Repository: https://github.com/kage049754/Webtoon-Translator
 - Active development branch: `improve/irisora-overlay-polish`; focused changes are validated on PR branches before merge.
-- Latest implementation commit: `9d73c7079e13f3aede4306e0682df76300c7f810` (PRs #2–#17 merged; capture lifecycle/geometry, app-window sharing, OCR and translation detection, bounded concurrency, area-selection optimization, notification branding, CI deduplication, and multilingual instrumentation fixtures).
+- Latest implementation commit recorded before this governance update: `9d73c7079e13f3aede4306e0682df76300c7f810` (PRs #2–#17 merged; capture lifecycle/geometry, app-window sharing, OCR and translation detection, bounded concurrency, area-selection optimization, notification branding, CI deduplication, and multilingual instrumentation fixtures).
+- Latest governance documentation commits on this branch: `3f319716ab649a6632d913ecfaed686971379fc7` (ARISE), `7ed05561a8914f4c81618fc25396b964afc45195` (GODHOOD), and `ee0e53eb758e44da6165e7b89ea9a2a8c17755ad` (ROADMAP).
 - Android stack: Kotlin, Jetpack Compose, AndroidX DataStore, ML Kit OCR and on-device translation.
 - Implemented user-facing capability: floating MediaProjection overlay, scan-area selection, offline translation, optional MyMemory/Gemini online providers, secure Gemini key storage, overlay typography and background settings.
 - The image translation studio, reader, and batch workflows are roadmap items, not implemented features.
@@ -29,7 +30,7 @@ Last updated: 2026-12-21
 - Verification: downloaded and extracted the artifact, confirmed APK archive integrity, and independently matched the APK SHA-256 to CI.
 - Download: https://github.com/kage049754/Webtoon-Translator/actions/runs/50696286366/artifacts/17395050480
 - Artifact expires: 2027-01-03.
-- This APK contains the merged app code through PR #16. PR #17 changes test/CI configuration, not app runtime code; a fresh milestone build is triggered after the PR #17 merge to validate the updated pipeline.
+- This APK contains the merged app code through PR #16. PR #17 changes test/CI configuration, not app runtime code; a fresh milestone build is required to validate the updated pipeline.
 - Physical-device installation and runtime behavior remain unverified.
 
 ### Multilingual OCR instrumentation coverage (PR #17, merged)
@@ -77,7 +78,6 @@ Last updated: 2026-12-21
 - PR #7 (merged) updates the capture pipeline on default-display rotation/density changes and swaps the ImageReader surface safely; five geometry policy tests passed on run #287.
 - PR #8 (merged) routes Latin-script text through ML Kit language identification so Spanish/French are not automatically treated as English; six tests passed on run #297.
 - PR #9 (merged) replaces the generic foreground-service notification glyph with a white monochrome IRISORA open-book mark.
-- The previously verified APK artifact is run #279 and predates PRs #7–#16. It must not be treated as the current release candidate; the combined-code milestone build is being triggered now.
 
 ## Static zero-retention guard
 
@@ -93,7 +93,7 @@ Last updated: 2026-12-21
 - Static audit of 16 key Android source/config files found no page-content writes through file-output APIs, MediaStore, Room/SQLite, app cache/file directories, or logging APIs. DataStore stores preferences, translation settings, scan-area coordinates, and the encrypted Gemini API-key setting; the manifest disables Android backup and cleartext traffic. This is source inspection only, not a complete zero-retention proof.
 - A full zero-retention audit across SDK-internal storage, process-death recovery, crash reporting, runtime file-system behavior, and provider-side retention remains pending.
 - No physical Android device runtime test has been recorded in this session.
-- The `[build-apk]` milestone trigger is verified by run #228. A new combined-code milestone APK build is being triggered after PRs #2–#5 merged. Normal pushes run unit tests and the static zero-retention guard; APK production is reserved for manual dispatch, version tags, or explicitly marked milestone commits.
+- The current GitHub connector query found no workflow run associated with the three documentation-only governance commits. This is not a CI pass; source/build validation remains outstanding for the next implementation batch.
 
 ## Product and privacy decisions
 
@@ -102,10 +102,11 @@ Last updated: 2026-12-21
 - Model storage exception: installed OCR/translation model packs are app resources, not user comic content; their storage footprint must be disclosed and they must be removable. A strict no-residual-storage mode cannot guarantee offline translation unless required models are already available locally.
 - Name: IRISORA. Tagline: Stories Beyond Language. Logo direction: simple modern black-and-white.
 - Supported content: webtoons, manhwa, manga, manhua, and other illustrated comics.
-- Planned capabilities: image translation studio, session-only glossary and OCR correction, ephemeral batch translation, and a reader that does not persist imported comic content or reading history.
+- Planned capabilities: image translation studio, session-only glossary and OCR correction, ephemeral batch translation, and a reader that does not persist comic content or reading history.
 
 ## Governance
 
-- `GODHOOD.md` contains the project constitution and reusable batch-first Godhood/ARISE workflow.
-- `ARISE.md` defines the same batch-first execution loop for this repository.
-- Batch-first development, milestone APK builds, evidence-based verification, and automatic continuation are the default across all current and future projects.
+- `GODHOOD.md` contains the project constitution and reusable batch-first workflow plus the mandatory continuous self-improvement mandate.
+- `ARISE.md` defines the same execution loop and requires independent research, product/code audits, roadmap expansion, implementation, and evidence-based reassessment on every ARISE cycle.
+- `ROADMAP.md` now includes Phase 6, a recurring continuous product and engineering improvement workstream.
+- These governance documentation commits do not change Android runtime code. No workflow run was returned for the documentation-only commit; no new APK or source-test result is claimed.
