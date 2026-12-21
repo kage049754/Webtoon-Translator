@@ -32,6 +32,7 @@ ALLOWED_SETTINGS_KEYS = {
     "performance_mode",
     "online_target_language",
     "online_provider",
+    "source_language",
     "gemini_api_key",
     "scan_mode",
     "area_left",
