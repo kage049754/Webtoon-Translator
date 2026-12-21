@@ -270,13 +270,15 @@ internal object ComicArchiveZipReader {
                     }
 
                     if (selected) {
-                        if (entrySize != page.sizeBytes || outputOffset != output.size) {
+                        val pageOutput = output
+                            ?: throw IOException("Selected archive page could not be read")
+                        if (entrySize != page.sizeBytes || outputOffset != pageOutput.size) {
                             throw IOException("Selected archive page size changed")
                         }
                         if (format == null || !hasSignature(format, header, headerBytes)) {
                             throw IOException("Selected archive entry is not a supported image")
                         }
-                        selectedBytes = output
+                        selectedBytes = pageOutput
                     }
                 }
             }
