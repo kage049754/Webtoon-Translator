@@ -1,12 +1,14 @@
 package com.claude.webtoontranslator.service
 
+import android.icu.text.BreakIterator
+import java.util.Locale
+
 /**
  * Unicode-safe tokenization for the floating translation overlay.
  *
- * Kotlin Char iteration walks UTF-16 code units, not Unicode code points. That
- * can split supplementary CJK ideographs and emoji into invalid surrogate
- * halves. Keep each code point intact when wrapping CJK text or breaking a
- * single overlong word.
+ * Script detection works on Unicode code points. Visual wrapping uses ICU
+ * grapheme-cluster boundaries so combining marks, emoji modifiers, variation
+ * selectors, flags, and zero-width-joiner sequences remain intact.
  */
 internal object OverlayTextTokenPolicy {
     fun containsCjk(text: String): Boolean =
@@ -22,24 +24,35 @@ internal object OverlayTextTokenPolicy {
 
     fun tokens(text: String): List<String> =
         if (containsCjk(text)) {
-            splitCodePoints(text).map { token ->
+            splitGraphemeClusters(text).map { token ->
                 if (token.all(Char::isWhitespace)) " " else token
             }
         } else {
             text.split(" ")
         }
 
-    fun splitCodePoints(text: String): List<String> {
+    /**
+     * Splits text at logical-character boundaries (Unicode UAX #29).
+     *
+     * Android ICU is available from the app's minimum API level (24). It keeps
+     * multi-code-point graphemes together instead of splitting them into
+     * surrogate halves or detached combining/emoji sequence components.
+     */
+    fun splitGraphemeClusters(text: String): List<String> {
         if (text.isEmpty()) return emptyList()
-        val result = mutableListOf<String>()
-        var offset = 0
-        while (offset < text.length) {
-            val codePoint = text.codePointAt(offset)
-            val nextOffset = offset + Character.charCount(codePoint)
-            result += text.substring(offset, nextOffset)
-            offset = nextOffset
+
+        val iterator = BreakIterator.getCharacterInstance(Locale.ROOT)
+        iterator.setText(text)
+
+        val clusters = mutableListOf<String>()
+        var start = iterator.first()
+        var end = iterator.next()
+        while (end != BreakIterator.DONE) {
+            clusters += text.substring(start, end)
+            start = end
+            end = iterator.next()
         }
-        return result
+        return clusters
     }
 
     private inline fun forEachCodePoint(
