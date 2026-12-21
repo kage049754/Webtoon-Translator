@@ -9,7 +9,7 @@ class OfflineLanguageCatalogTest {
         val languages = OfflineLanguageCatalog.sourceLanguageCodes(
             availableLanguageCodes = listOf(
                 "en", "es", "fr", "de", "zh", "ja", "ko", "ar", "ru",
-                "tl", "eo", "ES", "unknown"
+                "tl", "eo", "cy", "ES", "unknown"
             ),
             targetLanguageCode = "en"
         )
