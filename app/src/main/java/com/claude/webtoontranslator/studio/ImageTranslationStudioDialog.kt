@@ -84,7 +84,8 @@ import java.util.concurrent.atomic.AtomicReference
 private data class StudioTranslation(
     val sourceText: String,
     val translatedText: String?,
-    val bounds: Rect
+    val bounds: Rect,
+    val rawTranslatedText: String? = translatedText
 )
 
 /**
@@ -108,6 +109,9 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     var cropStart by remember(image) { mutableStateOf<Offset?>(null) }
     var cropEnd by remember(image) { mutableStateOf<Offset?>(null) }
     var translations by remember { mutableStateOf<List<StudioTranslation>>(emptyList()) }
+    var termOverrides by remember { mutableStateOf<List<SessionTermOverride>>(emptyList()) }
+    var translatedTermInput by remember { mutableStateOf("") }
+    var preferredWordingInput by remember { mutableStateOf("") }
     var isBusy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("Choose a comic page to begin.") }
     var activeJob by remember { mutableStateOf<Job?>(null) }
@@ -169,6 +173,41 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
         }
     }
 
+    fun refreshDisplayedTranslations(overrides: List<SessionTermOverride>) {
+        translations = translations.map { item ->
+            item.copy(
+                translatedText = SessionTerminologyPolicy.apply(
+                    item.rawTranslatedText,
+                    overrides
+                )
+            )
+        }
+    }
+
+    fun addTermOverride() {
+        val term = translatedTermInput.trim()
+        val preferred = preferredWordingInput.trim()
+        if (term.isBlank() || preferred.isBlank()) return
+
+        val nextOverride = SessionTermOverride(term, preferred)
+        val updated = termOverrides.filterNot {
+            it.translatedTerm.equals(term, ignoreCase = true)
+        } + nextOverride
+
+        termOverrides = updated
+        refreshDisplayedTranslations(updated)
+        translatedTermInput = ""
+        preferredWordingInput = ""
+        statusMessage = "Preferred wording added. It applies only in this temporary session."
+    }
+
+    fun removeTermOverride(override: SessionTermOverride) {
+        val updated = termOverrides.filterNot { it == override }
+        termOverrides = updated
+        refreshDisplayedTranslations(updated)
+        statusMessage = "Preferred wording removed. The original model translation is restored."
+    }
+
     fun retranslateBubble(index: Int, sourceText: String) {
         if (isBusy || sourceText.isBlank()) return
         activeJob?.cancel()
@@ -181,7 +220,13 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                 }
                 translations = translations.mapIndexed { itemIndex, item ->
                     if (itemIndex == index && item.sourceText == sourceText) {
-                        item.copy(translatedText = result?.translatedText)
+                        item.copy(
+                            rawTranslatedText = result?.translatedText,
+                            translatedText = SessionTerminologyPolicy.apply(
+                                result?.translatedText,
+                                termOverrides
+                            )
+                        )
                     } else {
                         item
                     }
@@ -675,7 +720,8 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                 if (itemIndex == index) {
                                                     current.copy(
                                                         sourceText = editedText,
-                                                        translatedText = null
+                                                        translatedText = null,
+                                                        rawTranslatedText = null
                                                     )
                                                 } else {
                                                     current
@@ -703,6 +749,80 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                         enabled = !isBusy && item.sourceText.isNotBlank()
                                     ) {
                                         Text("Re-translate bubble")
+                                    }
+                                }
+                            }
+                        }
+
+                        Divider()
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    MaterialTheme.colorScheme.surfaceVariant,
+                                    RoundedCornerShape(14.dp)
+                                )
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                "Preferred wording · this session",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                "Replace a phrase in translated output with your preferred wording. These overrides are temporary and are discarded when the studio closes.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            OutlinedTextField(
+                                value = translatedTermInput,
+                                onValueChange = { translatedTermInput = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("Term in translated text") },
+                                enabled = !isBusy,
+                                singleLine = true
+                            )
+                            OutlinedTextField(
+                                value = preferredWordingInput,
+                                onValueChange = { preferredWordingInput = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("Preferred wording") },
+                                enabled = !isBusy,
+                                singleLine = true
+                            )
+                            Button(
+                                onClick = ::addTermOverride,
+                                enabled = !isBusy &&
+                                    translatedTermInput.isNotBlank() &&
+                                    preferredWordingInput.isNotBlank(),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Add preferred wording")
+                            }
+                            termOverrides.forEach { override ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            override.translatedTerm,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                        Text(
+                                            "→ ${override.preferredWording}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    TextButton(
+                                        onClick = { removeTermOverride(override) },
+                                        enabled = !isBusy
+                                    ) {
+                                        Text("Remove")
                                     }
                                 }
                             }
@@ -775,8 +895,12 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                         val translated = translator.detectAndTranslate(block.text)
                                                         StudioTranslation(
                                                             sourceText = block.text,
-                                                            translatedText = translated?.translatedText,
-                                                            bounds = Rect(block.boundingBox)
+                                                            translatedText = SessionTerminologyPolicy.apply(
+                                                                translated?.translatedText,
+                                                                termOverrides
+                                                            ),
+                                                            bounds = Rect(block.boundingBox),
+                                                            rawTranslatedText = translated?.translatedText
                                                         )
                                                     }
                                                 }.awaitAll()
