@@ -30,6 +30,7 @@ ALLOWED_SETTINGS_KEYS = {
     "models_downloaded",
     "translation_mode",
     "performance_mode",
+    "source_language_override",
     "online_target_language",
     "online_provider",
     "gemini_api_key",

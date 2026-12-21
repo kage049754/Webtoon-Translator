@@ -79,6 +79,29 @@ class TranslationSourceLanguagePolicyTest {
         )
     }
 
+    @Test fun explicitSourceLanguageOverrideWinsOverEnglishAndConflictingScriptSignals() {
+        assertEquals(
+            "zh",
+            TranslationSourceLanguagePolicy.resolve(
+                text = "这是一个测试",
+                scriptLanguage = null,
+                pageLanguageHint = "en",
+                lineLanguageGuess = "en",
+                sourceLanguageOverride = "zh"
+            )
+        )
+        assertEquals(
+            "zh",
+            TranslationSourceLanguagePolicy.resolve(
+                text = "こんにちは",
+                scriptLanguage = "ja",
+                pageLanguageHint = "ja",
+                lineLanguageGuess = "ja",
+                sourceLanguageOverride = "zh"
+            )
+        )
+    }
+
     @Test fun missingSignalsRemainUndetermined() {
         assertNull(
             TranslationSourceLanguagePolicy.resolve(

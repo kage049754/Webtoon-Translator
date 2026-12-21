@@ -1219,7 +1219,12 @@ state = State.READY
                 .filter { it.text.any(Char::isLetter) }
                 .map { block ->
                     async(Dispatchers.IO) {
-                        val result = onlineTranslationManager.translate(block.text, targetLang, sourceLanguageHint)
+                        val result = onlineTranslationManager.translate(
+                            block.text,
+                            targetLang,
+                            sourceLanguageHint,
+                            sourceLanguageOverride
+                        )
                             ?: return@async null
                         if (!isUsableTranslation(block.text, result.translatedText)) {
                             return@async null
@@ -1305,7 +1310,7 @@ state = State.READY
         view.items = items
 
         serviceScope.launch {
-            view.overlayOpacity = settingOrDefault(0.92f) { settingsDataStore.opacity.first() }
+            view.overlayOpacity = settingOrDefault(1.0f) { settingsDataStore.opacity.first() }
             view.fontScale = settingOrDefault(1.0f) { settingsDataStore.fontScale.first() }
             view.fontFamily = settingOrDefault("default") { settingsDataStore.fontFamily.first() }
             view.fontStyle = settingOrDefault("normal") { settingsDataStore.fontStyle.first() }
