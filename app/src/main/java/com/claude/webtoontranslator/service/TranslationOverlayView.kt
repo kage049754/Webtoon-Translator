@@ -137,8 +137,11 @@ class TranslationOverlayView(context: Context) : View(context) {
         initial: Float
     ): FitResult {
         var low = 10f
-        var high = initial
-        var best = FitResult(wrapText(text, maxWidth, high), low)
+        var high = initial.coerceAtLeast(low)
+        // Keep the fallback lines and font size measured at the same size.
+        // The old fallback wrapped at 'high' but returned 'low', causing
+        // overflow when even the minimum font size could not fit vertically.
+        var best = FitResult(wrapText(text, maxWidth, low), low)
 
         repeat(8) {
             val mid = (low + high) / 2f
@@ -162,19 +165,14 @@ class TranslationOverlayView(context: Context) : View(context) {
         val normalized = text.replace(Regex("\\s{2,}"), " ").trim()
         if (normalized.isBlank()) return emptyList()
 
-        val tokens = if (containsCjk(normalized)) {
-            normalized.flatMap { c ->
-                if (c.isWhitespace()) listOf(" ") else listOf(c.toString())
-            }
-        } else {
-            normalized.split(" ")
-        }
+        val cjkText = OverlayTextTokenPolicy.containsCjk(normalized)
+        val tokens = OverlayTextTokenPolicy.tokens(normalized)
 
         val lines = mutableListOf<String>()
         var current = StringBuilder()
 
         for (token in tokens) {
-            val separator = if (containsCjk(normalized)) "" else if (current.isEmpty()) "" else " "
+            val separator = if (cjkText) "" else if (current.isEmpty()) "" else " "
             val candidate = current.toString() + separator + token
 
             if (current.isNotEmpty() && textPaint.measureText(candidate) > maxWidth) {
@@ -183,13 +181,13 @@ class TranslationOverlayView(context: Context) : View(context) {
             } else if (current.isEmpty() && textPaint.measureText(token) > maxWidth) {
                 // Force-break an unusually long word.
                 var piece = StringBuilder()
-                for (c in token) {
-                    val next = piece.toString() + c
+                for (codePoint in OverlayTextTokenPolicy.splitCodePoints(token)) {
+                    val next = piece.toString() + codePoint
                     if (piece.isNotEmpty() && textPaint.measureText(next) > maxWidth) {
                         lines += piece.toString()
-                        piece = StringBuilder(c.toString())
+                        piece = StringBuilder(codePoint)
                     } else {
-                        piece.append(c)
+                        piece.append(codePoint)
                     }
                 }
                 current = piece
@@ -201,13 +199,6 @@ class TranslationOverlayView(context: Context) : View(context) {
         if (current.isNotEmpty()) lines += current.toString().trim()
         return lines.filter { it.isNotBlank() }
     }
-
-    private fun containsCjk(text: String): Boolean =
-        text.any {
-            it in '\u3040'..'\u30FF' ||
-                it in '\uAC00'..'\uD7AF' ||
-                it in '\u4E00'..'\u9FFF'
-        }
 
     private fun isColorLight(color: Int): Boolean {
         val luminance =
