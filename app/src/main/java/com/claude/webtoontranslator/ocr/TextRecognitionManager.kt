@@ -68,7 +68,10 @@ class TextRecognitionManager {
         }
         val allLines = firstPass + fallbackLines
 
-        if (allLines.isEmpty()) return emptyList()
+        if (allLines.isEmpty()) {
+            retireUnneededFastModeClients(performanceMode)
+            return emptyList()
+        }
 
         val cleaned = allLines
             .mapNotNull { normalize(it) }
@@ -82,16 +85,7 @@ class TextRecognitionManager {
         val merged = mergeNearbyLines(deduplicated)
         updatePreferredScript(merged)
 
-        if (performanceMode == "fast") {
-            val keepNames = OcrRecognizerSelectionPolicy.recognizersToKeep(
-                performanceMode = performanceMode,
-                preferredScript = preferredScript,
-                availableNames = recognizerNames
-            ).toSet()
-            if (keepNames.isNotEmpty()) {
-                retireUnusedRecognizers(keepNames)
-            }
-        }
+        retireUnneededFastModeClients(performanceMode)
 
         // Japanese manga conventionally reads right-to-left; Korean webtoons
         // and most modern Chinese comics read left-to-right. Group overlapping
@@ -204,6 +198,18 @@ class TextRecognitionManager {
             operation(recognizer)
         } finally {
             recognizerRetainer.release(recognizer)
+        }
+    }
+
+    private fun retireUnneededFastModeClients(performanceMode: String) {
+        if (performanceMode != "fast") return
+        val keepNames = OcrRecognizerSelectionPolicy.recognizersToKeep(
+            performanceMode = performanceMode,
+            preferredScript = preferredScript,
+            availableNames = recognizerNames
+        ).toSet()
+        if (keepNames.isNotEmpty()) {
+            retireUnusedRecognizers(keepNames)
         }
     }
 
