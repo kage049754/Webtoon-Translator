@@ -123,6 +123,16 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
         }
     }
 
+    // Compose may still draw the previous preview until the image-change
+    // composition is committed. Keep a separate render lease for that period.
+    DisposableEffect(image) {
+        val renderedBitmap = image
+        renderedBitmap?.let(bitmapRetainer::acquire)
+        onDispose {
+            renderedBitmap?.let(bitmapRetainer::release)
+        }
+    }
+
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
