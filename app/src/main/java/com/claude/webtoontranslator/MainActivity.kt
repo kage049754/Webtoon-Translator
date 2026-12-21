@@ -124,27 +124,27 @@ class MainActivity : ComponentActivity() {
             }
             val scheme = if (useDarkTheme) {
                 darkColorScheme(
-                    primary = Color(0xFFB9A7FF),
-                    onPrimary = Color(0xFF24134F),
-                    secondary = Color(0xFF8BD8CD),
-                    background = Color(0xFF111318),
-                    surface = Color(0xFF191B22),
-                    surfaceVariant = Color(0xFF292C35),
-                    onSurface = Color(0xFFE6E1EA),
-                    onSurfaceVariant = Color(0xFFC2BDCA),
-                    outline = Color(0xFF77717F)
+                    primary = Color(0xFFF5F5F5),
+                    onPrimary = Color(0xFF080808),
+                    secondary = Color(0xFFB8B8B8),
+                    background = Color(0xFF080808),
+                    surface = Color(0xFF111111),
+                    surfaceVariant = Color(0xFF202020),
+                    onSurface = Color(0xFFF2F2F2),
+                    onSurfaceVariant = Color(0xFFBDBDBD),
+                    outline = Color(0xFF777777)
                 )
             } else {
                 lightColorScheme(
-                    primary = Color(0xFF5B43A8),
+                    primary = Color(0xFF111111),
                     onPrimary = Color.White,
-                    secondary = Color(0xFF176B62),
-                    background = Color(0xFFF7F5FC),
+                    secondary = Color(0xFF555555),
+                    background = Color(0xFFFFFFFF),
                     surface = Color(0xFFFFFFFF),
-                    surfaceVariant = Color(0xFFECE8F5),
+                    surfaceVariant = Color(0xFFF0F0F0),
                     onSurface = Color(0xFF1B1822),
-                    onSurfaceVariant = Color(0xFF625D6B),
-                    outline = Color(0xFF817B89)
+                    onSurfaceVariant = Color(0xFF555555),
+                    outline = Color(0xFF888888)
                 )
             }
             MaterialTheme(colorScheme = scheme) {
@@ -433,7 +433,7 @@ fun MainScreen(
             ) {
 
                 Text(
-                    "訳",
+                    "✦",
                     fontSize = 32.sp,
                     color = MaterialTheme.colorScheme.onPrimary,
                     fontWeight = FontWeight.Bold
@@ -451,7 +451,7 @@ fun MainScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Webtoon Translator",
+                    "IRISORA",
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground,
@@ -462,18 +462,25 @@ fun MainScreen(
                 }
             }
 
-            Spacer(Modifier.height(6.dp))
+            Text(
+                "Stories Beyond Language.",
+                modifier = Modifier.fillMaxWidth(),
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(Modifier.height(14.dp))
 
             Surface(
                 shape = RoundedCornerShape(50.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer
+                color = MaterialTheme.colorScheme.secondary
             ) {
                 Text(
                     if (mode == "online") "ONLINE" else "OFFLINE",
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.onSecondary
                 )
             }
 

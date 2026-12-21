@@ -8,8 +8,8 @@ import android.media.projection.MediaProjection
 import android.os.Handler
 import android.os.Looper
 import android.util.DisplayMetrics
-import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Wraps MediaProjection + ImageReader to grab a single screen frame on demand.
@@ -41,41 +41,52 @@ class ScreenCaptureManager(
         )
     }
 
-    suspend fun captureFrame(): Bitmap? = suspendCoroutine { cont ->
-        val reader = imageReader
-        if (reader == null) {
-            cont.resume(null)
-            return@suspendCoroutine
-        }
-        try {
-            // Drain to the freshest available frame.
-            var image = reader.acquireLatestImage()
-            if (image == null) {
-                cont.resume(null)
-                return@suspendCoroutine
-            }
-            val planes = image.planes
-            val buffer = planes[0].buffer
-            val pixelStride = planes[0].pixelStride
-            val rowStride = planes[0].rowStride
-            val rowPadding = rowStride - pixelStride * image.width
+    suspend fun captureFrame(): Bitmap? = withContext(Dispatchers.Default) {
+        val reader = imageReader ?: return@withContext null
+        var image: android.media.Image? = null
+        var paddedBitmap: Bitmap? = null
 
-            val bitmap = Bitmap.createBitmap(
-                image.width + rowPadding / pixelStride,
-                image.height,
+        try {
+            // Drain to the freshest available frame. Pixel copying and bitmap
+            // allocation run off the main thread to keep the overlay responsive.
+            image = reader.acquireLatestImage()
+            val frame = image ?: return@withContext null
+            val plane = frame.planes.firstOrNull() ?: return@withContext null
+            val pixelStride = plane.pixelStride
+            if (pixelStride <= 0) return@withContext null
+
+            val rowPadding = plane.rowStride - pixelStride * frame.width
+            val paddedWidth = frame.width + rowPadding / pixelStride
+            if (paddedWidth <= 0 || frame.height <= 0) return@withContext null
+
+            val source = Bitmap.createBitmap(
+                paddedWidth,
+                frame.height,
                 Bitmap.Config.ARGB_8888
             )
-            bitmap.copyPixelsFromBuffer(buffer)
-            image.close()
+            paddedBitmap = source
+            source.copyPixelsFromBuffer(plane.buffer)
 
-            val cropped = if (bitmap.width != metrics.widthPixels) {
-                Bitmap.createBitmap(bitmap, 0, 0, metrics.widthPixels, metrics.heightPixels)
+            val cropWidth = metrics.widthPixels.coerceAtMost(source.width)
+            val cropHeight = metrics.heightPixels.coerceAtMost(source.height)
+            if (cropWidth <= 0 || cropHeight <= 0) return@withContext null
+
+            if (source.width != cropWidth || source.height != cropHeight) {
+                Bitmap.createBitmap(source, 0, 0, cropWidth, cropHeight).also {
+                    source.recycle()
+                    paddedBitmap = null
+                }
             } else {
-                bitmap
+                source.also { paddedBitmap = null }
             }
-            cont.resume(cropped)
-        } catch (e: Exception) {
-            cont.resume(null)
+        } catch (_: Exception) {
+            null
+        } finally {
+            // ImageReader buffers and temporary padded bitmaps must be released
+            // on every exit path, including invalid frame dimensions.
+            image?.close()
+            paddedBitmap?.let { if (!it.isRecycled) it.recycle() }
+            paddedBitmap = null
         }
     }
 

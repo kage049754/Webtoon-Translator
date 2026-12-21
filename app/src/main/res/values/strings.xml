@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Webtoon Translator</string>
-    <string name="notification_channel_name">Overlay Translator</string>
-    <string name="notification_text">Translator overlay is running</string>
+    <string name="app_name">IRISORA</string>
+    <string name="notification_channel_name">IRISORA Translator</string>
+    <string name="notification_text">IRISORA translation overlay is active</string>
 </resources>

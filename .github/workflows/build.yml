@@ -4,6 +4,12 @@ on:
   push:
   workflow_dispatch:
 
+# Keep only the newest APK build for each branch; stale commits should not
+# consume runners or report a result for code that is no longer the branch head.
+concurrency:
+  group: irisora-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,5 +41,5 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: webtoon-translator-debug-apk
+          name: irisora-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk

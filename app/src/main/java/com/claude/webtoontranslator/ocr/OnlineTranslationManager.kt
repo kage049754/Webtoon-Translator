@@ -13,7 +13,6 @@ import java.net.URL
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Semaphore
 
 class OnlineTranslationManager {
@@ -55,8 +54,6 @@ class OnlineTranslationManager {
     private val languageIdentifier =
         LanguageIdentification.getClient()
 
-    // Re-scanning the same webtoon frame should not hit the public endpoint again.
-    private val translationCache = ConcurrentHashMap<String, OnlineTranslationResult>()
     private val requestSlots = Semaphore(MAX_CONCURRENT_REQUESTS, true)
 
     data class OnlineTranslationResult(
@@ -118,9 +115,6 @@ class OnlineTranslationManager {
                 return@withContext null
             }
 
-            val cacheKey = "${sourceLanguage}|${targetLanguage}|${cleanText.lowercase(Locale.ROOT)}"
-            translationCache[cacheKey]?.let { return@withContext it }
-
             /*
              * MyMemory has a byte limit, so split large OCR results.
              */
@@ -163,11 +157,6 @@ class OnlineTranslationManager {
                     .joinToString(" ")
                     .trim()
             )
-            if (translationCache.size >= 512) {
-                val oldestKey = translationCache.keys.firstOrNull()
-                if (oldestKey != null) translationCache.remove(oldestKey)
-            }
-            translationCache[cacheKey] = result
             result
         }
 
@@ -464,6 +453,5 @@ class OnlineTranslationManager {
     fun close() {
 
         languageIdentifier.close()
-        translationCache.clear()
     }
 }
