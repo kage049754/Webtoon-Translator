@@ -10,9 +10,9 @@ import java.util.Locale
 internal object OfflineLanguageCatalog {
     private val latinOcrLanguages = setOf(
         "af", "ca", "cs", "cy", "da", "de", "eo", "es", "et", "fi",
-        "fr", "ga", "gl", "hr", "ht", "hu", "id", "is", "it", "lt",
-        "lv", "ms", "mt", "nl", "no", "pl", "pt", "ro", "sk", "sl",
-        "sq", "sv", "sw", "tl", "tr", "vi"
+        "fr", "hr", "hu", "id", "is", "it", "lt",
+        "lv", "ms", "nl", "no", "pl", "pt", "ro", "sk", "sl",
+        "sq", "sv", "tl", "tr", "vi"
     )
 
     private val additionalOcrLanguages = setOf("ja", "ko", "zh")
