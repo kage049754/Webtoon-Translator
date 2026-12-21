@@ -76,7 +76,9 @@ class OnlineTranslationManager {
         withContext(Dispatchers.IO) {
             val sample = LanguageIdentificationSamplePolicy.buildSample(texts)
             if (sample.isBlank()) return@withContext null
-            detectScriptLanguage(sample) ?: identifyLanguage(sample)
+            val scriptLanguage = detectScriptLanguage(sample)
+            if (scriptLanguage != null) return@withContext scriptLanguage
+            TranslationSourceLanguagePolicy.resolvePageHint(sample, identifyLanguage(sample))
         }
 
     suspend fun translate(

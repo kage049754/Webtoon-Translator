@@ -394,3 +394,11 @@ Last updated: 2026-12-21
 - Temporary tile bitmaps are recycled after each tile. The original page remains session-owned and follows the existing zero-retention cleanup path.
 - JVM tests cover tile grids, overlap, and bounds; an Android 14 fixture checks OCR at the top and bottom of a generated 4,000-pixel page.
 - Physical-device memory, speed, and accuracy measurements remain outstanding; emulator validation is not represented as a physical-device benchmark.
+
+
+## ARISE continuation — minimal startup and information placement (2026-12-22)
+
+- Reworked the launch screen into a compact control surface: IRISORA branding, one Offline/Online switch, a Fast/Full selector, and Start Overlay, Scan Area, and Translate an Image actions.
+- Removed the long product, privacy, permission, and performance paragraphs from the launch screen. Their explanations now live under Settings → About IRISORA / Privacy & data / Permissions.
+- Per-session online approval remains a separate mandatory confirmation when the user starts an online overlay; the compact switch does not grant consent by itself.
+- The Settings content and launch layout are committed on `ui/irisora-minimal-home`; UI build and emulator validation are pending. No APK or runtime success is claimed for this change yet.

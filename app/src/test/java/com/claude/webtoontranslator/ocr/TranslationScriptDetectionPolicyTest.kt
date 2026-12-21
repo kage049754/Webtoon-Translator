@@ -24,6 +24,13 @@ class TranslationScriptDetectionPolicyTest {
         assertNull(TranslationScriptDetectionPolicy.detectLanguageCode("漢字漢字"))
     }
 
+    @Test fun hanDominantTextIsFlaggedAsAmbiguousRatherThanDistinctive() {
+        assertEquals(true, TranslationScriptDetectionPolicy.isHanDominantWithoutKanaOrHangul("这是一个测试"))
+        assertEquals(true, TranslationScriptDetectionPolicy.isHanDominantWithoutKanaOrHangul("漢字漢字"))
+        assertEquals(false, TranslationScriptDetectionPolicy.isHanDominantWithoutKanaOrHangul("漢字かな"))
+        assertEquals(false, TranslationScriptDetectionPolicy.isHanDominantWithoutKanaOrHangul("Chapter 1 漢字"))
+    }
+
     @Test fun latinTextDefersToLanguageIdentification() {
         assertNull(
             TranslationScriptDetectionPolicy.detectLanguageCode("Bonjour, comment allez-vous?")

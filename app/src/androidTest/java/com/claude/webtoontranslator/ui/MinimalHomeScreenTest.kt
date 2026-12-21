@@ -1,0 +1,52 @@
+package com.claude.webtoontranslator.ui
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.claude.webtoontranslator.MainActivity
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class MinimalHomeScreenTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun homeShowsOnlyPrimaryControlsAndModeSelectors() {
+        composeRule.onNodeWithText("IRISORA").assertIsDisplayed()
+        composeRule.onNodeWithText("Offline").assertIsDisplayed()
+        composeRule.onNodeWithText("Performance").assertIsDisplayed()
+        composeRule.onNodeWithText("Fast").assertIsDisplayed()
+        composeRule.onNodeWithText("Full").assertIsDisplayed()
+        composeRule.onNodeWithText("Start Overlay").assertIsDisplayed()
+        composeRule.onNodeWithText("Scan Area").assertIsDisplayed()
+        composeRule.onNodeWithText("Translate an Image").assertIsDisplayed()
+
+        assertTrue(
+            composeRule.onAllNodesWithText("Stories Beyond Language.").fetchSemanticsNodes().isEmpty()
+        )
+        assertTrue(
+            composeRule.onAllNodesWithText("PRIVATE BY DEFAULT").fetchSemanticsNodes().isEmpty()
+        )
+        assertTrue(
+            composeRule.onAllNodesWithText("The floating button and translations only appear over other apps after you grant the required permissions.")
+                .fetchSemanticsNodes().isEmpty()
+        )
+    }
+
+    @Test
+    fun privacyAndAboutExplanationsAreAvailableInSettings() {
+        composeRule.onNodeWithContentDescription("Open settings and about IRISORA").performClick()
+
+        composeRule.onNodeWithText("About IRISORA").assertIsDisplayed()
+        composeRule.onNodeWithText("Privacy & data").assertIsDisplayed()
+        composeRule.onNodeWithText("Permissions").assertIsDisplayed()
+    }
+}

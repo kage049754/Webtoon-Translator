@@ -24,4 +24,23 @@ internal object TranslationScriptDetectionPolicy {
             else -> null
         }
     }
+
+    /** Han-only text is ambiguous, but it must never be confidently relabeled English. */
+    fun isHanDominantWithoutKanaOrHangul(text: String): Boolean {
+        var han = 0
+        var otherLetters = 0
+        var kanaOrHangul = false
+        for (character in text) {
+            when {
+                character in '\u4E00'..'\u9FFF' -> han++
+                character in '\u3040'..'\u30FF' || character in '\uAC00'..'\uD7AF' -> {
+                    kanaOrHangul = true
+                    otherLetters++
+                }
+                character.isLetter() -> otherLetters++
+            }
+        }
+        val total = han + otherLetters
+        return han > 0 && !kanaOrHangul && han.toFloat() / total.coerceAtLeast(1) >= 0.7f
+    }
 }

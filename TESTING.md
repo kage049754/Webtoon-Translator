@@ -101,3 +101,11 @@ Fixtures are generated in memory. Do not add real user comic pages, OCR text, or
 - Temporary tile bitmaps are recycled after each tile. The original page remains session-owned and follows the existing zero-retention cleanup path.
 - JVM tests cover tile grids, overlap, and bounds; an Android 14 fixture checks OCR at the top and bottom of a generated 4,000-pixel page.
 - Physical-device memory, speed, and accuracy measurements remain outstanding; emulator validation is not represented as a physical-device benchmark.
+
+
+## Minimal home and information placement
+
+- Verify the launch screen contains only IRISORA branding, the Offline/Online switch, Fast/Full selector, Start Overlay, Scan Area, and Translate an Image actions.
+- Verify privacy, no-history, online-provider handling, supported-language and permission explanations are present in Settings/About rather than repeated on launch.
+- Verify choosing Online does not grant network consent; Start Overlay must still show the per-session approval prompt before OCR text can be sent.
+- Verify mode and performance choices remain persisted and that the three primary actions retain their prior navigation and behavior.
