@@ -5,7 +5,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.net.HttpURLConnection
 import java.net.URL
 
 class GeminiTranslationManager {
@@ -16,6 +15,8 @@ class GeminiTranslationManager {
         private const val TIMEOUT_MS = 20_000
         private const val MAX_BLOCKS_PER_REQUEST = 20
     }
+
+    private val cancellableHttpRequest = CancellableHttpRequest()
 
     data class InputBlock(val id: Int, val text: String)
     data class Result(val id: Int, val translatedText: String)
@@ -87,25 +88,31 @@ class GeminiTranslationManager {
                     .put("responseMimeType", "application/json")
             )
 
-        var connection: HttpURLConnection? = null
         try {
-            connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
+            val response = cancellableHttpRequest.execute(URL(ENDPOINT)) {
                 requestMethod = "POST"
                 connectTimeout = TIMEOUT_MS
                 readTimeout = TIMEOUT_MS
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("x-goog-api-key", key)
+
+                outputStream.use {
+                    it.write(body.toString().toByteArray(Charsets.UTF_8))
+                }
+
+                val code = responseCode
+                val responseBody = if (code in 200..299) {
+                    inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                } else {
+                    null
+                }
+                code to responseBody
             }
 
-            connection.outputStream.use {
-                it.write(body.toString().toByteArray(Charsets.UTF_8))
-            }
-
-            if (connection.responseCode !in 200..299) return@withContext null
-
-            val response = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            val text = JSONObject(response)
+            if (response.first !in 200..299) return@withContext null
+            val responseText = response.second ?: return@withContext null
+            val text = JSONObject(responseText)
                 .optJSONArray("candidates")
                 ?.optJSONObject(0)
                 ?.optJSONObject("content")
@@ -141,8 +148,6 @@ class GeminiTranslationManager {
             throw cancelled
         } catch (_: Exception) {
             null
-        } finally {
-            connection?.disconnect()
         }
     }
     fun close() {
