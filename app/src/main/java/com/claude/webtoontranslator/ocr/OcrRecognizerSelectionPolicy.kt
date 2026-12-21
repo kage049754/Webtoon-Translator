@@ -18,6 +18,21 @@ internal object OcrRecognizerSelectionPolicy {
         return listOf(preferred, "latin").filter { it in availableNames }
     }
 
+    /**
+     * Fast mode keeps only the prior script and Latin client alive when the
+     * script is distinctive. Chinese and unknown/Latin-only pages retain full
+     * coverage because safely discarding another recognizer would risk misses.
+     */
+    fun recognizersToKeep(
+        performanceMode: String,
+        preferredScript: String?,
+        availableNames: List<String>
+    ): List<String> {
+        val preferred = preferredScript ?: return availableNames
+        if (performanceMode != "fast" || preferred !in fastScripts) return availableNames
+        return listOf(preferred, "latin").filter { it in availableNames }
+    }
+
     fun shouldFallback(
         performanceMode: String,
         preferredScript: String?,
