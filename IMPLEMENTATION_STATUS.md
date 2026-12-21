@@ -323,3 +323,11 @@ Last updated: 2026-12-21
 - The combined branch adds no new translation provider or required API key. MyMemory remains the no-key optional online path; Gemini remains optional and key-based. Online consent remains per session.
 - Final combined PR-head validation is pending. Independent offline-language run #626 and archive PR #40 run #625 passed on their respective heads, but they do not replace validation of the consolidated source.
 - No RAM, latency, CPU, or battery improvement is marked Verified until the combined tests pass and representative physical low-end Android measurements are recorded.
+
+
+### Additional resource reduction — lazy language ID and Gemini payload bounds
+- Added a reusable `LazyInFlightResource` helper with synchronized lazy creation, active-operation leases, and deferred close. JVM tests cover zero creation before first use, concurrent lease reuse, deferred close, and rejection after close.
+- `TranslationManager` now creates the ML Kit Language Identifier only when script detection cannot resolve the source and statistical identification is needed. Distinctive Japanese/Korean text avoids allocating that extra client.
+- `OnlineTranslationManager` is created with the foreground service but now leaves its Language Identifier unallocated until an approved online translation call actually needs it.
+- Gemini request bodies are capped at 128 KiB and response reads at 128 KiB. MyMemory retains its 450-byte query safety margin and 32 KiB response cap.
+- These changes are pending consolidated PR-head validation. The limits are hard safety bounds, not measured performance results. Physical-device native memory and request latency profiling remain outstanding.
