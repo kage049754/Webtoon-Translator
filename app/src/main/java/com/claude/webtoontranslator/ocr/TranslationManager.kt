@@ -113,14 +113,16 @@ class TranslationManager {
 
     suspend fun detectAndTranslate(
         text: String,
-        sourceLanguageHint: String? = null
+        sourceLanguageHint: String? = null,
+        sourceLanguageOverride: String? = null
     ): TranslationResult? = translationSlots.withPermit {
-        detectAndTranslateWithPermit(text, sourceLanguageHint)
+        detectAndTranslateWithPermit(text, sourceLanguageHint, sourceLanguageOverride)
     }
 
     private suspend fun detectAndTranslateWithPermit(
         text: String,
-        sourceLanguageHint: String?
+        sourceLanguageHint: String?,
+        sourceLanguageOverride: String?
     ): TranslationResult? {
         val cleanText = normalizeText(text)
         if (cleanText.isBlank()) return null
@@ -129,14 +131,20 @@ class TranslationManager {
         // hint when they are too short for reliable stand-alone language identification.
         val scriptLanguage = detectScriptLanguage(cleanText)
         val pageHint = normalizeDetectedLanguageCode(sourceLanguageHint)
+        val forcedSourceLanguage = normalizeDetectedLanguageCode(sourceLanguageOverride)
         val usePageHint = pageHint != null &&
             LanguageIdentificationSamplePolicy.shouldUsePageHint(cleanText)
-        val lineLanguageGuess = if (usePageHint) null else identifyLanguageCode(cleanText)
+        val lineLanguageGuess = if (forcedSourceLanguage != null || usePageHint) {
+            null
+        } else {
+            identifyLanguageCode(cleanText)
+        }
         val sourceLanguageCode = TranslationSourceLanguagePolicy.resolve(
             text = cleanText,
             scriptLanguage = scriptLanguage,
             pageLanguageHint = pageHint,
-            lineLanguageGuess = lineLanguageGuess
+            lineLanguageGuess = lineLanguageGuess,
+            sourceLanguageOverride = forcedSourceLanguage
         ) ?: return null
         if (sourceLanguageCode == TranslateLanguage.ENGLISH) return null
         val language = mapToMlKitLanguage(sourceLanguageCode) ?: return null

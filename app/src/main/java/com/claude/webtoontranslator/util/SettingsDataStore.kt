@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.util.Locale
 
 private val Context.dataStore by preferencesDataStore(name = "wt_settings")
 
@@ -27,6 +28,7 @@ class SettingsDataStore(private val context: Context) {
         private val KEY_MODELS_DOWNLOADED = booleanPreferencesKey("models_downloaded")
         private val KEY_TRANSLATION_MODE = stringPreferencesKey("translation_mode")
         private val KEY_PERFORMANCE_MODE = stringPreferencesKey("performance_mode")
+        private val KEY_SOURCE_LANGUAGE_OVERRIDE = stringPreferencesKey("source_language_override")
         private val KEY_ONLINE_TARGET_LANGUAGE = stringPreferencesKey("online_target_language")
         private val KEY_ONLINE_PROVIDER = stringPreferencesKey("online_provider")
         private val KEY_GEMINI_API_KEY = stringPreferencesKey("gemini_api_key")
@@ -45,7 +47,7 @@ class SettingsDataStore(private val context: Context) {
         context.dataStore.data.map { it[KEY_THEME_MODE] ?: "system" }
 
     val opacity: Flow<Float> =
-        context.dataStore.data.map { it[KEY_OPACITY] ?: 0.92f }
+        context.dataStore.data.map { it[KEY_OPACITY] ?: 1.0f }
 
     val fontScale: Flow<Float> =
         context.dataStore.data.map { it[KEY_FONT_SCALE] ?: 1.0f }
@@ -79,6 +81,10 @@ class SettingsDataStore(private val context: Context) {
         context.dataStore.data.map {
             PerformanceModePolicy.resolve(it[KEY_PERFORMANCE_MODE])
         }
+
+    /** "auto" or a supported OCR source-language code such as ja, ko, zh, es, or tl. */
+    val sourceLanguageOverride: Flow<String> =
+        context.dataStore.data.map { it[KEY_SOURCE_LANGUAGE_OVERRIDE] ?: "auto" }
 
     /**
      * Online target language.
@@ -172,6 +178,14 @@ class SettingsDataStore(private val context: Context) {
         context.dataStore.edit {
             it[KEY_PERFORMANCE_MODE] = if (value.lowercase() == "fast") "fast" else "full"
         }
+    }
+
+    suspend fun setSourceLanguageOverride(value: String) {
+        val normalized = value.trim().lowercase(Locale.ROOT)
+        val safeValue = normalized.takeIf {
+            it == "auto" || it.matches(Regex("[a-z]{2,3}(-[a-z0-9]{2,8})*"))
+        } ?: "auto"
+        context.dataStore.edit { it[KEY_SOURCE_LANGUAGE_OVERRIDE] = safeValue }
     }
 
      suspend fun setOnlineTargetLanguage(value: String) {
