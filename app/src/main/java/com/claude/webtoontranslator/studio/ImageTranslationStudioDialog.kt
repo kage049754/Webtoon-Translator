@@ -36,7 +36,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -46,14 +45,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -91,8 +91,10 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     val translator = remember { TranslationManager() }
 
     var image by remember { mutableStateOf<Bitmap?>(null) }
-    var previewScale by remember(image) { mutableFloatStateOf(1f) }
-    var previewOffset by remember(image) { mutableStateOf(Offset.Zero) }
+    var previewTransform by remember(image) {
+        mutableStateOf(ImagePreviewTransformPolicy.reset())
+    }
+    var previewViewport by remember(image) { mutableStateOf(IntSize.Zero) }
     var translations by remember { mutableStateOf<List<StudioTranslation>>(emptyList()) }
     var isBusy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("Choose a comic page to begin.") }
@@ -318,27 +320,24 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                     .width(fitted.widthDp.dp)
                                     .height(fitted.heightDp.dp)
                                     .clipToBounds()
+                                    .onSizeChanged { previewViewport = IntSize(it.width, it.height) }
                                     .pointerInput(currentImage) {
                                         detectTransformGestures { _, pan, zoom, _ ->
-                                            val nextScale = (previewScale * zoom).coerceIn(1f, 4f)
-                                            previewScale = nextScale
-                                            if (nextScale <= 1f) {
-                                                previewOffset = Offset.Zero
-                                            } else {
-                                                val maxPanX = size.width * (nextScale - 1f) / 2f
-                                                val maxPanY = size.height * (nextScale - 1f) / 2f
-                                                previewOffset = Offset(
-                                                    x = (previewOffset.x + pan.x).coerceIn(-maxPanX, maxPanX),
-                                                    y = (previewOffset.y + pan.y).coerceIn(-maxPanY, maxPanY)
-                                                )
-                                            }
+                                            previewTransform = ImagePreviewTransformPolicy.applyGesture(
+                                                current = previewTransform,
+                                                panX = pan.x,
+                                                panY = pan.y,
+                                                zoomFactor = zoom,
+                                                viewportWidthPx = previewViewport.width,
+                                                viewportHeightPx = previewViewport.height
+                                            )
                                         }
                                     }
                                     .graphicsLayer {
-                                        scaleX = previewScale
-                                        scaleY = previewScale
-                                        translationX = previewOffset.x
-                                        translationY = previewOffset.y
+                                        scaleX = previewTransform.scale
+                                        scaleY = previewTransform.scale
+                                        translationX = previewTransform.translationX
+                                        translationY = previewTransform.translationY
                                     }
                             ) {
                                 Image(
@@ -393,14 +392,48 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                             fontSize = 11.sp
                         )
 
-                        if (previewScale > 1f) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             TextButton(
                                 onClick = {
-                                    previewScale = 1f
-                                    previewOffset = Offset.Zero
-                                }
+                                    previewTransform = ImagePreviewTransformPolicy.zoomBy(
+                                        previewTransform,
+                                        0.8f,
+                                        previewViewport.width,
+                                        previewViewport.height
+                                    )
+                                },
+                                enabled = previewTransform.scale > ImagePreviewTransformPolicy.MIN_SCALE
                             ) {
-                                Text("Reset preview")
+                                Text("Zoom out")
+                            }
+                            Text(
+                                "${(previewTransform.scale * 100f).toInt()}%",
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            TextButton(
+                                onClick = {
+                                    previewTransform = ImagePreviewTransformPolicy.zoomBy(
+                                        previewTransform,
+                                        1.25f,
+                                        previewViewport.width,
+                                        previewViewport.height
+                                    )
+                                },
+                                enabled = previewTransform.scale < ImagePreviewTransformPolicy.MAX_SCALE
+                            ) {
+                                Text("Zoom in")
+                            }
+                            TextButton(
+                                onClick = {
+                                    previewTransform = ImagePreviewTransformPolicy.reset()
+                                },
+                                enabled = previewTransform != ImagePreviewTransformPolicy.reset()
+                            ) {
+                                Text("Reset")
                             }
                         }
 
