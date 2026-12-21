@@ -831,8 +831,8 @@ state = State.READY
 
                 TextBlockResult(
                     text = block.text,
-                    boundingBox =
-                        adjustedRect
+                    boundingBox = adjustedRect,
+                    confidence = block.confidence
                 )
             }
 
@@ -877,15 +877,18 @@ state = State.READY
         ) {
 
             setButtonLabel(
-                if (
-                    mode ==
-                    "online"
-                ) {
-                    "N/A"
-                } else {
-                    "EN?"
+                when {
+                    adjustedBlocks.isEmpty() -> "NO TEXT"
+                    mode == "online" -> "NO RESULT"
+                    else -> "NO TRANS"
                 }
             )
+            val explanation = when {
+                adjustedBlocks.isEmpty() -> "No readable text was detected. Try a sharper image, a larger scan area, or Full OCR mode."
+                mode == "online" -> "Text was detected, but the online provider returned no usable translation. Check the connection and target language."
+                else -> "Text was detected, but no offline translation was produced. Check the detected source language and install its model in Settings."
+            }
+            Toast.makeText(this, explanation, Toast.LENGTH_LONG).show()
 
             state = State.READY
 
@@ -1092,6 +1095,10 @@ state = State.READY
         bitmap: Bitmap
     ): List<OverlayItem> {
 
+        // Identify one bounded sample from the whole page. Short dialogue lines
+        // inherit this context instead of being guessed independently as English.
+        val sourceLanguageHint = translationManager.detectSourceLanguage(blocks.map { it.text })
+
         // OCR blocks are independent. Translate them concurrently so a page
         // with many bubbles does not wait for each bubble serially.
         return coroutineScope {
@@ -1100,7 +1107,7 @@ state = State.READY
                 .map { block ->
                     async(Dispatchers.Default) {
                         val result =
-                            translationManager.detectAndTranslate(block.text)
+                            translationManager.detectAndTranslate(block.text, sourceLanguageHint)
                                 ?: return@async null
 
                         if (!isUsableTranslation(block.text, result.translatedText)) {
@@ -1131,6 +1138,10 @@ state = State.READY
         bitmap: Bitmap,
         targetLang: String
     ): List<OverlayItem> {
+
+        // Page context is used only for short Latin snippets; clear CJK script
+        // evidence still takes priority inside OnlineTranslationManager.
+        val sourceLanguageHint = onlineTranslationManager.detectSourceLanguage(blocks.map { it.text })
 
         val provider = settingOrDefault("mymemory") {
             settingsDataStore.onlineProvider.first()
@@ -1167,7 +1178,7 @@ state = State.READY
                             geminiTranslation
                         } else {
                             onlineTranslationManager
-                                .translate(block.text, targetLang)
+                                .translate(block.text, targetLang, sourceLanguageHint)
                                 ?.translatedText
                                 ?.takeIf { isUsableTranslation(block.text, it) }
                         }
@@ -1195,7 +1206,7 @@ state = State.READY
                 .filter { it.text.any(Char::isLetter) }
                 .map { block ->
                     async(Dispatchers.IO) {
-                        val result = onlineTranslationManager.translate(block.text, targetLang)
+                        val result = onlineTranslationManager.translate(block.text, targetLang, sourceLanguageHint)
                             ?: return@async null
                         if (!isUsableTranslation(block.text, result.translatedText)) {
                             return@async null

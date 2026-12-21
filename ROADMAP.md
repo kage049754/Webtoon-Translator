@@ -116,3 +116,10 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - [ ] Verify 1,920-pixel Fast-mode OCR working-resolution cap for both overlay captures and studio imports; confirm Full mode remains source-resolution and bounding boxes map correctly at fractional scales.
 - [ ] Benchmark OCR accuracy, warm/cold latency, and peak native memory across text sizes and scripts on low-end physical devices before considering a different Fast-mode cap.
 - [ ] Confirm the temporary scaled bitmap is recycled on success, cancellation, OCR failure, and out-of-memory failure without retaining source pages beyond the session.
+
+### OCR detection and replacement reliability (active priority)
+- [ ] Validate page-context language identification for short Filipino, Spanish, French, Indonesian, Japanese, Korean, and Chinese speech bubbles; ensure clear scripts override incorrect English predictions.
+- [ ] Compare OCR line confidence selection across Latin/Kana/Hangul/Han fixtures and measure text recovery, duplicate suppression, and bounding-box alignment.
+- [ ] Verify no-result UI distinguishes no detected text from detected-but-untranslated text and gives an actionable source-model hint.
+- [ ] Inspect expanded text replacement patches for collisions, contrast, clipping, and long translated dialogue on Android 14 and a low-end physical device.
+- [ ] Add manual source-language override for cases where automatic language identification is still ambiguous, especially single-word Latin dialogue.

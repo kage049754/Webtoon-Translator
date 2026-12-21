@@ -87,6 +87,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import java.util.Locale
 
 @Composable
 internal fun StudioStatusMessage(message: String) {
@@ -102,7 +103,8 @@ private data class StudioTranslation(
     val sourceText: String,
     val translatedText: String?,
     val bounds: Rect,
-    val rawTranslatedText: String? = translatedText
+    val rawTranslatedText: String? = translatedText,
+    val sourceLanguage: String? = null
 )
 
 /**
@@ -110,6 +112,11 @@ private data class StudioTranslation(
  * the preview bitmap and ML Kit clients. It deliberately has no save/history
  * or upload path; this first studio version uses installed offline models only.
  */
+private fun languageDisplayName(code: String?): String? = code?.let {
+    Locale.forLanguageTag(it).getDisplayLanguage(Locale.getDefault())
+        .takeIf(String::isNotBlank)
+}
+
 @Composable
 fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -234,8 +241,9 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
             isBusy = true
             statusMessage = "Re-translating bubble ${index + 1} with installed offline models…"
             try {
+                val sourceLanguageHint = translations.getOrNull(index)?.sourceLanguage
                 val result = withContext(Dispatchers.Default) {
-                    translator.detectAndTranslate(sourceText)
+                    translator.detectAndTranslate(sourceText, sourceLanguageHint)
                 }
                 translations = translations.mapIndexed { itemIndex, item ->
                     if (itemIndex == index && item.sourceText == sourceText) {
@@ -244,7 +252,8 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                             translatedText = SessionTerminologyPolicy.apply(
                                 result?.translatedText,
                                 termOverrides
-                            )
+                            ),
+                            sourceLanguage = result?.sourceLanguage ?: item.sourceLanguage
                         )
                     } else {
                         item
@@ -732,6 +741,12 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontWeight = FontWeight.Bold
                                     )
+                                    Text(
+                                        item.sourceLanguage?.let { "Detected language · ${languageDisplayName(it) ?: it}" }
+                                            ?: "Language not confidently identified",
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                     OutlinedTextField(
                                         value = item.sourceText,
                                         onValueChange = { editedText ->
@@ -942,14 +957,17 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                         translations = emptyList()
                                         statusMessage = "No readable text was detected in this image."
                                     } else {
+                                        val pageLanguageHint = withContext(Dispatchers.Default) {
+                                            translator.detectSourceLanguage(blocks.map { it.text })
+                                        }
                                         // Fan out the independent bubbles, while TranslationManager's
                                         // two-slot gate bounds native ML Kit work on lower-memory devices.
-                                        // awaitAll preserves the OCR block order for overlays and reading results.
+                                        // awaitAll preserves OCR order and shares page context for short lines.
                                         val results = withContext(Dispatchers.Default) {
                                             coroutineScope {
                                                 blocks.map { block ->
                                                     async {
-                                                        val translated = translator.detectAndTranslate(block.text)
+                                                        val translated = translator.detectAndTranslate(block.text, pageLanguageHint)
                                                         StudioTranslation(
                                                             sourceText = block.text,
                                                             translatedText = SessionTerminologyPolicy.apply(
@@ -957,17 +975,23 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                                 termOverrides
                                                             ),
                                                             bounds = Rect(block.boundingBox),
-                                                            rawTranslatedText = translated?.translatedText
+                                                            rawTranslatedText = translated?.translatedText,
+                                                            sourceLanguage = translated?.sourceLanguage ?: pageLanguageHint
                                                         )
                                                     }
                                                 }.awaitAll()
                                             }
                                         }
                                         translations = results
-                                        statusMessage = if (results.any { it.translatedText != null }) {
-                                            "Translated using installed on-device models. No content was uploaded."
-                                        } else {
-                                            "Text was detected, but no installed offline model could translate it. Install a source-language model in Settings."
+                                        statusMessage = when {
+                                            results.any { it.translatedText != null } ->
+                                                "Translated using installed on-device models. No content was uploaded."
+                                            pageLanguageHint == "en" ->
+                                                "The page appears to be English already. Review the recognized text below if that detection looks wrong."
+                                            pageLanguageHint != null ->
+                                                "Detected ${languageDisplayName(pageLanguageHint) ?: pageLanguageHint}, but no installed offline model translated the text. Install that source-language model in Settings."
+                                            else ->
+                                                "Text was detected, but its source language could not be identified confidently. Review the OCR text below; short lines use page context."
                                         }
                                     }
                                 } catch (cancelled: CancellationException) {

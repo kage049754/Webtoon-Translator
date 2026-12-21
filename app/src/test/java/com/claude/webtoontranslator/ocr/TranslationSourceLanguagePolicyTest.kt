@@ -1,0 +1,63 @@
+package com.claude.webtoontranslator.ocr
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class TranslationSourceLanguagePolicyTest {
+    @Test fun distinctiveScriptOverridesIncorrectEnglishGuess() {
+        assertEquals(
+            "ko",
+            TranslationSourceLanguagePolicy.resolve(
+                text = "안녕",
+                scriptLanguage = "ko",
+                pageLanguageHint = "en",
+                lineLanguageGuess = "en"
+            )
+        )
+        assertEquals(
+            "ja",
+            TranslationSourceLanguagePolicy.resolve(
+                text = "こんにちは",
+                scriptLanguage = "ja",
+                pageLanguageHint = "en",
+                lineLanguageGuess = "en"
+            )
+        )
+    }
+
+    @Test fun shortLatinBubbleUsesPageContextOverLineGuess() {
+        assertEquals(
+            "es",
+            TranslationSourceLanguagePolicy.resolve(
+                text = "hola",
+                scriptLanguage = null,
+                pageLanguageHint = "es",
+                lineLanguageGuess = "en"
+            )
+        )
+    }
+
+    @Test fun longerLatinLineUsesItsOwnLanguageGuess() {
+        assertEquals(
+            "fr",
+            TranslationSourceLanguagePolicy.resolve(
+                text = "Bonjour, comment allez-vous aujourd'hui?",
+                scriptLanguage = null,
+                pageLanguageHint = "es",
+                lineLanguageGuess = "fr"
+            )
+        )
+    }
+
+    @Test fun missingSignalsRemainUndetermined() {
+        assertNull(
+            TranslationSourceLanguagePolicy.resolve(
+                text = "!? 123",
+                scriptLanguage = null,
+                pageLanguageHint = null,
+                lineLanguageGuess = null
+            )
+        )
+    }
+}
