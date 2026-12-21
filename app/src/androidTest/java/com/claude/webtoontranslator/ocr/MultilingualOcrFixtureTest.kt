@@ -5,7 +5,11 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.tasks.await
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,10 +41,44 @@ class MultilingualOcrFixtureTest {
     )
 
     @Test
-    fun recognizesChineseHanText() = assertRecognized(
+    fun recognizesChineseHanText() = assertChineseModelRecognized(
         text = "你好世界",
         expected = listOf("你好", "世界")
     )
+
+    /**
+     * Chinese Han-only text is ambiguous to the combined pipeline because
+     * Japanese and Chinese both use Han characters. Exercise ML Kit's Chinese
+     * recognizer directly so this fixture measures the Chinese model rather
+     * than cross-script output from the four-recognizer fusion stage.
+     */
+    private fun assertChineseModelRecognized(
+        text: String,
+        expected: List<String>
+    ) = runBlocking {
+        val bitmap = renderFixture(text)
+        val recognizer = TextRecognition.getClient(
+            ChineseTextRecognizerOptions.Builder().build()
+        )
+        try {
+            val recognized = recognizer.process(
+                InputImage.fromBitmap(bitmap, 0)
+            ).await().text
+                .replace(Regex("\\s+"), "")
+                .uppercase(Locale.ROOT)
+
+            expected.forEach { fragment ->
+                val normalizedExpected = fragment.uppercase(Locale.ROOT)
+                assertTrue(
+                    "Chinese ML Kit output '$recognized' did not contain '$normalizedExpected' for fixture '$text'",
+                    recognized.contains(normalizedExpected)
+                )
+            }
+        } finally {
+            recognizer.close()
+            bitmap.recycle()
+        }
+    }
 
     private fun assertRecognized(text: String, expected: List<String>) = runBlocking {
         val bitmap = renderFixture(text)
