@@ -47,6 +47,15 @@ JVM tests cover incremental UTF-8 chunk splitting (including CJK text and supple
 - Remove a selected model, disable networking, and verify translation reports the model as unavailable without starting online translation.
 - On physical devices, record actual download sizes, installed storage, first-translation latency, warm latency, and peak memory. Do not infer download size from generic estimates or emulator observations.
 
+## Fast OCR working-resolution policy
+
+- Verify images below 1,920 pixels on the longest edge are not upscaled or copied for Fast OCR.
+- Verify larger portrait and landscape images are scaled to a maximum 1,920-pixel edge in Fast mode, while Full mode uses source resolution.
+- Verify OCR bounding boxes are mapped back to source pixels using outward rounding and clamped to original bounds before overlay offsets are applied.
+- Verify the same policy is used by the floating overlay and Image Translation Studio.
+- Verify temporary scaled bitmaps are recycled after OCR and on cancellation, exceptions, and out-of-memory errors. Confirm source image ownership and zero-retention behavior remain unchanged.
+- On low-end physical devices, measure OCR accuracy, cold/warm latency, CPU, and peak Java/native memory for original versus Fast working resolution. Do not infer measured gains from smaller pixel counts alone.
+
 ## Lazy OCR client lifecycle and Fast mode
 
 - Verify manager construction does not eagerly instantiate all recognizers.

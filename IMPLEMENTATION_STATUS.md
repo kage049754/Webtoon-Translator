@@ -359,3 +359,13 @@ Last updated: 2026-12-21
 - PR #42's PR workflow intentionally skipped the milestone APK job. A new merged-source milestone APK build is triggered by this status commit (commit message contains `[build-apk]`).
 - Do not describe the APK as current/downloadable until the merged-source build completes, the APK artifact is downloaded, archive integrity is checked, and its SHA-256 matches the CI log.
 - No physical-device runtime or TalkBack behavior is implied by emulator success.
+
+
+## ARISE continuation — resolution-aware Fast OCR working images (2026-12-21)
+
+- Added a pure Kotlin `OcrBitmapScalePolicy`: Fast mode creates a temporary OCR bitmap capped at 1,920 pixels on the longest edge; Full mode preserves the original source resolution.
+- Applied the same policy to the floating screen-capture overlay and Image Translation Studio. The original full-resolution image remains available for preview and background-color sampling.
+- OCR bounding rectangles are mapped back with outward floor/ceil rounding and clamped to source bounds before overlay offsets/preview rendering are applied.
+- Temporary scaled bitmaps are recycled immediately after OCR completes. The original image remains session-owned and follows the existing cleanup path.
+- Added JVM tests for portrait and landscape scaling, Fast/Full behavior, outward coordinate restoration, fractional boundaries, and edge clamping.
+- This is pending PR-head validation. No OCR accuracy, RAM, CPU, battery, or latency gain is claimed until emulator checks pass and representative low-end physical-device benchmarks are recorded.
