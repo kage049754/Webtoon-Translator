@@ -34,11 +34,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.claude.webtoontranslator.studio.ImageTranslationStudioDialog
+import com.claude.webtoontranslator.ocr.OfflineLanguageCatalog
 import com.claude.webtoontranslator.ocr.OnlineTranslationManager
 import com.claude.webtoontranslator.ocr.OfflineLanguageModelManager
 import com.claude.webtoontranslator.ocr.preserveCancellationOrDefault
 import com.claude.webtoontranslator.service.OverlayService
 import com.claude.webtoontranslator.util.SettingsDataStore
+import com.google.mlkit.nl.translate.TranslateLanguage
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -374,6 +377,14 @@ fun MainScreen(
             .performanceMode
             .collectAsState(initial = "fast")
 
+    val sourceLanguage by settingsDataStore.sourceLanguage.collectAsState(initial = "auto")
+    val sourceLanguageChoices = remember(mode, targetLang) {
+        OfflineLanguageCatalog.sourceLanguageCodes(
+            availableLanguageCodes = TranslateLanguage.getAllLanguages(),
+            targetLanguageCode = if (mode == "online") targetLang else TranslateLanguage.ENGLISH
+        )
+    }
+
     var downloadingModels by remember { mutableStateOf(false) }
     val offlineModelManager = remember { OfflineLanguageModelManager() }
     var installedOfflineLanguages by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -383,6 +394,7 @@ fun MainScreen(
     var geminiKeyInput by remember(geminiApiKey) { mutableStateOf(geminiApiKey) }
     var showGeminiKey by remember { mutableStateOf(false) }
     var showTargetLanguageMenu by remember { mutableStateOf(false) }
+    var showSourceLanguageMenu by remember { mutableStateOf(false) }
 
     val scanMode by
         settingsDataStore
@@ -401,6 +413,12 @@ fun MainScreen(
     LaunchedEffect(showSettings) {
         if (showSettings) {
             installedOfflineLanguages = offlineModelManager.installedLanguages()
+        }
+    }
+
+    LaunchedEffect(sourceLanguage, sourceLanguageChoices) {
+        if (sourceLanguage != "auto" && sourceLanguage !in sourceLanguageChoices) {
+            settingsDataStore.setSourceLanguage("auto")
         }
     }
 
@@ -888,6 +906,48 @@ fun MainScreen(
                                             showTargetLanguageMenu = false
                                             scope.launch { settingsDataStore.setOnlineTargetLanguage(code) }
                                         })
+                                    }
+                                }
+                            }
+                            HorizontalDivider()
+                            Text("Source language", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                            Text(
+                                "Set a known comic language to override automatic detection in the floating scanner. Image Studio also has a session-only override.",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Box {
+                                val sourceLabel = if (sourceLanguage == "auto") {
+                                    "Automatic detection"
+                                } else {
+                                    Locale.forLanguageTag(sourceLanguage).getDisplayLanguage(Locale.getDefault())
+                                        .takeIf { it.isNotBlank() } ?: sourceLanguage.uppercase(Locale.ROOT)
+                                }
+                                OutlinedButton(
+                                    onClick = { showSourceLanguageMenu = true },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text(sourceLabel) }
+                                DropdownMenu(
+                                    expanded = showSourceLanguageMenu,
+                                    onDismissRequest = { showSourceLanguageMenu = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("Automatic detection") },
+                                        onClick = {
+                                            showSourceLanguageMenu = false
+                                            scope.launch { settingsDataStore.setSourceLanguage("auto") }
+                                        }
+                                    )
+                                    sourceLanguageChoices.forEach { code ->
+                                        val label = Locale.forLanguageTag(code).getDisplayLanguage(Locale.getDefault())
+                                            .takeIf { it.isNotBlank() } ?: code.uppercase(Locale.ROOT)
+                                        DropdownMenuItem(
+                                            text = { Text(label) },
+                                            onClick = {
+                                                showSourceLanguageMenu = false
+                                                scope.launch { settingsDataStore.setSourceLanguage(code) }
+                                            }
+                                        )
                                     }
                                 }
                             }
