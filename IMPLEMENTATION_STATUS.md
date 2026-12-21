@@ -331,3 +331,31 @@ Last updated: 2026-12-21
 - `OnlineTranslationManager` is created with the foreground service but now leaves its Language Identifier unallocated until an approved online translation call actually needs it.
 - Gemini request bodies are capped at 128 KiB and response reads at 128 KiB. MyMemory retains its 450-byte query safety margin and 32 KiB response cap.
 - These changes are pending consolidated PR-head validation. The limits are hard safety bounds, not measured performance results. Physical-device native memory and request latency profiling remain outstanding.
+
+
+## ARISE milestone — offline-first, low-resource and online request bounds (2026-12-21)
+
+### PR #42 — merged and validated
+- PR: https://github.com/kage049754/Webtoon-Translator/pull/42
+- Merge commit: `bdd59fb39e99e2e3a5e5c2e0d73cc301063ee9f2`.
+- PR-head commit: `37a1c9980cdf0fc763df7414a32db5cb254903e9`.
+- Run #693 / ID `50830590998`: **success** — Gradle JVM unit tests, zero-retention source guard, and Android 14 emulator instrumentation.
+- Fast validation: `BUILD SUCCESSFUL`; zero-retention guard scanned 42 production Kotlin files and 20 reviewed settings keys with no prohibited page-content persistence or logging APIs detected.
+- Android instrumentation artifact `irisora-android-test-results`, ID `17449643727`, 54,663 bytes, digest `sha256:72420debee8d0871cfc03e805dfa59f293f084cc622887e9a33f601862879361`. Independently inspected XML: 12 tests, 0 failures, 0 errors, 0 skipped.
+- Offline model catalog now intersects available ML Kit Translate languages with the regularly evaluated OCR-language set, normalizes regional Language ID tags and Filipino `fil`/`tl`, uses one model-inventory query, and requires explicit Wi-Fi-only model installation. Missing models never trigger silent online fallback.
+- Fast mode is the new-install default; Full remains selectable and saved Full/legacy balanced/quality values remain Full. OCR recognizers are lazy-created and Fast mode retires unneeded Japanese/Korean clients after distinctive script detection, recreating them when fallback is needed.
+- The floating overlay and Image Translation Studio now use the same saved Fast/Full setting.
+- Language-ID clients are lazy and lease-protected, avoiding allocation for offline CJK text resolved by script detection and avoiding online language-ID allocation until an approved online translation call needs it. Active SDK operations complete before close.
+- MyMemory remains the no-key optional online provider with a 450-byte UTF-8 query safety margin and 32 KiB response cap. Gemini remains optional/key-based and its serialized request/response bodies are capped at 128 KiB. Online consent remains per session.
+- These are structural resource and payload bounds, not measured RAM/CPU/battery/latency improvements. Physical low-end-device benchmarking and real network/provider quota testing remain outstanding.
+
+### Current verified code milestones
+- PR #39 online UTF-8 chunking and response bounds merged as `29b355b08145874fd49f9fafe7dcf2c42baab427`; run #601 succeeded and its 12-test Android 14 report was inspected.
+- PR #40 bounded streaming ZIP/CBZ page-reader groundwork merged as `5e6840f3a843736b24bf4a1b96d9a6e857ac6fa9`; run #625 succeeded and its 12-test Android 14 report was inspected.
+- PR #41's earlier partial lazy-OCR branch was closed after the code was consolidated, compile-fixed, tested, and merged in PR #42.
+- PR #37 live-region accessibility remains merged as `2f654a9028dcb3c62f2167a4e0dcd2430a573a56`.
+
+### APK boundary
+- PR #42's PR workflow intentionally skipped the milestone APK job. A new merged-source milestone APK build is triggered by this status commit (commit message contains `[build-apk]`).
+- Do not describe the APK as current/downloadable until the merged-source build completes, the APK artifact is downloaded, archive integrity is checked, and its SHA-256 matches the CI log.
+- No physical-device runtime or TalkBack behavior is implied by emulator success.
