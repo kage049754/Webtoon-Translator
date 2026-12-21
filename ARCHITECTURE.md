@@ -17,7 +17,7 @@ This document describes the implementation currently present in the Android app.
 | `MainActivity` / `MainScreen` | Settings and consent UI; requests overlay, notification, and screen-capture permissions; starts the overlay service. |
 | `OverlayService` | Owns the floating control, scan-area selection, translation session state, foreground notification, and visible translated overlay. |
 | `ScreenCaptureManager` | Creates a MediaProjection virtual display and ImageReader, tracks default-display rotation/density and Android 14 captured-app-window size changes, then copies one current frame into a bitmap for OCR. |
-| `TextRecognitionManager` | Runs ML Kit Latin, Korean, Japanese, and Chinese recognizers through a two-request concurrency gate; normalizes, deduplicates, orders, and merges OCR lines. |
+| `TextRecognitionManager` | Lazily creates ML Kit Latin, Korean, Japanese, and Chinese recognizers through a two-request concurrency gate; Fast mode retires unneeded Japanese/Korean clients after script detection, then recreates a client only when fallback needs it. |
 | `TranslationManager` | Uses ML Kit language identification and on-device translation models for offline translation. |
 | `OfflineLanguageModelManager` | Lists, installs, and removes supported ML Kit source-language model packs. |
 | `OnlineTranslationManager` | Detects language and submits OCR text to the MyMemory translation endpoint. |
@@ -89,7 +89,7 @@ This boundary is a design and source-review requirement. Static source guards do
 - Projection stop and service destruction must be safe if they race. Cleanup should clear references before calling platform release methods and attempt each resource independently so one exception cannot skip the rest.
 - OCR and translation managers own ML Kit clients and must be closed when the service is destroyed.
 - Coroutine cancellation must propagate; it must not be converted into an ordinary empty OCR/capture result.
-- OCR recognizer work is bounded to two concurrent ML Kit requests to reduce native memory pressure; measured latency and memory impact remain unprofiled.
+- OCR recognizer work is bounded to two concurrent ML Kit requests to reduce native memory pressure. Recognizers are created only when first selected; Fast mode releases unneeded Japanese/Korean clients after a distinctive script is identified and recreates clients on fallback. New installations default to Fast mode, while Full coverage remains selectable. Measured latency and memory impact remain unprofiled.
 - The overlay uses a dedicated area-selection state, rejects repeated starts/selection callbacks, and opens the selector without allocating a screenshot that would immediately be discarded.
 
 ## Current limitations and verification gaps
