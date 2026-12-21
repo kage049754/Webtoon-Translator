@@ -41,9 +41,12 @@ class CancellableHttpRequestTest {
 
     @Test fun disconnectsConnectionAfterSuccessfulRequest() = runBlocking {
         val url = URL("http://unit.test/translation")
+        val disconnectCount = AtomicInteger(0)
         val connection = object : HttpURLConnection(url) {
             override fun connect() = Unit
-            override fun disconnect() { }
+            override fun disconnect() {
+                disconnectCount.incrementAndGet()
+            }
             override fun usingProxy(): Boolean = false
             override fun getResponseCode(): Int = 204
         }
@@ -52,6 +55,7 @@ class CancellableHttpRequestTest {
         val code = request.execute(url) { responseCode }
 
         assertEquals(204, code)
+        assertEquals(1, disconnectCount.get())
     }
 
     @Test fun cancellationDisconnectsAnInFlightBlockingRequest() = runBlocking {
