@@ -372,7 +372,7 @@ fun MainScreen(
     val performanceMode by
         settingsDataStore
             .performanceMode
-            .collectAsState(initial = "full")
+            .collectAsState(initial = "fast")
 
     var downloadingModels by remember { mutableStateOf(false) }
     val offlineModelManager = remember { OfflineLanguageModelManager() }
@@ -508,11 +508,11 @@ fun MainScreen(
                     mode == "online"
                 ) {
 
-                    "Auto-detects any language on screen and overlays a translation into your chosen language."
+                    "Auto-detects supported text languages and overlays a translation into your chosen language."
 
                 } else {
 
-                    "Reads Korean, Japanese, Chinese, Spanish, or French text on screen and overlays an English translation right on top of the original."
+                    "Reads supported Latin-script languages plus Korean, Japanese, and Chinese text on screen and overlays an English translation over the original."
                 },
 
                 fontSize = 15.sp,
@@ -873,7 +873,7 @@ fun MainScreen(
                             if (mode == "online") {
                                 Text("Online engine", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilterChip(selected = onlineProvider == "mymemory", onClick = { scope.launch { settingsDataStore.setOnlineProvider("mymemory") } }, label = { Text("Free fallback") })
+                                    FilterChip(selected = onlineProvider == "mymemory", onClick = { scope.launch { settingsDataStore.setOnlineProvider("mymemory") } }, label = { Text("MyMemory · no key") })
                                     FilterChip(selected = onlineProvider == "gemini", onClick = { scope.launch { settingsDataStore.setOnlineProvider("gemini") } }, label = { Text("Gemini") })
                                 }
                             }
@@ -893,7 +893,7 @@ fun MainScreen(
                             }
                             Text("Offline language models", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                             Text(
-                                "Install only the languages you need. Installed models work without internet.",
+                                "Install only the languages you need. Downloads require Wi-Fi to avoid unexpected mobile-data use. Installed models work without internet.",
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -991,7 +991,7 @@ fun MainScreen(
                             }
                             HorizontalDivider()
                             Text("Current mode: " + if (mode == "online") "Online" else "Offline", fontSize = 13.sp)
-                            Text("Online provider: " + if (onlineProvider == "gemini") "Gemini AI" else "Free fallback", fontSize = 13.sp)
+                            Text("Online provider: " + if (onlineProvider == "gemini") "Gemini AI (API key)" else "MyMemory (no API key)", fontSize = 13.sp)
                             Text(
                                 "Performance: " + if (performanceMode == "fast") "Fast" else "Full coverage",
                                 fontSize = 13.sp
