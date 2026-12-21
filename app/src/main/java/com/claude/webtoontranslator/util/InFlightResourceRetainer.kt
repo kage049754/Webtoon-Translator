@@ -10,7 +10,8 @@ import java.util.IdentityHashMap
  * must still have independent lifetimes.
  */
 internal class InFlightResourceRetainer<T : Any>(
-    private val closeResource: (T) -> Unit
+    private val closeResource: (T) -> Unit,
+    private val rememberClosedResources: Boolean = true
 ) {
     private val lock = Any()
     private val activeLeases = IdentityHashMap<T, Int>()
@@ -33,7 +34,7 @@ internal class InFlightResourceRetainer<T : Any>(
             if ((activeLeases[resource] ?: 0) > 0) {
                 retired.add(resource)
             } else {
-                closed.add(resource)
+                if (rememberClosedResources) closed.add(resource)
                 closeResource(resource)
             }
         }
@@ -50,7 +51,8 @@ internal class InFlightResourceRetainer<T : Any>(
             }
 
             activeLeases.remove(resource)
-            if (retired.remove(resource) && closed.add(resource)) {
+            if (retired.remove(resource)) {
+                if (rememberClosedResources) closed.add(resource)
                 closeResource(resource)
             }
         }
