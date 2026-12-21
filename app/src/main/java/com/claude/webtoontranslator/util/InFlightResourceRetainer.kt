@@ -10,8 +10,8 @@ import java.util.IdentityHashMap
  * must still have independent lifetimes.
  */
 internal class InFlightResourceRetainer<T : Any>(
-    private val closeResource: (T) -> Unit,
-    private val rememberClosedResources: Boolean = true
+    private val rememberClosedResources: Boolean = true,
+    private val closeResource: (T) -> Unit
 ) {
     private val lock = Any()
     private val activeLeases = IdentityHashMap<T, Int>()
