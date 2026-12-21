@@ -49,6 +49,36 @@ class OcrRecognizerSelectionPolicyTest {
         )
     }
 
+    @Test fun fastModeRetainsOnlyThePreferredJapaneseOrKoreanClientAndLatin() {
+        assertEquals(
+            listOf("japanese", "latin"),
+            OcrRecognizerSelectionPolicy.recognizersToKeep("fast", "japanese", allRecognizers)
+        )
+        assertEquals(
+            listOf("korean", "latin"),
+            OcrRecognizerSelectionPolicy.recognizersToKeep("fast", "korean", allRecognizers)
+        )
+    }
+
+    @Test fun fullChineseAndUnknownModesRetainAllClients() {
+        assertEquals(
+            allRecognizers,
+            OcrRecognizerSelectionPolicy.recognizersToKeep("full", "japanese", allRecognizers)
+        )
+        assertEquals(
+            allRecognizers,
+            OcrRecognizerSelectionPolicy.recognizersToKeep("fast", "chinese", allRecognizers)
+        )
+        assertEquals(
+            allRecognizers,
+            OcrRecognizerSelectionPolicy.recognizersToKeep("fast", null, allRecognizers)
+        )
+        assertEquals(
+            allRecognizers,
+            OcrRecognizerSelectionPolicy.recognizersToKeep("fast", "latin", allRecognizers)
+        )
+    }
+
     @Test fun fastModeFallsBackWhenNoScriptCanBeIdentified() {
         assertTrue(OcrRecognizerSelectionPolicy.shouldFallback("fast", "korean", ""))
     }

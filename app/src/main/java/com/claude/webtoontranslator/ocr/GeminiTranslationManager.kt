@@ -14,6 +14,8 @@ class GeminiTranslationManager {
             "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent"
         private const val TIMEOUT_MS = 20_000
         private const val MAX_BLOCKS_PER_REQUEST = 20
+        private const val MAX_REQUEST_BYTES = 128 * 1024
+        private const val MAX_RESPONSE_BYTES = 128 * 1024
     }
 
     private val cancellableHttpRequest = CancellableHttpRequest()
@@ -88,6 +90,9 @@ class GeminiTranslationManager {
                     .put("responseMimeType", "application/json")
             )
 
+        val requestBytes = body.toString().toByteArray(Charsets.UTF_8)
+        if (requestBytes.size > MAX_REQUEST_BYTES) return@withContext null
+
         try {
             val response = cancellableHttpRequest.execute(URL(ENDPOINT)) {
                 requestMethod = "POST"
@@ -97,13 +102,13 @@ class GeminiTranslationManager {
                 setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("x-goog-api-key", key)
 
-                outputStream.use {
-                    it.write(body.toString().toByteArray(Charsets.UTF_8))
-                }
+                outputStream.use { it.write(requestBytes) }
 
                 val code = responseCode
                 val responseBody = if (code in 200..299) {
-                    inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    inputStream.use { stream ->
+                        BoundedHttpResponseReader.readUtf8(stream, MAX_RESPONSE_BYTES)
+                    }
                 } else {
                     null
                 }

@@ -12,10 +12,10 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 
 ## Phase 1 — Stabilize existing translator
 - [ ] Audit MediaProjection and foreground-service lifecycle across Android versions (partial hardening merged: capture initialization failure stops the service; capture/projection cleanup is idempotent; duplicate starts are rejected; scan jobs are cancelled before SDK cleanup; selector state prevents overlapping scans; default-display and Android 14 captured-content size changes resize the capture pipeline; Android-version matrix and device runtime remain unverified).
-- [ ] Audit OCR recognizer selection, concurrency, deduplication, reading order, and memory pressure. Reading-order, Fast-mode selection, script detection, and a two-request concurrency gate have pure Kotlin tests; ML Kit runtime behavior and measured performance remain unverified.
+- [ ] Audit OCR recognizer selection, concurrency, deduplication, reading order, and memory pressure. Reading-order, Fast-mode selection, script detection, two-request concurrency, lazy recognizer creation, and Fast-mode client retirement have JVM tests; emulator and physical-device performance profiling remain.
 - [x] Add representative multilingual image-based OCR regression fixtures (four in-memory Android instrumentation tests cover accented Spanish/Latin, Korean/Hangul, Japanese/Kana, and Chinese/Han; run #529 executed all four on Android 14 emulator (4 passed, 0 failures); physical-device OCR accuracy remains unverified).
 - [ ] Improve cancellation, retry, timeout, and provider error handling (partial fixes merged in PRs #4 and #6: offline model inventory propagates coroutine cancellation; overlay shutdown cancels scan jobs before closing ML Kit clients; three tests each cover cancellation and independent resource cleanup).
-- [ ] Validate offline model download/install/remove and supported language pairs (Latin-script Spanish/French text now defers to ML Kit language identification instead of being assumed English; six policy tests passed in run #297).
+- [ ] Validate offline model download/install/remove and supported language pairs (the selectable catalog now intersects ML Kit translation codes with supported OCR scripts; Language ID tags normalize into the same model catalog; a single downloaded-model inventory query replaces serial checks; explicit Wi-Fi-only installs; JVM tests passed on the corrected branch; physical download/storage and offline fallback still need device verification).
 - [x] Add a screen-reader text summary and polite live updates for translated overlay content (run #237 passed; individual virtual nodes and device-level TalkBack behavior remain).
 - [ ] Verify overlay geometry, clipping, rotation, density, and full accessibility behavior (partial implementation merged in PRs #7 and #14: default-display rotation/density and Android 14 captured-app-window resize events update the virtual display and ImageReader safely; geometry tests pass; physical rotation, app-window capture, foldable runtime behavior, and clipping remain unverified).
 
@@ -44,7 +44,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 
 ## Phase 5 — Performance, privacy, and release readiness
 - [x] Add and validate a CI source guard against page-content persistence APIs (run #333 passed across 23 production Kotlin files and 20 reviewed settings keys; full device/runtime audit remains outstanding).
-- [ ] Profile OCR/translation latency, memory, battery, and large-page behavior. Add benchmarks for UTF-8 chunk preparation, bounded HTTP response handling, provider request counts, and large image/archive workloads.
+- [ ] Profile OCR/translation latency, memory, battery, and large-page behavior. Compare Fast versus Full OCR cold/warm scan behavior, peak native memory, and CPU on low-end physical Android devices; do not infer improvements from lazy initialization alone. Add benchmarks for UTF-8 chunk preparation, bounded HTTP response handling, provider request counts, and large image/archive workloads.
 - [ ] Complete zero-retention audit across files, databases, cache, logs, backups, gallery, and process-death recovery (static source inspection has found no page-content persistence path; device/runtime and provider verification remain).
 - [x] Per-session disclosure and explicit opt-in before cloud text transmission; no default uploads. Provider-side retention is disclosed and remains subject to provider terms.
 - [ ] Tablet, foldable, landscape, and accessibility validation.
@@ -88,9 +88,25 @@ Always fix regressions and security/lifecycle issues before adding major feature
 ### Online-mode efficiency and safety backlog
 - [ ] Measure online request count, provider latency, retries, and cancellation under real-world OCR text; optimize without breaking per-bubble alignment or exceeding provider limits.
 - [ ] Validate keyless provider availability and rate-limit behavior; keep API-key providers optional and never silently send content to a different provider.
-- [ ] Benchmark memory and CPU use of response parsing and chunk preparation on low-end devices; retain strict response byte caps and bounded concurrency.
+- [ ] Benchmark memory and CPU use of response parsing and chunk preparation on low-end devices; MyMemory now caps response bodies at 32 KiB and Gemini caps request/response bodies at 128 KiB while retaining bounded concurrency.
 
 
 ### ZIP/CBZ archive-reader groundwork
 - [ ] Complete PR-head verification and integration for the bounded streaming ZIP/CBZ archive reader. Current implementation supports ordered metadata indexing and on-demand JPEG/PNG/WebP bytes with no extraction; archive picker, page navigation, decoded bitmap lifecycle, and ephemeral batch workflow remain.
 - [ ] Profile archive indexing and page decode on low-end physical devices before increasing default entry/size limits.
+
+
+### Offline-first model-management progress
+- [ ] Verify the OCR-aware offline catalog and model manager on physical devices: all selectable languages must be available in both the translation SDK and the app's OCR layer; model installs must be user-triggered and Wi-Fi-only; missing models must never cause automatic online fallback.
+- [ ] Record actual model pack sizes and post-install storage use from device measurements; do not hard-code an estimated size.
+- [ ] Verify offline translation with airplane mode after model installation, and verify online mode requires separate session consent each time.
+
+### Low-resource OCR progress
+- [ ] Verify lazy recognizer creation and Fast-mode client retirement on Android 14 emulator and physical low-end devices. Full coverage must continue to run every selected recognizer; Fast mode must still recreate clients when a different/mixed script needs fallback.
+- [ ] Record cold-start and warm-scan latency, peak Java/native memory, CPU time, and battery impact before marking a performance gain complete.
+
+
+### Lazy language-identification resources
+- [ ] Validate that Latin and ambiguous Han-only text lazily allocates Language Identification, while distinctive Korean/Japanese script text can use script detection without creating that extra client.
+- [ ] Verify close/cleanup races with active language-ID requests on emulator and physical devices; record native memory before and after session close.
+- [ ] Keep optional online providers bounded by request and response bytes. Verify provider errors and oversize results fail safely without retaining OCR text or triggering undisclosed provider fallback.

@@ -1,9 +1,7 @@
 package com.claude.webtoontranslator.ocr
 
 import com.google.mlkit.nl.languageid.LanguageIdentification
-import com.google.mlkit.nl.languageid.LanguageIdentifier
-import com.claude.webtoontranslator.util.InFlightResourceRetainer
-import com.claude.webtoontranslator.util.withLease
+import com.claude.webtoontranslator.util.LazyInFlightResource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -56,9 +54,10 @@ class OnlineTranslationManager {
             )
     }
 
-    private val languageIdentifier =
-        LanguageIdentification.getClient()
-    private val languageIdentifierRetainer = InFlightResourceRetainer<LanguageIdentifier>(
+    // The online manager is constructed with the service, even when the user
+    // stays offline. Do not allocate language-ID resources until online is used.
+    private val languageIdentifier = LazyInFlightResource(
+        createResource = { LanguageIdentification.getClient() },
         closeResource = { identifier -> runCatching { identifier.close() } }
     )
 
@@ -91,8 +90,8 @@ class OnlineTranslationManager {
              * First try ML Kit language identification.
              */
             val detectedLanguage = try {
-                languageIdentifierRetainer.withLease(languageIdentifier) {
-                    languageIdentifier.identifyLanguage(cleanText)
+                languageIdentifier.withLease { identifier ->
+                    identifier.identifyLanguage(cleanText)
                         .awaitToCompletionOnCancellation()
                 }
             } catch (cancelled: CancellationException) {
@@ -361,6 +360,6 @@ class OnlineTranslationManager {
      * Release ML Kit resources.
      */
     fun close() {
-        languageIdentifierRetainer.retire(languageIdentifier)
+        languageIdentifier.close()
     }
 }
