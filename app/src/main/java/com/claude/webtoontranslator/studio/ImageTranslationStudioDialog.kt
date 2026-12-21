@@ -191,6 +191,9 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                     statusMessage = "Image ready. Nothing has been saved."
                 } catch (cancelled: CancellationException) {
                     discardPendingImport()
+                    if (!sessionClosed.get()) {
+                        statusMessage = "Image import cancelled."
+                    }
                     throw cancelled
                 } catch (_: Exception) {
                     discardPendingImport()
@@ -467,6 +470,9 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                         }
                                     }
                                 } catch (cancelled: CancellationException) {
+                                    if (!sessionClosed.get()) {
+                                        statusMessage = "Processing cancelled. Your page remains in this temporary session."
+                                    }
                                     throw cancelled
                                 } catch (_: Exception) {
                                     statusMessage = "The image could not be processed. Try another image."
