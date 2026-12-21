@@ -822,7 +822,7 @@ fun MainScreen(
                                     )
                                 }
                             }
-                            Divider()
+                            HorizontalDivider()
                             Text("Gemini", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                             Text(
                                 "Your Gemini API key is encrypted with Android Keystore and is never committed to GitHub.",
@@ -869,7 +869,7 @@ fun MainScreen(
                                     modifier = Modifier.weight(1f)
                                 ) { Text("Clear") }
                             }
-                            Divider()
+                            HorizontalDivider()
                             if (mode == "online") {
                                 Text("Online engine", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -877,7 +877,7 @@ fun MainScreen(
                                     FilterChip(selected = onlineProvider == "gemini", onClick = { scope.launch { settingsDataStore.setOnlineProvider("gemini") } }, label = { Text("Gemini") })
                                 }
                             }
-                            Divider()
+                            HorizontalDivider()
                             Text("Online target language", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                             Box {
                                 val currentLabel = OnlineTranslationManager.SUPPORTED_TARGET_LANGUAGES.firstOrNull { it.first == targetLang }?.second ?: "English"
@@ -963,7 +963,7 @@ fun MainScreen(
                                         ) { Text("Install") }
                                     }
                                 }
-                                Divider()
+                                HorizontalDivider()
                             }
                             Text("${installedOfflineLanguages.size} of ${offlineModelManager.languages.size} language models installed", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("Scan area", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
@@ -989,7 +989,7 @@ fun MainScreen(
                                     enabled = hasSavedArea
                                 ) { Text("Clear Area") }
                             }
-                            Divider()
+                            HorizontalDivider()
                             Text("Current mode: " + if (mode == "online") "Online" else "Offline", fontSize = 13.sp)
                             Text("Online provider: " + if (onlineProvider == "gemini") "Gemini AI" else "Free fallback", fontSize = 13.sp)
                             Text(
