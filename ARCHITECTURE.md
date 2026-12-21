@@ -20,6 +20,7 @@ This document describes the implementation currently present in the Android app.
 | `TextRecognitionManager` | Lazily creates ML Kit Latin, Korean, Japanese, and Chinese recognizers through a two-request concurrency gate; Fast mode retires unneeded Japanese/Korean clients after script detection and recreates them only when fallback requires them. |
 | `TranslationManager` | Uses distinctive-script detection first, lazily creates ML Kit language identification only when needed for ambiguous/Latin text, then uses installed on-device translation models. |
 | `OfflineLanguageModelManager` | Lists, installs, and removes supported ML Kit source-language model packs. |
+| `ImageSessionImporter` | Decodes one Photo Picker URI directly into an in-memory page bitmap using Fast/Full and Android low-RAM-aware pixel budgets; applies EXIF orientation and never writes a source copy. |
 | `OnlineTranslationManager` | Lazily creates ML Kit language identification when online translation is used and submits bounded UTF-8 OCR chunks to the keyless MyMemory endpoint with bounded response reads. |
 | `GeminiTranslationManager` | Submits bounded OCR text blocks to the configured Gemini model and parses ID-matched translations. |
 | `SettingsDataStore` | Persists app configuration and scan-area coordinates; the Gemini key is encrypted before storage. |
