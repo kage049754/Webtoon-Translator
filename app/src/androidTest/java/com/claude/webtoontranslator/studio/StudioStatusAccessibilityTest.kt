@@ -2,6 +2,7 @@ package com.claude.webtoontranslator.studio
 
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.fetchSemanticsNode
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -21,7 +22,9 @@ class StudioStatusAccessibilityTest {
         val message = "Image ready. Nothing has been saved."
 
         composeRule.setContent {
-            StudioStatusMessage(message)
+            MaterialTheme {
+                StudioStatusMessage(message)
+            }
         }
 
         val semantics = composeRule.onNodeWithText(message).fetchSemanticsNode().config
