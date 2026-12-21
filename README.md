@@ -2,7 +2,7 @@
 
 **Stories Beyond Language.**
 
-IRISORA is an Android visual-comic translation app for webtoons, manhwa, manga, manhua, and other image-based comics. Its implemented experience is a floating on-screen translation overlay. An image translation studio is planned.
+IRISORA is an Android visual-comic translation app for webtoons, manhwa, manga, manhua, and other image-based comics. Its implemented experience is a floating on-screen translation overlay. A single-image translation studio supports in-memory Photo Picker import, OCR-aligned overlays, crop, zoom/pan, manual OCR correction, per-bubble re-translation, bounded concurrent translation, and session-only preferred terminology.
 
 ## Current capabilities
 
@@ -20,7 +20,7 @@ IRISORA is an Android visual-comic translation app for webtoons, manhwa, manga, 
 
 - **Platforms:** Android first.
 - **Formats:** Webtoon, manhwa, manga, manhua, and other graphic storytelling formats.
-- **Translation modes:** Floating overlay (implemented); image translation studio (planned).
+- **Translation modes:** Floating overlay and single-image translation studio (implemented); built-in reader and ephemeral multi-page batch translation remain planned.
 - **Privacy:** Zero-retention by default. Source captures, OCR text, translated output, and intermediate page data are session-only. No automatic history, gallery save, library, or cloud upload. Online translation sends OCR text only after explicit approval; provider retention remains subject to provider terms.
 - **Quality roadmap:** Image studio, OCR correction, session-only glossary, ephemeral batch translation, improved text layout, and a reader that does not persist comic content or reading history.
 
