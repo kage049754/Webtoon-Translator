@@ -32,12 +32,10 @@ data class TextBlockResult(
  */
 class TextRecognitionManager {
 
-    private val recognizers: List<Pair<String, TextRecognizer>> = listOf(
-        "latin" to TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS),
-        "korean" to TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build()),
-        "japanese" to TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build()),
-        "chinese" to TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
-    )
+    private val recognizerNames = listOf("latin", "korean", "japanese", "chinese")
+    private val recognizers = LinkedHashMap<String, TextRecognizer>()
+    private val recognizerLock = Any()
+    private var recognizerManagerClosed = false
 
     private val minConfidentLength = 1
 
@@ -57,20 +55,23 @@ class TextRecognitionManager {
         val image = InputImage.fromBitmap(bitmap, 0)
         val selected = selectRecognizers(performanceMode)
         val firstPass = recognizeWith(selected, image)
-        val selectedNames = selected.mapTo(mutableSetOf()) { it.first }
+        val selectedNames = selected.toSet()
         val shouldRunFallback = OcrRecognizerSelectionPolicy.shouldFallback(
             performanceMode = performanceMode,
             preferredScript = preferredScript,
             recognizedText = firstPass.joinToString(" ") { it.text }
         )
         val fallbackLines = if (shouldRunFallback) {
-            recognizeWith(recognizers.filterNot { it.first in selectedNames }, image)
+            recognizeWith(recognizerNames.filterNot { it in selectedNames }, image)
         } else {
             emptyList()
         }
         val allLines = firstPass + fallbackLines
 
-        if (allLines.isEmpty()) return emptyList()
+        if (allLines.isEmpty()) {
+            retireUnneededFastModeClients(performanceMode)
+            return emptyList()
+        }
 
         val cleaned = allLines
             .mapNotNull { normalize(it) }
@@ -83,6 +84,8 @@ class TextRecognitionManager {
         val deduplicated = deduplicateOverlapping(cleaned)
         val merged = mergeNearbyLines(deduplicated)
         updatePreferredScript(merged)
+
+        retireUnneededFastModeClients(performanceMode)
 
         // Japanese manga conventionally reads right-to-left; Korean webtoons
         // and most modern Chinese comics read left-to-right. Group overlapping
@@ -160,26 +163,74 @@ class TextRecognitionManager {
         }
     }
 
-    private fun selectRecognizers(performanceMode: String): List<Pair<String, TextRecognizer>> {
-        val selectedNames = OcrRecognizerSelectionPolicy.selectRecognizerNames(
+    private fun selectRecognizers(performanceMode: String): List<String> =
+        OcrRecognizerSelectionPolicy.selectRecognizerNames(
             performanceMode = performanceMode,
             preferredScript = preferredScript,
-            availableNames = recognizers.map { it.first }
+            availableNames = recognizerNames
         )
-        return selectedNames.mapNotNull { name ->
-            recognizers.firstOrNull { it.first == name }
+
+    private fun createRecognizer(name: String): TextRecognizer = when (name) {
+        "latin" -> TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        "korean" -> TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
+        "japanese" -> TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build())
+        "chinese" -> TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
+        else -> throw IllegalArgumentException("Unknown OCR recognizer: $name")
+    }
+
+    /**
+     * Acquire a client and its lifetime lease under the same lock used by
+     * close()/retireUnusedRecognizers(), preventing a just-retired client
+     * from being leased after its native resources have been closed.
+     */
+    private suspend fun <T> withRecognizerLease(
+        name: String,
+        operation: suspend (TextRecognizer) -> T
+    ): T {
+        val recognizer = synchronized(recognizerLock) {
+            check(!recognizerManagerClosed) { "TextRecognitionManager is closed" }
+            val client = recognizers.getOrPut(name) { createRecognizer(name) }
+            recognizerRetainer.acquire(client)
+            client
+        }
+
+        return try {
+            operation(recognizer)
+        } finally {
+            recognizerRetainer.release(recognizer)
+        }
+    }
+
+    private fun retireUnneededFastModeClients(performanceMode: String) {
+        if (performanceMode != "fast") return
+        val keepNames = OcrRecognizerSelectionPolicy.recognizersToKeep(
+            performanceMode = performanceMode,
+            preferredScript = preferredScript,
+            availableNames = recognizerNames
+        ).toSet()
+        if (keepNames.isNotEmpty()) {
+            retireUnusedRecognizers(keepNames)
+        }
+    }
+
+    private fun retireUnusedRecognizers(keepNames: Set<String>) {
+        synchronized(recognizerLock) {
+            val unusedNames = recognizers.keys.filterNot { it in keepNames }
+            unusedNames.forEach { name ->
+                recognizers.remove(name)?.let(recognizerRetainer::retire)
+            }
         }
     }
 
     private suspend fun recognizeWith(
-        selected: List<Pair<String, TextRecognizer>>,
+        selected: List<String>,
         image: InputImage
     ): List<TextBlockResult> = coroutineScope {
-        selected.map { (_, recognizer) ->
+        selected.map { name ->
             async {
                 recognizerSlots.withPermit {
                     try {
-                        recognizerRetainer.withLease(recognizer) {
+                        withRecognizerLease(name) { recognizer ->
                             extractLines(
                                 recognizer.process(image).awaitToCompletionOnCancellation()
                             )
@@ -286,8 +337,11 @@ class TextRecognitionManager {
     }
 
     fun close() {
-        recognizers.forEach { (_, recognizer) ->
-            recognizerRetainer.retire(recognizer)
+        synchronized(recognizerLock) {
+            if (recognizerManagerClosed) return
+            recognizerManagerClosed = true
+            recognizers.values.toList().forEach(recognizerRetainer::retire)
+            recognizers.clear()
         }
     }
 }
