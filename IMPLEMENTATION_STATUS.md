@@ -181,6 +181,6 @@ Last updated: 2026-12-21
 - The earlier PR #19 workflow change passed Android 14 emulator instrumentation on run #468 / ID `50703334960`, including the real ML Kit OCR fixtures and report upload. PR #19 is stale and diverged from the active branch, so its commits were not merged.
 - A current-base implementation is in branch `ci/irisora-emulator-ocr-current`: it adds the emulator job to the active workflow, runs `connectedDebugAndroidTest`, uploads reports, makes milestone APK assembly depend on both fast validation and emulator instrumentation, and improves the Chinese Han-only fixture by invoking the Chinese recognizer directly.
 - The current branch also updates README and TESTING documentation to reflect the implemented image studio and emulator/device verification boundary.
-- Current branch validation run #523 / ID `50759698997` is pending at the time of this update. Do not claim this batch passed or an APK is available until its actual jobs and artifact are checked.
+- The first current-branch run was superseded by the final documentation updates. A fresh full validation and milestone APK run is triggered by the final commit in this batch; verify its actual jobs and artifact before claiming success.
 - The base-branch push validation run #519 / ID `50759597856` was also still running at the time of this update.
 - Physical-device OCR accuracy, vendor-specific behavior, TalkBack, overlay rotation/clipping, foldable behavior, and zero-retention process-death behavior remain unverified.
