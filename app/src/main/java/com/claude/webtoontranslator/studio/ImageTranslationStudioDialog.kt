@@ -258,7 +258,11 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
             try {
                 val sourceLanguageHint = translations.getOrNull(index)?.sourceLanguage
                 val result = withContext(Dispatchers.Default) {
-                    translator.detectAndTranslate(sourceText, sourceLanguageHint)
+                    translator.detectAndTranslate(
+                        sourceText,
+                        sourceLanguageHint,
+                        sourceLanguageOverride
+                    )
                 }
                 translations = translations.mapIndexed { itemIndex, item ->
                     if (itemIndex == index && item.sourceText == sourceText) {
@@ -268,7 +272,8 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                 result?.translatedText,
                                 termOverrides
                             ),
-                            sourceLanguage = result?.sourceLanguage ?: item.sourceLanguage
+                            sourceLanguage = result?.sourceLanguage ?: sourceLanguageOverride ?: item.sourceLanguage,
+                            sourceLanguageIsManual = sourceLanguageOverride != null
                         )
                     } else {
                         item
@@ -1095,7 +1100,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                         translations = emptyList()
                                         statusMessage = "No readable text was detected in this image."
                                     } else {
-                                        val pageLanguageHint = withContext(Dispatchers.Default) {
+                                        val pageLanguageHint = sourceLanguageOverride ?: withContext(Dispatchers.Default) {
                                             translator.detectSourceLanguage(blocks.map { it.text })
                                         }
                                         // Fan out the independent bubbles, while TranslationManager's
@@ -1105,7 +1110,11 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                             coroutineScope {
                                                 blocks.map { block ->
                                                     async {
-                                                        val translated = translator.detectAndTranslate(block.text, pageLanguageHint)
+                                                        val translated = translator.detectAndTranslate(
+                                                            block.text,
+                                                            pageLanguageHint,
+                                                            sourceLanguageOverride
+                                                        )
                                                         StudioTranslation(
                                                             sourceText = block.text,
                                                             translatedText = SessionTerminologyPolicy.apply(
@@ -1114,7 +1123,10 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                             ),
                                                             bounds = Rect(block.boundingBox),
                                                             rawTranslatedText = translated?.translatedText,
-                                                            sourceLanguage = translated?.sourceLanguage ?: pageLanguageHint
+                                                            sourceLanguage = translated?.sourceLanguage
+                                                                ?: sourceLanguageOverride
+                                                                ?: pageLanguageHint,
+                                                            sourceLanguageIsManual = sourceLanguageOverride != null
                                                         )
                                                     }
                                                 }.awaitAll()
@@ -1122,8 +1134,12 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                         }
                                         translations = results
                                         statusMessage = when {
+                                            results.any { it.translatedText != null } && sourceLanguageOverride != null ->
+                                                "Translated using ${languageDisplayName(sourceLanguageOverride) ?: sourceLanguageOverride} and installed on-device models. The override is session-only."
                                             results.any { it.translatedText != null } ->
                                                 "Translated using installed on-device models. No content was uploaded."
+                                            sourceLanguageOverride != null ->
+                                                "Selected ${languageDisplayName(sourceLanguageOverride) ?: sourceLanguageOverride}, but no installed offline model translated the text. Install that source-language model in Settings."
                                             pageLanguageHint == "en" ->
                                                 "The page appears to be English already. Review the recognized text below if that detection looks wrong."
                                             pageLanguageHint != null ->
