@@ -12,7 +12,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 
 ## Phase 1 — Stabilize existing translator
 - [ ] Audit MediaProjection and foreground-service lifecycle across Android versions (partial hardening merged: capture initialization failure stops the service; capture/projection cleanup is idempotent; duplicate starts are rejected; scan jobs are cancelled before SDK cleanup; selector state prevents overlapping scans; default-display and Android 14 captured-content size changes resize the capture pipeline; Android-version matrix and device runtime remain unverified).
-- [ ] Audit OCR recognizer selection, concurrency, deduplication, reading order, and memory pressure. Reading-order, Fast-mode selection, script detection, and a two-request concurrency gate have pure Kotlin tests; ML Kit runtime behavior and measured performance remain unverified.
+- [ ] Audit OCR recognizer selection, concurrency, deduplication, reading order, and memory pressure. Reading-order, Fast-mode selection, script detection, two-request concurrency, lazy recognizer creation, and Fast-mode client retirement have pure Kotlin tests; ML Kit runtime behavior and measured performance remain unverified.
 - [x] Add representative multilingual image-based OCR regression fixtures (four in-memory Android instrumentation tests cover accented Spanish/Latin, Korean/Hangul, Japanese/Kana, and Chinese/Han; run #529 executed all four on Android 14 emulator (4 passed, 0 failures); physical-device OCR accuracy remains unverified).
 - [ ] Improve cancellation, retry, timeout, and provider error handling (partial fixes merged in PRs #4 and #6: offline model inventory propagates coroutine cancellation; overlay shutdown cancels scan jobs before closing ML Kit clients; three tests each cover cancellation and independent resource cleanup).
 - [ ] Validate offline model download/install/remove and supported language pairs (Latin-script Spanish/French text now defers to ML Kit language identification instead of being assumed English; six policy tests passed in run #297).
@@ -89,3 +89,8 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - [ ] Measure online request count, provider latency, retries, and cancellation under real-world OCR text; optimize without breaking per-bubble alignment or exceeding provider limits.
 - [ ] Validate keyless provider availability and rate-limit behavior; keep API-key providers optional and never silently send content to a different provider.
 - [ ] Benchmark memory and CPU use of response parsing and chunk preparation on low-end devices; retain strict response byte caps and bounded concurrency.
+
+
+### Low-memory OCR client lifecycle
+- [ ] Validate lazy recognizer creation and Fast-mode client retirement on Android 14 and physical low-end devices. Full mode must retain all four script recognizers; Fast mode may close unused Chinese/Japanese/Korean clients only after safe script detection and must recreate clients when fallback requires them.
+- [ ] Record cold/warm OCR latency and peak native memory before claiming a measured performance improvement.
