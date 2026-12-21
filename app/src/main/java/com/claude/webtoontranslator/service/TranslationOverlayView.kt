@@ -67,13 +67,11 @@ class TranslationOverlayView(context: Context) : View(context) {
     private fun drawItem(canvas: Canvas, item: OverlayItem) {
         if (item.translatedText.isBlank()) return
 
-        val margin = max(3f, min(item.box.width(), item.box.height()) * 0.06f)
-        val rect = RectF(
-            item.box.left - margin,
-            item.box.top - margin,
-            item.box.right + margin,
-            item.box.bottom + margin
-        )
+        // Give longer translations modest extra room while preventing the
+        // replacement patch from expanding across neighboring detected text.
+        val rect = expandedReplacementRect(item)
+        val margin = max(2f, min(rect.width(), rect.height()) * 0.04f)
+        rect.inset(-margin, -margin)
 
         val chosenBackground = when (backgroundStyle) {
             "white" -> Color.WHITE
@@ -118,11 +116,49 @@ class TranslationOverlayView(context: Context) : View(context) {
         val totalHeight = lineHeight * fitted.lines.size
         var baseline = rect.centerY() - totalHeight / 2f - textPaint.ascent()
 
+        canvas.save()
+        canvas.clipRect(rect)
         for (line in fitted.lines) {
             canvas.drawText(line, rect.centerX(), baseline, strokePaint)
             canvas.drawText(line, rect.centerX(), baseline, textPaint)
             baseline += lineHeight
         }
+        canvas.restore()
+    }
+
+    private fun expandedReplacementRect(item: OverlayItem): RectF {
+        val box = item.box
+        val horizontalGrowth = min(
+            max(4f, box.height() * 0.30f),
+            max(4f, box.width() * 0.22f)
+        )
+        val verticalGrowth = max(3f, box.height() * 0.20f)
+        var left = (box.left - horizontalGrowth).coerceAtLeast(0f)
+        var top = (box.top - verticalGrowth).coerceAtLeast(0f)
+        var right = (box.right + horizontalGrowth).coerceAtMost(width.toFloat())
+        var bottom = (box.bottom + verticalGrowth).coerceAtMost(height.toFloat())
+
+        for (other in items) {
+            if (other === item) continue
+            val neighbor = other.box
+            val verticalOverlap = min(box.bottom, neighbor.bottom) > max(box.top, neighbor.top)
+            val horizontalOverlap = min(box.right, neighbor.right) > max(box.left, neighbor.left)
+            if (verticalOverlap) {
+                if (neighbor.right <= box.left) left = max(left, neighbor.right + 4f)
+                if (neighbor.left >= box.right) right = min(right, neighbor.left - 4f)
+            }
+            if (horizontalOverlap) {
+                if (neighbor.bottom <= box.top) top = max(top, neighbor.bottom + 4f)
+                if (neighbor.top >= box.bottom) bottom = min(bottom, neighbor.top - 4f)
+            }
+        }
+
+        return RectF(
+            min(left, box.left.toFloat()),
+            min(top, box.top.toFloat()),
+            max(right, box.right.toFloat()),
+            max(bottom, box.bottom.toFloat())
+        )
     }
 
     private data class FitResult(
