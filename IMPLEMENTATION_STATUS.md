@@ -165,3 +165,22 @@ Last updated: 2026-12-21
 - `ARISE.md` defines the same execution loop and requires independent research, product/code audits, roadmap expansion, implementation, and evidence-based reassessment on every ARISE cycle.
 - `ROADMAP.md` now includes Phase 6, a recurring continuous product and engineering improvement workstream.
 - These governance documentation commits do not change Android runtime code. No workflow run was returned for the documentation-only commit; no new APK or source-test result is claimed.
+
+
+## ARISE update — 2026-12-21
+
+### PR #32 — session-only preferred terminology (merged)
+- PR: https://github.com/kage049754/Webtoon-Translator/pull/32
+- Merge commit: `70e41462d47cbd4f92753cec1b0302b3c76a6980`.
+- PR-head run #518 / ID `50707318969`: **passed** unit tests, Android instrumentation-test compilation, and the zero-retention source guard. The APK job was skipped by workflow design.
+- Added temporary preferred wording to Image Translation Studio. Matching is literal and case-insensitive; longer phrases take precedence; replacements run in one pass; raw model translations are retained only in Compose session state so edits recompute without cascading replacements.
+- Added six policy tests for case-insensitive matching, phrase precedence, non-cascading replacement, blank entries, unmatched terms, and null translations.
+- Terms and edits are discarded when the studio closes; no DataStore, file, history, or network persistence was introduced.
+
+### Android 14 emulator OCR execution — current validation batch
+- The earlier PR #19 workflow change passed Android 14 emulator instrumentation on run #468 / ID `50703334960`, including the real ML Kit OCR fixtures and report upload. PR #19 is stale and diverged from the active branch, so its commits were not merged.
+- A current-base implementation is in branch `ci/irisora-emulator-ocr-current`: it adds the emulator job to the active workflow, runs `connectedDebugAndroidTest`, uploads reports, makes milestone APK assembly depend on both fast validation and emulator instrumentation, and improves the Chinese Han-only fixture by invoking the Chinese recognizer directly.
+- The current branch also updates README and TESTING documentation to reflect the implemented image studio and emulator/device verification boundary.
+- Current branch validation run #523 / ID `50759698997` is pending at the time of this update. Do not claim this batch passed or an APK is available until its actual jobs and artifact are checked.
+- The base-branch push validation run #519 / ID `50759597856` was also still running at the time of this update.
+- Physical-device OCR accuracy, vendor-specific behavior, TalkBack, overlay rotation/clipping, foldable behavior, and zero-retention process-death behavior remain unverified.
