@@ -69,6 +69,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.claude.webtoontranslator.ocr.TextRecognitionManager
+import com.claude.webtoontranslator.ocr.OcrBitmapRect
+import com.claude.webtoontranslator.ocr.OcrBitmapScalePolicy
 import com.claude.webtoontranslator.ocr.TranslationManager
 import com.claude.webtoontranslator.util.SettingsDataStore
 import com.claude.webtoontranslator.util.InFlightResourceRetainer
@@ -889,9 +891,51 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                 isBusy = true
                                 statusMessage = "Reading text and translating with installed offline models…"
                                 try {
-                                    val blocks = bitmapRetainer.withLease(currentImage) {
+                                    val (_, blocks) = bitmapRetainer.withLease(currentImage) {
                                         withContext(Dispatchers.Default) {
-                                            recognizer.recognize(currentImage, performanceMode = performanceMode)
+                                            val mapping = OcrBitmapScalePolicy.forDimensions(
+                                                currentImage.width,
+                                                currentImage.height,
+                                                performanceMode
+                                            )
+                                            val ocrBitmap = mapping?.let {
+                                                Bitmap.createScaledBitmap(
+                                                    currentImage,
+                                                    it.targetWidth,
+                                                    it.targetHeight,
+                                                    true
+                                                )
+                                            } ?: currentImage
+                                            try {
+                                                val recognized = recognizer.recognize(
+                                                    ocrBitmap,
+                                                    performanceMode = performanceMode
+                                                )
+                                                mapping?.let { scale ->
+                                                    recognized.map { block ->
+                                                        val bounds = scale.restore(
+                                                            OcrBitmapRect(
+                                                                block.boundingBox.left,
+                                                                block.boundingBox.top,
+                                                                block.boundingBox.right,
+                                                                block.boundingBox.bottom
+                                                            )
+                                                        )
+                                                        block.copy(
+                                                            boundingBox = Rect(
+                                                                bounds.left,
+                                                                bounds.top,
+                                                                bounds.right,
+                                                                bounds.bottom
+                                                            )
+                                                        )
+                                                    }
+                                                } ?: recognized
+                                            } finally {
+                                                if (ocrBitmap !== currentImage && !ocrBitmap.isRecycled) {
+                                                    ocrBitmap.recycle()
+                                                }
+                                            }
                                         }
                                     }
                                     if (blocks.isEmpty()) {
@@ -931,6 +975,8 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                         statusMessage = "Processing cancelled. Your page remains in this temporary session."
                                     }
                                     throw cancelled
+                                } catch (_: OutOfMemoryError) {
+                                    statusMessage = "The image is too large for available memory. Crop it or use a smaller image."
                                 } catch (_: Exception) {
                                     statusMessage = "The image could not be processed. Try another image."
                                 } finally {
