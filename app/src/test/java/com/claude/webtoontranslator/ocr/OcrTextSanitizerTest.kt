@@ -21,7 +21,7 @@ class OcrTextSanitizerTest {
         assertTrue(OcrTextSanitizer.isPlausibleText("हैं"))
         assertTrue(OcrTextSanitizer.isPlausibleText("क्यों"))
         assertTrue(OcrTextSanitizer.isPlausibleText("स्त्री"))
-        assertFalse(OcrTextSanitizer.isPlausibleText("\\u093f"))
+        assertFalse(OcrTextSanitizer.isPlausibleText("ि"))
     }
 
     @Test fun rejectsIsolatedLatinNoiseButKeepsCommonWords() {
