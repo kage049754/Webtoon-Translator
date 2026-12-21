@@ -54,6 +54,15 @@ Last updated: 2026-12-22
 - Run #326 / ID `50695791737`: **success**, bounded OCR concurrency for PR #15.
 - Run #330 / ID `50695951138`: **success**, skip unnecessary pre-selection capture for PR #16.
 
+### Source-language override and text replacement overlays (PR #48 merged)
+
+- PR: https://github.com/kage049754/Webtoon-Translator/pull/48
+- Merge commit on `improve/irisora-overlay-polish`: `7f70e15b5233fb88d0f0e48932fb70b1151970dc`.
+- PR-head workflow run #50899384823: **success** — JVM unit tests and Android 14 emulator OCR/UI tests passed; the milestone APK job was skipped.
+- Settings now provide an explicit source-language override that takes precedence over incorrect English predictions and conflicting script guesses in floating offline/online scans and Image Translation Studio. Only the language code is stored.
+- Image Translation Studio uses opaque sampled bubble-background patches by default to cover original lettering, and the floating overlay/studio share a luminance-based foreground contrast policy.
+- Physical-device testing on textured artwork, long dialogue, and low-end devices remains outstanding. No new APK was produced by this PR validation run.
+
 ## Verified implementation improvements
 
 - Android 7–9 use the legacy two-argument foreground-service API; Android 10+ use the typed foreground-service API.

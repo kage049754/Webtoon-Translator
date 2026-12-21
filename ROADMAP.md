@@ -123,7 +123,8 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - [ ] Compare OCR line confidence selection across Latin/Kana/Hangul/Han fixtures and measure text recovery, duplicate suppression, and bounding-box alignment.
 - [ ] Verify no-result UI distinguishes no detected text from detected-but-untranslated text and gives an actionable source-model hint.
 - [ ] Inspect expanded text replacement patches for collisions, contrast, clipping, and long translated dialogue on Android 14 and a low-end physical device.
-- [ ] Add manual source-language override for cases where automatic language identification is still ambiguous, especially single-word Latin dialogue.
+- [x] Add a manual source-language override for ambiguous language identification, including short Latin dialogue (PR #48 merged; the selected language is applied consistently to floating offline/online scans and Image Translation Studio; the preference stores only a language code).
+- [ ] Validate page-context language identification for short Filipino, Spanish, French, Indonesian, Japanese, Korean, and Chinese dialogue bubbles on Android 14 and physical devices (Spanish and Hindi emulator fixtures passed with PR #48/#49; Filipino, French, and Indonesian fixtures are being added in PR #51).
 
 ### Language confidence and script ambiguity
 - [ ] Compare confidence thresholds with generated multi-language page fixtures, including short Spanish/French/Filipino bubbles and punctuation-heavy OCR.
