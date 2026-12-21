@@ -43,7 +43,7 @@ class TranslationOverlayView(context: Context) : View(context) {
     }
 
     var fontScale: Float = 1.0f
-    var overlayOpacity: Float = 0.92f
+    var overlayOpacity: Float = 1.0f
     var fontFamily: String = "default"
     var fontStyle: String = "normal"
     var backgroundStyle: String = "lens"
@@ -89,7 +89,7 @@ class TranslationOverlayView(context: Context) : View(context) {
         }
         if (backgroundStyle != "transparent" && bgPaint.alpha > 0) canvas.drawRoundRect(rect, corner, corner, bgPaint)
 
-        val light = isColorLight(chosenBackground)
+        val light = OverlayColorPolicy.isLight(chosenBackground)
         val foreground = if (backgroundStyle == "transparent") Color.WHITE else if (light) Color.BLACK else Color.WHITE
         textPaint.color = foreground
         textPaint.typeface = Typeface.create(
@@ -234,14 +234,6 @@ class TranslationOverlayView(context: Context) : View(context) {
 
         if (current.isNotEmpty()) lines += current.toString().trim()
         return lines.filter { it.isNotBlank() }
-    }
-
-    private fun isColorLight(color: Int): Boolean {
-        val luminance =
-            0.299 * Color.red(color) +
-                0.587 * Color.green(color) +
-                0.114 * Color.blue(color)
-        return luminance > 150
     }
 
     companion object {

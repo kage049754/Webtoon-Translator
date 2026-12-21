@@ -374,6 +374,11 @@ fun MainScreen(
             .performanceMode
             .collectAsState(initial = "fast")
 
+    val sourceLanguageOverride by
+        settingsDataStore
+            .sourceLanguageOverride
+            .collectAsState(initial = "auto")
+
     var downloadingModels by remember { mutableStateOf(false) }
     val offlineModelManager = remember { OfflineLanguageModelManager() }
     var installedOfflineLanguages by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -383,6 +388,7 @@ fun MainScreen(
     var geminiKeyInput by remember(geminiApiKey) { mutableStateOf(geminiApiKey) }
     var showGeminiKey by remember { mutableStateOf(false) }
     var showTargetLanguageMenu by remember { mutableStateOf(false) }
+    var showSourceLanguageMenu by remember { mutableStateOf(false) }
 
     val scanMode by
         settingsDataStore
@@ -646,6 +652,59 @@ fun MainScreen(
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            HorizontalDivider()
+                            Text("Source language", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                            Text(
+                                "Auto-detect is recommended. Choose a fixed language only when a page is repeatedly misidentified. Offline translation still requires that language model to be installed.",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Box {
+                                val selectedSourceLabel = if (sourceLanguageOverride == "auto") {
+                                    "Auto-detect"
+                                } else {
+                                    offlineModelManager.languages.firstOrNull { it.code == sourceLanguageOverride }
+                                        ?.let { "${it.label} (${it.code})" }
+                                        ?: sourceLanguageOverride
+                                }
+                                OutlinedButton(
+                                    onClick = { showSourceLanguageMenu = true },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text(selectedSourceLabel) }
+                                DropdownMenu(
+                                    expanded = showSourceLanguageMenu,
+                                    onDismissRequest = { showSourceLanguageMenu = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("Auto-detect") },
+                                        onClick = {
+                                            showSourceLanguageMenu = false
+                                            scope.launch { settingsDataStore.setSourceLanguageOverride("auto") }
+                                        }
+                                    )
+                                    offlineModelManager.languages.forEach { language ->
+                                        DropdownMenuItem(
+                                            text = {
+                                                Column {
+                                                    Text("${language.label} (${language.code})")
+                                                    Text(
+                                                        if (language.code in installedOfflineLanguages) "Offline model installed"
+                                                        else "Offline model not installed · online providers may still use it",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                            },
+                                            onClick = {
+                                                showSourceLanguageMenu = false
+                                                scope.launch {
+                                                    settingsDataStore.setSourceLanguageOverride(language.code)
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
+                            }
                             HorizontalDivider()
                             Text("Performance", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                             Column(
