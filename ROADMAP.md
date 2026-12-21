@@ -110,3 +110,9 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - [ ] Validate that Latin and ambiguous Han-only text lazily allocates Language Identification, while distinctive Korean/Japanese script text can use script detection without creating that extra client.
 - [ ] Verify close/cleanup races with active language-ID requests on emulator and physical devices; record native memory before and after session close.
 - [ ] Keep optional online providers bounded by request and response bytes. Verify provider errors and oversize results fail safely without retaining OCR text or triggering undisclosed provider fallback.
+
+
+### Resolution-aware Fast OCR
+- [ ] Verify 1,920-pixel Fast-mode OCR working-resolution cap for both overlay captures and studio imports; confirm Full mode remains source-resolution and bounding boxes map correctly at fractional scales.
+- [ ] Benchmark OCR accuracy, warm/cold latency, and peak native memory across text sizes and scripts on low-end physical devices before considering a different Fast-mode cap.
+- [ ] Confirm the temporary scaled bitmap is recycled on success, cancellation, OCR failure, and out-of-memory failure without retaining source pages beyond the session.
