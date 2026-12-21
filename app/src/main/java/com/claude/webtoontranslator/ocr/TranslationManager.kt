@@ -28,12 +28,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 class TranslationManager {
 
     private val languageIdentifier = LanguageIdentification.getClient()
-    private val languageIdentifierRetainer = InFlightResourceRetainer<LanguageIdentifier> {
-        runCatching { it.close() }
-    }
-    private val translatorRetainer = InFlightResourceRetainer<Translator> {
-        runCatching { it.close() }
-    }
+    private val languageIdentifierRetainer = InFlightResourceRetainer<LanguageIdentifier>(
+        closeResource = { identifier -> runCatching { identifier.close() } }
+    )
+    private val translatorRetainer = InFlightResourceRetainer<Translator>(
+        closeResource = { translator -> runCatching { translator.close() } }
+    )
     private val closed = AtomicBoolean(false)
     private val translators = ConcurrentHashMap<String, Translator>()
     private val modelReady = ConcurrentHashMap.newKeySet<String>()
