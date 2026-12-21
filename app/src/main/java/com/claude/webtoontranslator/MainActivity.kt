@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.claude.webtoontranslator.studio.ImageTranslationStudioDialog
 import com.claude.webtoontranslator.ocr.OnlineTranslationManager
 import com.claude.webtoontranslator.ocr.OfflineLanguageModelManager
 import com.claude.webtoontranslator.ocr.preserveCancellationOrDefault

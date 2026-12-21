@@ -1,7 +1,5 @@
 package com.claude.webtoontranslator.studio
 
-import kotlin.math.max
-
 /**
  * Limits imported page previews to a bounded decoded bitmap size before allocation.
  * The source image is never copied to app storage; this policy only controls
