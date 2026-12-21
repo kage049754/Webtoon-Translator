@@ -21,7 +21,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.util.DisplayMetrics
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -323,22 +322,14 @@ class OverlayService : Service() {
                 Handler(Looper.getMainLooper())
             )
 
-            val metrics =
-                DisplayMetrics()
-
-            @Suppress("DEPRECATION")
-            windowManager.defaultDisplay
-                .getRealMetrics(metrics)
-
             mediaProjection?.let { projectionInstance ->
-
-                val capture =
-                    ScreenCaptureManager(
-                        projectionInstance,
-                        metrics,
-                        getSystemService(DisplayManager::class.java)
-                            ?: throw IllegalStateException("Display manager unavailable")
-                    )
+                val displayManager = getSystemService(DisplayManager::class.java)
+                    ?: throw IllegalStateException("Display manager unavailable")
+                val capture = ScreenCaptureManager(
+                    context = this@OverlayService,
+                    mediaProjection = projectionInstance,
+                    displayManager = displayManager
+                )
 
                 capture.start()
 
