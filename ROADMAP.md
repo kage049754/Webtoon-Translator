@@ -33,7 +33,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [ ] Context-aware translation using neighboring bubbles and reading order.
 - [x] Add session-only preferred terminology overrides with case-insensitive literal matching, longest-phrase precedence, and original-translation recomputation (PR #32 merged; run #518 fast validation passed).
 - [x] Keep OCR corrections and terminology edits in active session memory only; discard them when the session ends (PRs #30 and #32; zero-retention guard passed).
-- [ ] Better text layout for vertical writing, CJK line breaking, and mixed scripts.
+- [ ] Better text layout for vertical writing, CJK line breaking, and mixed scripts (Unicode code-point-safe CJK wrapping and supplementary character handling merged in PR #34; vertical writing and device-level visual verification remain).
 - [ ] Advanced background restoration/inpainting with a safe fallback.
 
 ## Phase 4 — Reader and batch workflows
@@ -76,3 +76,10 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - Run #529 passed unit tests, zero-retention guard, all four Android 14 OCR instrumentation fixtures, APK assembly, checksum verification, and artifact upload.
 - APK SHA-256: `2bbc2c7d6dc090baeabf404c88714466d2800962a5e148016dca0377ce54c806`; artifact ID `17419854110`.
 - Emulator OCR report: 4 tests passed, 0 failures. Physical-device and full overlay runtime verification remain outstanding.
+
+
+### Latest overlay typesetting improvement
+- PR #34 merged as `e0b7ef0aa05fa5b227d010e8186ee4b386f5b93d`.
+- Run #537 passed unit tests, zero-retention guard, and Android 14 emulator OCR fixtures (4/4).
+- The overlay wrapper now tokenizes Unicode code points instead of UTF-16 code units and uses Unicode script metadata for Han/Hiragana/Katakana/Hangul. A font-fit fallback mismatch was corrected.
+- Remaining validation: real-device rendering, vertical text, dynamic font sizes, and OEM font fallback.
