@@ -51,7 +51,7 @@ class MinimalHomeScreenTest {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithText("Japanese (ja)").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Japanese (ja)").assertIsDisplayed()
+        composeRule.onNodeWithText("Japanese (ja)").performScrollTo().assertIsDisplayed()
     }
 
     @Test
