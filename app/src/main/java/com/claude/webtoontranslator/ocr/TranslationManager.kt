@@ -41,34 +41,43 @@ class TranslationManager {
     // work so dense pages do not start an unbounded number of ML Kit requests.
     private val translationSlots = MlKitTranslationConcurrencyGate(maxConcurrent = 2)
 
-    private val supportedSources = setOf(
-        TranslateLanguage.KOREAN,
-        TranslateLanguage.JAPANESE,
-        TranslateLanguage.CHINESE,
-        TranslateLanguage.SPANISH,
-        TranslateLanguage.FRENCH,
-        TranslateLanguage.ENGLISH
-    )
+    private val supportedSourceLanguageCodes = OfflineLanguageCatalog
+        .sourceLanguageCodes(
+            availableLanguageCodes = TranslateLanguage.getAllLanguages(),
+            targetLanguageCode = TranslateLanguage.ENGLISH
+        )
+        .toSet()
 
-    /** Download only when the user explicitly requests offline language setup. */
-    suspend fun preDownloadModels() {
-        val conditions = DownloadConditions.Builder().build()
+    private val supportedSources = supportedSourceLanguageCodes
+        .mapNotNull(TranslateLanguage::fromLanguageTag)
+        .toSet()
+
+    /**
+     * Installs only languages explicitly selected by the caller.
+     * Model packs are downloaded over Wi-Fi to avoid unexpected mobile-data use.
+     */
+    suspend fun preDownloadModels(languageCodes: Set<String>) {
+        val selectedSources = languageCodes
+            .mapNotNull(::mapToMlKitLanguage)
+            .filter { it != TranslateLanguage.ENGLISH }
+            .distinct()
+
+        val conditions = DownloadConditions.Builder()
+            .requireWifi()
+            .build()
         coroutineScope {
-            supportedSources
-                .filter { it != TranslateLanguage.ENGLISH }
-                .map { language ->
-                    async {
-                        translationSlots.withPermit {
-                            val translator = getOrCreateTranslator(language)
-                            translatorRetainer.withLease(translator) {
-                                translator.downloadModelIfNeeded(conditions)
-                                    .awaitToCompletionOnCancellation()
-                            }
-                            modelReady += language
+            selectedSources.map { language ->
+                async {
+                    translationSlots.withPermit {
+                        val translator = getOrCreateTranslator(language)
+                        translatorRetainer.withLease(translator) {
+                            translator.downloadModelIfNeeded(conditions)
+                                .awaitToCompletionOnCancellation()
                         }
+                        modelReady += language
                     }
                 }
-                .awaitAll()
+            }.awaitAll()
         }
     }
 
@@ -158,14 +167,12 @@ class TranslationManager {
             .replace(Regex("\\s{2,}"), " ")
             .trim()
 
-    private fun mapToMlKitLanguage(code: String): String? = when (code) {
-        "ko" -> TranslateLanguage.KOREAN
-        "ja" -> TranslateLanguage.JAPANESE
-        "zh" -> TranslateLanguage.CHINESE
-        "es" -> TranslateLanguage.SPANISH
-        "fr" -> TranslateLanguage.FRENCH
-        "en" -> TranslateLanguage.ENGLISH
-        else -> null
+    private fun mapToMlKitLanguage(code: String): String? {
+        val normalized = OfflineTranslationLanguagePolicy.normalizeSourceCode(
+            detectedCode = code,
+            supportedSourceCodes = supportedSourceLanguageCodes
+        ) ?: return null
+        return TranslateLanguage.fromLanguageTag(normalized)
     }
 
     private fun detectScriptLanguage(text: String): String? =
