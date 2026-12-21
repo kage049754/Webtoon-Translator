@@ -213,3 +213,4 @@ Last updated: 2026-12-21
 - Run #537 Android 14 report: 4 OCR tests, 0 failures, 0 errors, 0 skipped; execution time 2.423 seconds.
 - Run #537 artifact: `irisora-android-test-results`, ID `17422363096`, ZIP size 22,345 bytes; expires 2027-01-04.
 - Overlay visual layout still requires physical-device and screenshot-based verification across narrow bubbles, vertical writing, dynamic font scaling, and OEM font fallback.
+- A fresh milestone APK is requested for the merged Unicode-safe overlay implementation; it must pass the full fast-validation, emulator, APK checksum, and artifact checks before it is considered current.
