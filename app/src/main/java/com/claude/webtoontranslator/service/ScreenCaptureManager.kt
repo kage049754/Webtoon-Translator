@@ -13,6 +13,7 @@ import android.os.Looper
 import android.util.DisplayMetrics
 import android.view.Display
 import android.view.WindowManager
+import com.claude.webtoontranslator.util.InFlightResourceRetainer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
