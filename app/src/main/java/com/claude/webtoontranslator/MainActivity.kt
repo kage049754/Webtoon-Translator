@@ -735,6 +735,9 @@ fun MainScreen(
                         )
                     }
                     Switch(
+                        modifier = Modifier.semantics {
+                            contentDescription = "Use online translation"
+                        },
                         checked = mode == "online",
                         onCheckedChange = { isOnline ->
                             scope.launch {
