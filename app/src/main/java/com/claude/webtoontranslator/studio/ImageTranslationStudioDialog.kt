@@ -1,6 +1,7 @@
 package com.claude.webtoontranslator.studio
 
 import android.graphics.Bitmap
+import android.graphics.Rect
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -8,6 +9,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,10 +39,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -56,7 +59,8 @@ import kotlinx.coroutines.withContext
 
 private data class StudioTranslation(
     val sourceText: String,
-    val translatedText: String?
+    val translatedText: String?,
+    val bounds: Rect
 )
 
 /**
@@ -209,28 +213,75 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                             }
                         }
                     } else {
-                        Box(
+                        BoxWithConstraints(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 180.dp, max = 320.dp)
+                                .height(320.dp)
                                 .background(
                                     MaterialTheme.colorScheme.surfaceVariant,
                                     RoundedCornerShape(18.dp)
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            Image(
-                                bitmap = currentImage.asImageBitmap(),
-                                contentDescription = "Selected comic page preview",
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(max = 320.dp)
-                                    .padding(6.dp),
-                                contentScale = ContentScale.Fit
+                            val fitted = ImagePreviewLayoutPolicy.fit(
+                                imageWidthPixels = currentImage.width,
+                                imageHeightPixels = currentImage.height,
+                                availableWidthDp = maxWidth.value,
+                                availableHeightDp = maxHeight.value
                             )
+                            Box(
+                                modifier = Modifier
+                                    .width(fitted.widthDp.dp)
+                                    .height(fitted.heightDp.dp)
+                            ) {
+                                Image(
+                                    bitmap = currentImage.asImageBitmap(),
+                                    contentDescription = "Selected comic page with translated text overlays",
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.FillBounds
+                                )
+                                translations.forEach { item ->
+                                    val translated = item.translatedText
+                                    if (!translated.isNullOrBlank()) {
+                                        val overlay = ImagePreviewLayoutPolicy.mapBounds(
+                                            left = item.bounds.left,
+                                            top = item.bounds.top,
+                                            right = item.bounds.right,
+                                            bottom = item.bounds.bottom,
+                                            imageWidthPixels = currentImage.width,
+                                            imageHeightPixels = currentImage.height,
+                                            dpPerPixel = fitted.dpPerPixel
+                                        )
+                                        if (overlay != null) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .offset(
+                                                        x = overlay.leftDp.dp,
+                                                        y = overlay.topDp.dp
+                                                    )
+                                                    .width(overlay.widthDp.dp)
+                                                    .height(overlay.heightDp.dp)
+                                                    .clip(RoundedCornerShape(3.dp))
+                                                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
+                                                    .padding(horizontal = 2.dp, vertical = 1.dp),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    translated,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    fontSize = (overlay.heightDp * 0.48f).coerceIn(7f, 16f).sp,
+                                                    lineHeight = (overlay.heightDp * 0.56f).coerceIn(8f, 18f).sp,
+                                                    textAlign = TextAlign.Center,
+                                                    maxLines = 3
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                         Text(
-                            "Preview: ${currentImage.width} × ${currentImage.height} pixels",
+                            "Preview: ${currentImage.width} × ${currentImage.height} pixels · translated text is overlaid in memory",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 11.sp
                         )
@@ -331,7 +382,8 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                 val translated = translator.detectAndTranslate(block.text)
                                                 StudioTranslation(
                                                     sourceText = block.text,
-                                                    translatedText = translated?.translatedText
+                                                    translatedText = translated?.translatedText,
+                                                    bounds = Rect(block.boundingBox)
                                                 )
                                             }
                                         }
