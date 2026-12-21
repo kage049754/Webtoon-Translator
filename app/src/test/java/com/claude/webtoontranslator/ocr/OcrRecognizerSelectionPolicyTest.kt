@@ -90,6 +90,19 @@ class OcrRecognizerSelectionPolicyTest {
         assertFalse(OcrRecognizerSelectionPolicy.shouldFallback("fast", "devanagari", "नमस्ते"))
     }
 
+    @Test fun fastModeFallsBackWhenDevanagariPageAlsoContainsHanText() {
+        assertTrue(
+            OcrRecognizerSelectionPolicy.shouldFallback(
+                "fast", "devanagari", "नमस्ते你好"
+            )
+        )
+    }
+
+    @Test fun fastModeFallsBackWhenDevanagariAppearsOnJapaneseOrKoreanPage() {
+        assertTrue(OcrRecognizerSelectionPolicy.shouldFallback("fast", "japanese", "こんにちはनमस्ते"))
+        assertTrue(OcrRecognizerSelectionPolicy.shouldFallback("fast", "korean", "안녕하세요नमस्ते"))
+    }
+
     @Test fun fastModeFallsBackWhenNoScriptCanBeIdentified() {
         assertTrue(OcrRecognizerSelectionPolicy.shouldFallback("fast", "korean", ""))
     }

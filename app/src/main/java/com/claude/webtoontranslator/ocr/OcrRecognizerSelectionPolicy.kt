@@ -2,7 +2,8 @@ package com.claude.webtoontranslator.ocr
 
 /**
  * Keeps fast mode responsive without permanently locking OCR to the previous page's script.
- * Japanese and Korean have distinctive kana/Hangul characters that allow a safe fast path.
+ * Japanese and Korean have distinctive kana/Hangul characters, and Devanagari has its own
+ * recognizer. Fast mode falls back when another distinctive script appears in the same scan.
  * Chinese shares Han characters with Japanese, so it deliberately keeps full recognizer coverage.
  */
 internal object OcrRecognizerSelectionPolicy {
@@ -44,11 +45,12 @@ internal object OcrRecognizerSelectionPolicy {
         val hasJapanese = recognizedText.any { it in '\u3040'..'\u30FF' }
         val hasKorean = recognizedText.any { it in '\uAC00'..'\uD7AF' }
         val hasDevanagari = recognizedText.any { it in '\u0900'..'\u097F' }
+        val hasHan = recognizedText.any { it in '\u4E00'..'\u9FFF' }
 
         return when (preferred) {
-            "japanese" -> !hasJapanese || hasKorean
-            "korean" -> !hasKorean || hasJapanese
-            "devanagari" -> !hasDevanagari || hasJapanese || hasKorean
+            "japanese" -> !hasJapanese || hasKorean || hasDevanagari
+            "korean" -> !hasKorean || hasJapanese || hasDevanagari
+            "devanagari" -> !hasDevanagari || hasJapanese || hasKorean || hasHan
             else -> false
         }
     }
