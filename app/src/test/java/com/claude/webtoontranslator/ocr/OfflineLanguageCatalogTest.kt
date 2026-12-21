@@ -8,14 +8,14 @@ class OfflineLanguageCatalogTest {
     fun onlyOffersSupportedOcrScriptsAndAvailableTranslationModels() {
         val languages = OfflineLanguageCatalog.sourceLanguageCodes(
             availableLanguageCodes = listOf(
-                "en", "es", "fr", "de", "zh", "ja", "ko", "ar", "ru",
+                "en", "es", "fr", "de", "zh", "ja", "ko", "hi", "ar", "ru",
                 "tl", "eo", "cy", "ES", "unknown"
             ),
             targetLanguageCode = "en"
         )
 
         assertEquals(
-            listOf("de", "es", "fr", "ja", "ko", "tl", "zh"),
+            listOf("de", "es", "fr", "hi", "ja", "ko", "tl", "zh"),
             languages
         )
     }

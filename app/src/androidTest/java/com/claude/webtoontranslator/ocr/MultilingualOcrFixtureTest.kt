@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import com.google.mlkit.nl.languageid.LanguageIdentification
+import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
@@ -31,25 +32,40 @@ class MultilingualOcrFixtureTest {
     )
 
     @Test
-    fun identifiesSpanishFromCombinedShortDialogueBubbles() = runBlocking {
-        val sample = LanguageIdentificationSamplePolicy.buildSample(
-            listOf("Hola.", "¿Qué haces?", "Tenemos que salir ahora.", "No hay tiempo.")
-        )
-        val identifier = LanguageIdentification.getClient()
-        try {
-            val detected = LanguageIdentificationConfidencePolicy.select(
-                identifier.identifyPossibleLanguages(sample).await().map { candidate ->
-                    LanguageIdentificationConfidencePolicy.Candidate(
-                        languageTag = candidate.languageTag,
-                        confidence = candidate.confidence
-                    )
-                }
-            )
-            assertEquals("es", detected)
-        } finally {
-            identifier.close()
-        }
-    }
+    fun identifiesSpanishFromCombinedShortDialogueBubbles() = assertLanguageIdentified(
+        listOf("Hola.", "¿Qué haces?", "Tenemos que salir ahora.", "No hay tiempo."),
+        expected = "es"
+    )
+
+    @Test
+    fun identifiesFilipinoFromCombinedShortDialogueBubbles() = assertLanguageIdentified(
+        listOf("Kumusta.", "Nasaan ka?", "Kailangan nating umalis ngayon.", "Wala nang oras."),
+        expected = "fil"
+    )
+
+    @Test
+    fun identifiesIndonesianFromCombinedShortDialogueBubbles() = assertLanguageIdentified(
+        listOf("Halo.", "Apa yang kamu lakukan?", "Kita harus pergi sekarang.", "Tidak ada waktu lagi."),
+        expected = "id"
+    )
+
+    @Test
+    fun identifiesFrenchFromCombinedShortDialogueBubbles() = assertLanguageIdentified(
+        listOf("Bonjour.", "Où vas-tu?", "Nous devons partir maintenant.", "Il ne reste plus de temps."),
+        expected = "fr"
+    )
+
+    @Test
+    fun recognizesHindiDevanagariText() = assertRecognized(
+        text = "नमस्ते दुनिया",
+        expected = listOf("नमस्ते", "दुनिया")
+    )
+
+    @Test
+    fun identifiesHindiFromCombinedDialogueBubbles() = assertLanguageIdentified(
+        listOf("नमस्ते।", "आप कैसे हैं?", "मुझे हिंदी में बात करनी है।"),
+        expected = "hi"
+    )
 
     @Test
     fun recognizesKoreanHangulText() = assertRecognized(
@@ -102,6 +118,24 @@ class MultilingualOcrFixtureTest {
      * recognizer directly so this fixture measures the Chinese model rather
      * than cross-script output from the four-recognizer fusion stage.
      */
+    private fun assertLanguageIdentified(texts: List<String>, expected: String) = runBlocking {
+        val sample = LanguageIdentificationSamplePolicy.buildSample(texts)
+        val identifier = LanguageIdentification.getClient()
+        try {
+            val detected = LanguageIdentificationConfidencePolicy.select(
+                identifier.identifyPossibleLanguages(sample).await().map { candidate ->
+                    LanguageIdentificationConfidencePolicy.Candidate(
+                        languageTag = candidate.languageTag,
+                        confidence = candidate.confidence
+                    )
+                }
+            )
+            assertEquals("Unexpected language for sample: $sample", expected, detected)
+        } finally {
+            identifier.close()
+        }
+    }
+
     private fun assertChineseModelRecognized(
         text: String,
         expected: List<String>

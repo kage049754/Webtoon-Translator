@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OcrRecognizerSelectionPolicyTest {
-    private val allRecognizers = listOf("latin", "korean", "japanese", "chinese")
+    private val allRecognizers = listOf("latin", "korean", "japanese", "chinese", "devanagari")
 
     @Test fun fastModePrioritizesPreviousJapaneseOrKoreanScriptAndLatin() {
         assertEquals(
@@ -17,6 +17,12 @@ class OcrRecognizerSelectionPolicyTest {
             listOf("korean", "latin"),
             OcrRecognizerSelectionPolicy.selectRecognizerNames("fast", "korean", allRecognizers)
         )
+    }
+
+    @Test fun fastModeKeepsFullCoverageForDevanagariUntilMixedScriptDetectionExists() {
+        assertEquals(allRecognizers, OcrRecognizerSelectionPolicy.selectRecognizerNames("fast", "devanagari", allRecognizers))
+        assertEquals(allRecognizers, OcrRecognizerSelectionPolicy.recognizersToKeep("fast", "devanagari", allRecognizers))
+        assertFalse(OcrRecognizerSelectionPolicy.shouldFallback("fast", "devanagari", "नमस्ते"))
     }
 
     @Test fun fastModeUsesAllRecognizersBeforeAScriptIsKnown() {
