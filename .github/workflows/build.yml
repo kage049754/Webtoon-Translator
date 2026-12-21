@@ -37,10 +37,10 @@ jobs:
           gradle-version: '8.7'
 
       - name: Run unit tests
-        run: gradle testDebugUnitTest --no-daemon --stacktrace
+        run: bash scripts/gradle_retry.sh gradle testDebugUnitTest --no-daemon --stacktrace
 
       - name: Compile Android instrumentation tests
-        run: gradle assembleDebugAndroidTest --no-daemon --stacktrace
+        run: bash scripts/gradle_retry.sh gradle assembleDebugAndroidTest --no-daemon --stacktrace
 
       - name: Verify zero-retention source guard
         run: python3 scripts/verify_zero_retention.py
@@ -66,7 +66,7 @@ jobs:
           gradle-version: '8.7'
 
       - name: Assemble debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: bash scripts/gradle_retry.sh gradle assembleDebug --no-daemon --stacktrace
 
       - name: Verify APK and record checksum
         shell: bash
