@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
+import android.os.Build
 import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.os.Handler
