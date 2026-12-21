@@ -407,7 +407,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .then(
-                                            if (cropMode) {
+                                            if (cropMode && !isBusy) {
                                                 Modifier.pointerInput(currentImage) {
                                                     detectDragGestures(
                                                         onDragStart = { point ->
@@ -588,6 +588,9 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                 discardPendingImport()
                                                 if (!sessionClosed.get()) statusMessage = "Cropping cancelled."
                                                 throw cancelled
+                                            } catch (memoryFailure: OutOfMemoryError) {
+                                                discardPendingImport()
+                                                statusMessage = "There is not enough memory for this crop. Select a smaller area."
                                             } catch (_: Exception) {
                                                 discardPendingImport()
                                                 statusMessage = "The crop could not be applied. Try another selection."
