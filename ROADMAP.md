@@ -49,6 +49,20 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [ ] Release signing and reproducible release workflow.
 - [ ] Physical-device smoke tests and crash-free verification.
 
+## Phase 6 — Continuous product and engineering improvement
+This is a permanent, recurring workstream, not a one-time milestone. Every ARISE cycle must inspect for new opportunities, research relevant solutions, add worthwhile work to this roadmap, and implement the highest-value improvements.
+
+- [ ] Maintain a recurring UX/UI audit across onboarding, overlay, settings, dialogs, typography, contrast, motion, responsive layouts, and visual consistency; record actionable findings and screenshots where available.
+- [ ] Maintain an accessibility audit covering TalkBack navigation, semantic labels, focus order, touch targets, dynamic text, contrast, reduced motion, and keyboard/switch access.
+- [ ] Maintain an OCR and translation quality benchmark with representative multilingual comic samples, measurable accuracy/latency metrics, and privacy-safe test fixtures that contain no private user pages.
+- [ ] Profile memory, battery, CPU, storage, and latency on representative low-, mid-, and high-tier Android devices; prioritize measurable regressions and improvements.
+- [ ] Review Android platform changes, dependency updates, security advisories, and ML Kit/provider changes; adopt updates only after compatibility, privacy, license, and cost review.
+- [ ] Audit architecture and lifecycle boundaries periodically for structured concurrency, cancellation, resource ownership, error recovery, and testability.
+- [ ] Expand automated tests for regressions, edge cases, process recreation, permissions, offline behavior, and zero-retention cleanup; clearly separate compiled tests from tests actually executed on devices.
+- [ ] Improve CI reliability and efficiency with evidence-based caching, flaky-test diagnosis, actionable logs, reproducible builds, artifact integrity checks, and APK provenance.
+- [ ] Evaluate new open-source or local-first capabilities that improve reader experience without introducing mandatory paid services, unnecessary permissions, or content retention.
+- [ ] Reassess completed features when user feedback, new research, platform changes, or runtime evidence identifies a better approach; preserve existing behavior unless a verified improvement justifies change.
+
 ## Execution order
 
-Always fix regressions and security/lifecycle issues before adding major features. Work in small increments; update this roadmap as evidence changes.
+Always fix regressions and security/lifecycle issues before adding major features. Work in small increments; update this roadmap as evidence changes. At every development cycle, independently research and prioritize improvements rather than waiting for new user instructions. Keep the roadmap living, but do not inflate it with speculative features: each new item must have a clear user or engineering benefit, a reason to do it, and a way to verify it.
