@@ -26,6 +26,9 @@ class TranslationManager {
     private val languageIdentifier = LanguageIdentification.getClient()
     private val translators = ConcurrentHashMap<String, Translator>()
     private val modelReady = ConcurrentHashMap.newKeySet<String>()
+    // OCR can produce many independent bubbles. Bound native translation/model
+    // work so dense pages do not start an unbounded number of ML Kit requests.
+    private val translationSlots = MlKitTranslationConcurrencyGate(maxConcurrent = 2)
 
     private val supportedSources = setOf(
         TranslateLanguage.KOREAN,
@@ -44,10 +47,12 @@ class TranslationManager {
                 .filter { it != TranslateLanguage.ENGLISH }
                 .map { language ->
                     async {
-                        getOrCreateTranslator(language)
-                            .downloadModelIfNeeded(conditions)
-                            .await()
-                        modelReady += language
+                        translationSlots.withPermit {
+                            getOrCreateTranslator(language)
+                                .downloadModelIfNeeded(conditions)
+                                .await()
+                            modelReady += language
+                        }
                     }
                 }
                 .awaitAll()
@@ -55,7 +60,7 @@ class TranslationManager {
     }
 
     private fun getOrCreateTranslator(sourceLanguage: String): Translator =
-        translators.getOrPut(sourceLanguage) {
+        translators.computeIfAbsent(sourceLanguage) { _ ->
             val options = TranslatorOptions.Builder()
                 .setSourceLanguage(sourceLanguage)
                 .setTargetLanguage(TranslateLanguage.ENGLISH)
@@ -63,7 +68,10 @@ class TranslationManager {
             Translation.getClient(options)
         }
 
-    suspend fun detectAndTranslate(text: String): TranslationResult? {
+    suspend fun detectAndTranslate(text: String): TranslationResult? =
+        translationSlots.withPermit { detectAndTranslateWithPermit(text) }
+
+    private suspend fun detectAndTranslateWithPermit(text: String): TranslationResult? {
         val cleanText = normalizeText(text)
         if (cleanText.isBlank()) return null
 

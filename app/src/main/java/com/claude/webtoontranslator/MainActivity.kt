@@ -13,7 +13,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -460,7 +463,12 @@ fun MainScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = { showSettings = true }) {
+                IconButton(
+                    onClick = { showSettings = true },
+                    modifier = Modifier.semantics(mergeDescendants = true) {
+                        contentDescription = "Open settings"
+                    }
+                ) {
                     Text("⚙", fontSize = 24.sp)
                 }
             }
@@ -727,6 +735,9 @@ fun MainScreen(
                         )
                     }
                     Switch(
+                        modifier = Modifier.semantics {
+                            contentDescription = "Use online translation"
+                        },
                         checked = mode == "online",
                         onCheckedChange = { isOnline ->
                             scope.launch {
@@ -764,17 +775,22 @@ fun MainScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text("Performance", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                            listOf("fast" to "Fast", "full" to "Full coverage").forEach { (value, label) ->
-                                ScanModeOption(
-                                    title = label,
-                                    description = if (value == "fast") {
-                                        "Prioritizes the last detected Japanese or Korean script and falls back when needed. Chinese keeps full coverage."
-                                    } else {
-                                        "Runs all four script recognizers for broader coverage on mixed or difficult pages."
-                                    },
-                                    selected = performanceMode == value,
-                                    onClick = { scope.launch { settingsDataStore.setPerformanceMode(value) } }
-                                )
+                            Column(
+                                modifier = Modifier.selectableGroup(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf("fast" to "Fast", "full" to "Full coverage").forEach { (value, label) ->
+                                    ScanModeOption(
+                                        title = label,
+                                        description = if (value == "fast") {
+                                            "Prioritizes the last detected Japanese or Korean script and falls back when needed. Chinese keeps full coverage."
+                                        } else {
+                                            "Runs all four script recognizers for broader coverage on mixed or difficult pages."
+                                        },
+                                        selected = performanceMode == value,
+                                        onClick = { scope.launch { settingsDataStore.setPerformanceMode(value) } }
+                                    )
+                                }
                             }
                             Text("Appearance", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                             Text("Choose how the app looks.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1025,8 +1041,10 @@ fun ScanModeOption(
     modifier =
         Modifier
             .fillMaxWidth()
-            .clickable(
+            .selectable(
+                selected = selected,
                 enabled = enabled,
+                role = androidx.compose.ui.semantics.Role.RadioButton,
                 onClick = onClick
             ),
 
@@ -1056,14 +1074,9 @@ fun ScanModeOption(
                 selected =
                     selected,
 
-                onClick =
-                    if (enabled)
-                        onClick
-                    else
-                        null,
+                onClick = null,
 
-                enabled =
-                    enabled
+                enabled = enabled
             )
 
             Spacer(

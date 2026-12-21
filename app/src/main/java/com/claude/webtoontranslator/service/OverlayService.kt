@@ -25,6 +25,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
@@ -415,7 +416,9 @@ state = State.READY
                 textSize = 20f
 
                 gravity = Gravity.CENTER
-                contentDescription = "Translate current screen with IRISORA"
+                contentDescription = buttonAccessibilityDescription("🔍")
+                isClickable = true
+                isFocusable = true
 
                 val background =
                     GradientDrawable().apply {
@@ -485,6 +488,10 @@ state = State.READY
         var startY = 0
         var isDrag = false
 
+        button.setOnClickListener {
+            onButtonTapped()
+        }
+
         button.setOnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
@@ -519,7 +526,7 @@ state = State.READY
                 MotionEvent.ACTION_UP -> {
                     holdCloseHandler.removeCallbacks(closeByHoldRunnable)
                     if (!isDrag && !holdCloseTriggered) {
-                        onButtonTapped()
+                        button.performClick()
                     }
                     true
                 }
@@ -559,8 +566,6 @@ state = State.READY
 
             State.SHOWING -> {
                 clearOverlay()
-                state = State.READY
-                setButtonLabel("🔍")
             }
         }
     }
@@ -1303,9 +1308,8 @@ state = State.READY
 
     private fun clearOverlay() {
         removeOverlayView()
-        setButtonLabel("🔍")
-
         state = State.READY
+        setButtonLabel("🔍")
     }
 
     private fun removeOverlayView() {
@@ -1328,11 +1332,28 @@ state = State.READY
     // BUTTON LABEL
     // =========================================================
 
-    private fun setButtonLabel(
-        label: String
-    ) {
+    private fun buttonAccessibilityDescription(label: String): String =
+        when (label) {
+            "…" -> "IRISORA is translating the current screen"
+            "▣" -> "Screen area selection is active"
+            "⏹" -> "Clear the current translation"
+            "!" -> "Translation failed. Tap to try again"
+            "N/A", "EN?" -> "No translatable text was found. Tap to scan again"
+            else -> when (state) {
+                State.START -> "Start screen translation with IRISORA"
+                State.READY -> "Translate current screen with IRISORA"
+                State.WORKING -> "IRISORA is translating the current screen"
+                State.SHOWING -> "Clear the current translation"
+                State.SELECTING_AREA -> "Screen area selection is active"
+            }
+        }
 
-        buttonView?.text = label
+    private fun setButtonLabel(label: String) {
+        buttonView?.let { button ->
+            button.text = label
+            button.contentDescription = buttonAccessibilityDescription(label)
+            button.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+        }
     }
 
     // =========================================================

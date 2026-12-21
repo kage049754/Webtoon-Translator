@@ -46,7 +46,7 @@ jobs:
     name: Multilingual OCR (Android 14 emulator)
     needs: validate
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -62,6 +62,20 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Enable KVM or allow TCG software fallback
+        shell: bash
+        run: |
+          if [[ -e /dev/kvm ]]; then
+            ls -l /dev/kvm
+            sudo chmod a+rw /dev/kvm || true
+          fi
+          if [[ -c /dev/kvm && -r /dev/kvm && -w /dev/kvm ]]; then
+            echo "KVM is available; the emulator can use hardware acceleration."
+          else
+            echo "::warning::KVM is unavailable; allowing slow TCG software emulation."
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+          fi
+
       - name: Run multilingual OCR fixtures on Android 14
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
@@ -69,10 +83,10 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          cores: 2
+          cores: 4
           ram-size: 4096M
           heap-size: 512M
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 1800
           script: bash scripts/gradle_retry.sh gradle connectedDebugAndroidTest --no-daemon --stacktrace
 
       - name: Upload Android instrumentation reports

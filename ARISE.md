@@ -18,6 +18,21 @@ When the user says **ARISE**, resume IRISORA development from the latest GitHub 
 12. While a workflow is queued or running, work on independent safe tasks in parallel where practical, then return to the actual result. Do not endlessly poll a stuck workflow or claim a queued/running workflow passed.
 13. Do not end an active development turn merely because one feature, commit, PR, or build step is finished. If a relevant workflow is still running and the session can continue, keep checking it while progressing on independent roadmap work. Before ending, resolve every available result, record genuine blockers, and identify the next task; never present pending CI as the stopping point.
 
+## Continuous self-improvement — mandatory
+
+ARISE is not limited to checking off existing roadmap items. On every development cycle, independently look for worthwhile ways to improve the product and engineering quality:
+
+1. Research relevant platform guidance, maintained open-source projects, comparable products, accessibility standards, design patterns, performance techniques, security/privacy practices, and emerging technologies.
+2. Inspect the actual code and user experience for defects, friction, missing capabilities, outdated dependencies, weak architecture, performance bottlenecks, accessibility gaps, privacy risks, and visual inconsistencies.
+3. Think independently and challenge existing decisions. Do not wait for the user to name every issue or feature.
+4. Compare possible improvements by user value, evidence, compatibility, maintainability, privacy, device support, licensing, and total cost. Prefer free/local solutions; never add mandatory paid services.
+5. Add worthwhile discoveries to ROADMAP.md with clear priority, rationale, acceptance criteria, and verification requirements. Keep the roadmap a living document.
+6. Implement high-value improvements in coherent, bounded batches. Improve existing features when evidence supports a better solution; do not add complexity for novelty alone.
+7. Revisit completed features when new evidence, platform changes, regressions, or better techniques justify another improvement. Preserve working behavior and project identity.
+8. Update IMPLEMENTATION_STATUS.md with evidence and keep unverified ideas clearly marked as planned or in progress.
+
+Continuous improvement must cover, where relevant: UI/UX, visual design, graphics, motion, accessibility, translation quality, OCR accuracy, performance, memory/battery/storage, privacy/security, architecture, reliability, testing, build/release automation, and documentation.
+
 ## Failure behavior
 
 - A failed test or build means inspect logs, isolate the root cause, fix it, and rerun the relevant checks.
@@ -29,7 +44,7 @@ When the user says **ARISE**, resume IRISORA development from the latest GitHub 
 
 ## Cross-project default
 
-The batch-first workflow in GODHOOD.md is the default Godhood/ARISE process for all current and future projects, regardless of repository, language, framework, or build system. Adapt checks and artifact verification to the actual technology. Prefer free tools and avoid mandatory paid services.
+The batch-first workflow and continuous self-improvement mandate in GODHOOD.md are the default Godhood/ARISE process for all current and future projects, regardless of repository, language, framework, or build system. Adapt checks and artifact verification to the actual technology. Prefer free tools and avoid mandatory paid services.
 
 ## Safety rails
 
