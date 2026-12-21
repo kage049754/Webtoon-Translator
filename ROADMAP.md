@@ -55,7 +55,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 This is a permanent, recurring workstream, not a one-time milestone. Every ARISE cycle must inspect for new opportunities, research relevant solutions, add worthwhile work to this roadmap, and implement the highest-value improvements.
 
 - [ ] Maintain a recurring UX/UI audit across onboarding, overlay, settings, dialogs, typography, contrast, motion, responsive layouts, and visual consistency; record actionable findings and screenshots where available.
-- [ ] Maintain an accessibility audit covering TalkBack navigation, semantic labels, focus order, touch targets, dynamic text, contrast, reduced motion, and keyboard/switch access.
+- [ ] Maintain an accessibility audit covering TalkBack navigation, semantic labels, focus order, touch targets, dynamic text, contrast, reduced motion, and keyboard/switch access. Image Translation Studio status announcements are being upgraded to polite live-region semantics with an Android UI semantics test.
 - [ ] Maintain an OCR and translation quality benchmark with representative multilingual comic samples, measurable accuracy/latency metrics, and privacy-safe test fixtures that contain no private user pages.
 - [ ] Profile memory, battery, CPU, storage, and latency on representative low-, mid-, and high-tier Android devices; prioritize measurable regressions and improvements.
 - [ ] Review Android platform changes, dependency updates, security advisories, and ML Kit/provider changes; adopt updates only after compatibility, privacy, license, and cost review.
