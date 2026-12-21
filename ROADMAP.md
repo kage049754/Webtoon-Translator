@@ -20,11 +20,12 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [ ] Verify overlay geometry, clipping, rotation, density, and full accessibility behavior (partial implementation merged in PRs #7 and #14: default-display rotation/density and Android 14 captured-app-window resize events update the virtual display and ImageReader safely; geometry tests pass; physical rotation, app-window capture, foldable runtime behavior, and clipping remain unverified).
 
 ## Phase 2 — Image Translation Studio
-- [ ] Import images using Android Photo Picker / Storage Access Framework.
-- [ ] Preview, zoom, pan, and crop comic pages.
-- [ ] OCR blocks with editable text and bounding boxes.
-- [ ] Manual OCR correction and re-run translation.
-- [ ] Display translated result as a session-only overlay/preview; do not write it to gallery or persistent storage.
+- [x] Import a single image through Android Photo Picker into memory only (PR #28; MIME validation, EXIF orientation, bounded decode: 4,096-pixel maximum edge and 16-million-pixel maximum bitmap).
+- [x] Preview comic pages with aspect-ratio-preserving layout, OCR-aligned translation overlays, pinch zoom/pan, bounded transforms, and accessible zoom/reset controls (PR #28).
+- [x] Recognize OCR blocks and preserve their source-image bounding boxes so translated text remains positioned over its original bubble (PR #28).
+- [ ] Crop a page with drag selection, source-pixel bounds, minimum-size validation, and in-memory bitmap replacement (PR #29 open; equivalent implementation run #489 passed, exact clean-head run #496 still running).
+- [ ] Allow manual OCR correction and re-run translation for an individual bubble (PR #30 open/stacked on crop; run #499 passed, but PR remains unmerged).
+- [x] Display translated results as a session-only overlay/preview; images, OCR text, edits, and translations are not written to the gallery or persistent storage (PR #28; static zero-retention guard passed).
 - [ ] If explicit export is ever offered, require a deliberate save action and keep it outside the default one-click flow.
 
 ## Phase 3 — Translation quality
