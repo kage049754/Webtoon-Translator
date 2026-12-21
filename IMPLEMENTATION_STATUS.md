@@ -281,3 +281,37 @@ Last updated: 2026-12-21
 - The code was copied to `feature/irisora-archive-import-core-v2`, based on the updated development branch after PR #39, to avoid overlapping documentation conflicts. Revalidation is required on this new PR head.
 - The archive reader indexes metadata without extracting page entries; page content is accumulated only for the selected bounded entry and held in memory. It supports ZIP/CBZ with JPEG/PNG/WebP pages. No RAR/7z support is claimed.
 - This remains backend groundwork, not a user-facing reader. Picker integration, multi-page navigation, session cleanup on cancel/exit/process death, actual image decoding, and on-device RAM profiling remain outstanding.
+
+
+## ARISE continuation — online resource bounds and archive reader merged (2026-12-21)
+
+### PR #39 — online text preparation and response memory bounds (merged)
+- Merge commit: `29b355b08145874fd49f9fafe7dcf2c42baab427`.
+- Replaced repeated UTF-8 encoding of growing strings with incremental byte counting and code-point-safe chunk splitting for the keyless MyMemory request path.
+- Added a strict 32 KiB provider response-body limit.
+- PR-head run #601 / ID `50824507588`: **success** — unit tests, zero-retention guard, and Android 14 emulator instrumentation.
+- Android report artifact `irisora-android-test-results`, ID `17447408707`, digest `sha256:052efc06b0a44917801db74a38544826d86233f5ba53222d2064778fe0420735`; independently inspected XML: 12 tests, 0 failures, 0 errors, 0 skipped.
+- This bounds allocations and response size; no physical-device CPU or memory gain is claimed yet. MyMemory remains an external keyless endpoint with provider-side rate limits, availability, and terms. Gemini remains optional and needs a user key. Per-session approval for online text submission remains required.
+
+### PR #40 — bounded ZIP/CBZ archive reader groundwork (merged)
+- Merge commit: `5e6840f3a843736b24bf4a1b96d9a6e857ac6fa9`.
+- PR-head run #625 / ID `50826548137`: **success** — unit tests, zero-retention guard, and Android 14 emulator instrumentation; milestone APK intentionally skipped on PR validation.
+- Android report artifact `irisora-android-test-results`, ID `17449237519`, digest `sha256:8c067d9e12e0db164308cbeb008a64633696ec074e71683a4b4cbe01964440e0`; independently inspected XML: 12 tests, 0 failures, 0 errors, 0 skipped.
+- ZIP/CBZ indexing retains metadata only and never extracts entries. Selected JPEG/PNG/WebP page bytes are read by entry ordinal into one bounded in-memory array. Full archive byte accounting includes central-directory/trailing bytes, and expanded-size limits apply to entries both before and after the selected page.
+- The reader is backend groundwork only. Picker UI, page navigation, decoded bitmap lifecycle, and ephemeral batch translation remain unimplemented.
+
+## ARISE continuation — offline language coverage and low-memory OCR (2026-12-21)
+
+### Offline language management — independently validated branch
+- The selectable offline language catalog intersects ML Kit translation language codes with the currently supported OCR scripts; it does not expose translation languages that the app cannot currently recognize.
+- Regional Language ID tags normalize into the model catalog; Filipino `fil` maps to ML Kit's `tl` code. The experimental Esperanto entry was removed from the evaluated allowlist.
+- Installed model inventory now uses one `getDownloadedModels` call rather than serial per-language installed checks.
+- Model installs are user-initiated and Wi-Fi-only. No automatic downloads or online fallback are started when an offline model is missing.
+- Corrected branch run #626 / ID `50826731687`: **success** — unit tests and zero-retention guard; Android 14 emulator instrumentation passed. Report artifact `17449207418`, digest `sha256:872f8c7b918de11c6a536c464cd2a4171cd1a7e648fa9784e24610cffc2d16d5`; independently inspected XML: 12 tests, 0 failures, 0 errors, 0 skipped.
+- This branch is being consolidated with the lazy OCR client lifecycle on the current merged base. The combined PR-head validation is pending.
+
+### Lazy OCR client lifecycle — validation pending on consolidated branch
+- `TextRecognitionManager` now creates recognizer clients only when selected, rather than allocating all four native clients when a scan manager is constructed.
+- Fast mode retires unneeded Japanese/Korean clients after distinctive script detection; Full coverage remains selectable. A later changed/mixed-script page can recreate a client through fallback. Active operations retain leases until completion before native client close.
+- New installs default to Fast; existing legacy `balanced`/`quality` settings still normalize to Full coverage.
+- JVM policy tests cover recognizer retention and performance-mode normalization. No measured RAM, CPU, battery, or latency gain is claimed until combined PR validation and physical low-end device benchmarks pass.
