@@ -6,11 +6,11 @@ Last updated: 2026-12-21
 
 - Repository: https://github.com/kage049754/Webtoon-Translator
 - Active development branch: `improve/irisora-overlay-polish`; focused changes are validated on PR branches before merge.
-- Latest merged implementation commits: `81cac12d41504d80b371a382664fb995f5e4776f` (PR #27 resource lifecycle) and `9edcd24fa3601e46f1379fdce2db800b8e37d579` (PR #28 image studio). The current development line includes capture/ML Kit lifetime protection, Photo Picker image import, OCR-aligned session preview, and accessible zoom/pan controls.
+- Latest merged implementation commits: `81cac12d41504d80b371a382664fb995f5e4776f` (PR #27 resource lifecycle), `9edcd24fa3601e46f1379fdce2db800b8e37d579` (PR #28 image studio), `8313052262062c72c88c0780e4d067b1a27f51fe` (PR #29 crop), `f2de3faf1d525c012e0419dfb3010bdf62a93a28` (PR #30 OCR correction), and `973298d16d84d079234ccbb1cd26d15bdd900a1a` (PR #31 bounded parallel translation).
 - Latest governance documentation commits on this branch: `3f319716ab649a6632d913ecfaed686971379fc7` (ARISE), `7ed05561a8914f4c81618fc25396b964afc45195` (GODHOOD), and `ee0e53eb758e44da6165e7b89ea9a2a8c17755ad` (ROADMAP).
 - Android stack: Kotlin, Jetpack Compose, AndroidX DataStore, ML Kit OCR and on-device translation.
 - Implemented user-facing capability: floating MediaProjection overlay, scan-area selection, offline translation, optional MyMemory/Gemini online providers, secure Gemini key storage, overlay typography/background settings, and a single-image in-memory translation studio with OCR-positioned preview overlays.
-- The image translation studio is implemented through PR #28; crop and manual OCR correction are in open PRs #29 and #30. The built-in reader and ephemeral batch workflows remain roadmap items.
+- The single-page Image Translation Studio is implemented through PRs #28–#31: Photo Picker import, bounded image decode, OCR-positioned overlay preview, zoom/pan, crop, editable OCR text, per-bubble re-translation, and bounded parallel translation. The built-in reader and ephemeral multi-page batch workflows remain roadmap items.
 
 ## Latest verified CI
 
@@ -96,24 +96,42 @@ Last updated: 2026-12-21
 - PR #20 is merged. No new APK artifact was produced by run #364.
 - Run #364 validates the parent source only; the PR #20 accessibility change still requires a fresh source/build validation. Physical-device OCR, overlay lifecycle, rotation/foldable, and TalkBack behavior remain unverified.
 
-### Image Translation Studio foundation (PR #28, merged)
+### Image Translation Studio (PRs #28–#31, merged)
 
+#### PR #28 — in-memory studio foundation
 - PR: https://github.com/kage049754/Webtoon-Translator/pull/28
 - Merge commit: `9edcd24fa3601e46f1379fdce2db800b8e37d579`.
-- Validation: run #483 / ID `50704296474` passed `testDebugUnitTest`, Android instrumentation test compilation, and `scripts/verify_zero_retention.py`. The milestone APK job was skipped.
-- Images enter through Android Photo Picker. Import validates image MIME type, applies EXIF orientation, decodes directly from the selected content URI, and bounds the preview allocation to a 4,096-pixel edge and 16-million-pixel maximum.
-- The preview preserves image aspect ratio and renders translated text over each OCR region using source-image bounding boxes. Transformed preview gestures and the accessible Zoom in / Zoom out / Reset actions share a tested transform policy (scale bounded to 1×–4× with clamped pan).
-- Source images, OCR text, and translated results are session-only. Bitmap ownership has separate session, Compose-render, and OCR leases; replacing/closing a page retires it and delays recycling until all leases release. The merged ML Kit task-draining lifecycle helper prevents cancellation of `Task.await()` from closing an SDK client or bitmap while the underlying native task still uses it.
-- No image export, gallery save, history, persistent page cache, or page-content upload path was added.
-- The instrumentation APK was compiled, not executed on an emulator or device. Photo Picker, crop gestures, preview rendering, OCR accuracy, low-memory behavior, and TalkBack remain to be tested on-device.
- 
-### Next Image Translation Studio work (open PRs)
+- Run #483 / ID `50704296474`: **passed** unit tests, Android instrumentation test compilation, and `scripts/verify_zero_retention.py`. The milestone APK job was skipped.
+- Photo Picker import validates image MIME type, applies EXIF orientation, decodes directly from the selected content URI, and bounds preview allocation to a 4,096-pixel edge and 16-million-pixel maximum.
+- Preview preserves image aspect ratio and renders translated text over OCR regions using source-image bounding boxes. Pinch zoom/pan and accessible Zoom in / Zoom out / Reset actions share a tested transform policy (scale bounded to 1×–4× with clamped pan).
 
-- PR #29 (crop): https://github.com/kage049754/Webtoon-Translator/pull/29 — adds bounded drag selection and in-memory crop replacement. Equivalent feature branch run #489 / ID `50704726325` passed unit tests, instrumentation test compilation, and zero-retention guard. Exact clean-branch run #496 / ID `50704970300` remains in progress at the unit-test step; do not treat it as passed.
-- PR #30 (OCR correction): https://github.com/kage049754/Webtoon-Translator/pull/30 — editable recognized text and per-bubble offline re-translation. Run #499 / ID `50705167330` passed all fast-validation gates. PR is stacked on PR #29 and is not merged.
-- PR #31 (parallel bubble translation): https://github.com/kage049754/Webtoon-Translator/pull/31 — runs independent bubble translations concurrently while reusing the existing two-slot ML Kit concurrency gate and preserving OCR order. Run #502 / ID `50705592766` is in progress; no result is claimed.
-- No new APK artifact was produced by these PR checks. The previous verified APK in this document predates PR #27 and PR #28.
-- A fresh milestone APK build is being triggered from the current development head after PR #27 and PR #28. It includes the session-only image import/overlay preview and zoom/pan, but not the still-open crop, OCR-correction, or parallel-translation PRs.
+#### PR #27 — resource lifetime foundation
+- Merge commit: `81cac12d41504d80b371a382664fb995f5e4776f`.
+- Run #470 / ID `50703546927`: **passed** unit tests, Android instrumentation test compilation, and zero-retention guard.
+- In-flight resource leases defer ImageReader, OCR recognizer, translator, and language-identifier closure until active work releases resources. ML Kit task awaiting drains native tasks after coroutine cancellation before caller-owned bitmaps/clients are released.
+
+#### PR #29 — in-memory crop
+- PR: https://github.com/kage049754/Webtoon-Translator/pull/29
+- Merge commit: `8313052262062c72c88c0780e4d067b1a27f51fe`.
+- Run #506 / ID `50705966533` on the final PR head: **passed** unit tests, instrumentation test compilation, and zero-retention guard.
+- Crop selection maps drag coordinates into source pixels, clamps to image bounds, rejects undersized/non-finite selections, creates a new in-memory bitmap, transfers session ownership, and retires the previous bitmap safely. Crop-specific boundary tests cover reverse-direction drags, clamping, non-finite coordinates, and minimum crop size.
+
+#### PR #30 — editable OCR and per-bubble correction
+- PR: https://github.com/kage049754/Webtoon-Translator/pull/30
+- Merge commit: `f2de3faf1d525c012e0419dfb3010bdf62a93a28`.
+- Run #499 / ID `50705167330`: **passed** unit tests, instrumentation test compilation, and zero-retention guard.
+- Recognized bubble text is editable. Editing invalidates the stale translation; re-translation uses the installed offline model and retains the original OCR bounds for overlay alignment.
+
+#### PR #31 — bounded concurrent bubble translation
+- PR: https://github.com/kage049754/Webtoon-Translator/pull/31
+- Merge commit: `973298d16d84d079234ccbb1cd26d15bdd900a1a`.
+- Run #502 / ID `50705592766`: **passed** unit tests, instrumentation test compilation, and zero-retention guard.
+- Independent bubbles are translated concurrently through the existing two-request ML Kit semaphore. `awaitAll()` preserves original OCR order for result cards and overlay placement.
+
+#### Retention and verification boundary
+- Images, OCR text, manual edits, crop results, and translations stay in the active studio session only. No image export, gallery save, history, persistent page cache, or page-content upload path was added.
+- PR runs compiled Android instrumentation tests but did not execute them on an emulator or physical device. Photo Picker behavior, crop ergonomics, preview rendering, OCR accuracy, low-memory behavior, actual translation speed, and TalkBack remain to be tested on-device.
+- None of PR #27–#31 produced a milestone APK. The previous verified APK in this document (run #333) predates the studio and lifecycle changes; a fresh merged-source milestone build is required.
 
 ## Static zero-retention guard
 
