@@ -224,3 +224,12 @@ Last updated: 2026-12-21
 - Added Android instrumentation cases for combining marks, ZWJ emoji, flags, variation selectors, skin-tone modifiers, mixed CJK/emoji text, and supplementary Han characters. The synthetic fixtures remain in memory.
 - JVM tests cover script detection and Latin word tokenization without invoking Android framework APIs.
 - Validation is pending. Do not mark this improvement complete until fast tests, zero-retention guard, Android 14 instrumentation, and the PR-head workflow have passed.
+
+
+## ARISE continuation — Image Translation Studio live status accessibility
+
+- Branch: `a11y/irisora-studio-live-status`, based on merged grapheme-safe milestone `c48fe21f6be911e2cb4f43e659dc1c88de29a48f`.
+- The studio's changing progress, success, and error message is now rendered with Compose `LiveRegionMode.Polite` semantics so assistive technology can announce updates without interrupting ongoing speech.
+- Added an Android Compose UI semantics test that verifies the live-region property on the production status-message composable.
+- Added Compose UI test dependencies only to the test/debug configurations; no production runtime dependency was added.
+- Validation is pending. TalkBack behavior across OEM versions still requires physical-device testing.
