@@ -50,6 +50,42 @@ class TranslationSourceLanguagePolicyTest {
         )
     }
 
+    @Test fun explicitSessionOverrideWinsOverEveryAutomaticSignal() {
+        assertEquals(
+            "tl",
+            TranslationSourceLanguagePolicy.resolve(
+                text = "Hello, how are you?",
+                scriptLanguage = null,
+                pageLanguageHint = "en",
+                lineLanguageGuess = "en",
+                sourceLanguageOverride = "tl"
+            )
+        )
+        assertEquals(
+            "es",
+            TranslationSourceLanguagePolicy.resolve(
+                text = "こんにちは",
+                scriptLanguage = "ja",
+                pageLanguageHint = "ja",
+                lineLanguageGuess = "ja",
+                sourceLanguageOverride = "es"
+            )
+        )
+    }
+
+    @Test fun blankOverrideDoesNotChangeAutomaticDetection() {
+        assertEquals(
+            "fr",
+            TranslationSourceLanguagePolicy.resolve(
+                text = "Bonjour, comment allez-vous?",
+                scriptLanguage = null,
+                pageLanguageHint = "es",
+                lineLanguageGuess = "fr",
+                sourceLanguageOverride = " "
+            )
+        )
+    }
+
     @Test fun missingSignalsRemainUndetermined() {
         assertNull(
             TranslationSourceLanguagePolicy.resolve(

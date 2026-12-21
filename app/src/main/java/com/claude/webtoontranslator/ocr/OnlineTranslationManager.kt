@@ -82,7 +82,8 @@ class OnlineTranslationManager {
     suspend fun translate(
         text: String,
         targetLanguageCode: String,
-        sourceLanguageHint: String? = null
+        sourceLanguageHint: String? = null,
+        sourceLanguageOverride: String? = null
     ): OnlineTranslationResult? =
         withContext(Dispatchers.IO) {
 
@@ -105,7 +106,8 @@ class OnlineTranslationManager {
                 text = cleanText,
                 scriptLanguage = detectScriptLanguage(cleanText),
                 pageLanguageHint = pageHint,
-                lineLanguageGuess = lineLanguageGuess
+                lineLanguageGuess = lineLanguageGuess,
+                sourceLanguageOverride = normalizeLanguage(sourceLanguageOverride)
             ) ?: return@withContext null
 
             val targetLanguage =

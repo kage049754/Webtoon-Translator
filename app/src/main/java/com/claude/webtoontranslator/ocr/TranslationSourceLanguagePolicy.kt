@@ -6,9 +6,13 @@ internal object TranslationSourceLanguagePolicy {
         text: String,
         scriptLanguage: String?,
         pageLanguageHint: String?,
-        lineLanguageGuess: String?
+        lineLanguageGuess: String?,
+        sourceLanguageOverride: String? = null
     ): String? {
-        // Clear script ranges (Kana, Hangul, Han) must win over a misleading
+        // A user-selected language is the strongest signal for this scan/session.
+        if (!sourceLanguageOverride.isNullOrBlank()) return sourceLanguageOverride
+
+        // Clear script ranges (Kana and Hangul) must win over a misleading
         // statistical guess such as "en" from a short line.
         if (!scriptLanguage.isNullOrBlank()) return scriptLanguage
 
