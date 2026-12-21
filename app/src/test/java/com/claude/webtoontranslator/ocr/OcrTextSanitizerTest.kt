@@ -17,6 +17,13 @@ class OcrTextSanitizerTest {
         assertTrue(OcrTextSanitizer.isPlausibleText("न"))
     }
 
+    @Test fun keepsDevanagariWordsWithCombiningVowelSignsAndVirama() {
+        assertTrue(OcrTextSanitizer.isPlausibleText("हैं"))
+        assertTrue(OcrTextSanitizer.isPlausibleText("क्यों"))
+        assertTrue(OcrTextSanitizer.isPlausibleText("स्त्री"))
+        assertFalse(OcrTextSanitizer.isPlausibleText("\\u093f"))
+    }
+
     @Test fun rejectsIsolatedLatinNoiseButKeepsCommonWords() {
         assertFalse(OcrTextSanitizer.isPlausibleText("x"))
         assertTrue(OcrTextSanitizer.isPlausibleText("I"))

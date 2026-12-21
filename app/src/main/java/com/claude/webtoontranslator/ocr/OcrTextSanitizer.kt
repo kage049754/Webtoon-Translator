@@ -17,7 +17,11 @@ internal object OcrTextSanitizer {
         val containsCjk = compact.any { isCjk(it) }
         val containsDevanagari = compact.any { it in '\u0900'..'\u097F' }
         val digits = compact.count { it.isDigit() }
-        val symbols = compact.length - letters - digits
+        // Vowel signs, virama, and other combining marks are meaningful parts
+        // of Indic graphemes, not punctuation/noise. Exclude them from the
+        // symbol ratio while still requiring at least one actual letter.
+        val lettersAndMarks = compact.count { it.isLetter() || it.isCombiningMark() }
+        val symbols = compact.length - lettersAndMarks - digits
         if (symbols.toFloat() / compact.length > 0.45f) return false
         if (digits > (letters * 0.6f).toInt()) return false
         if (!containsCjk && !containsDevanagari && letters < 2 && compact !in setOf("I", "A", "a")) return false
@@ -25,6 +29,13 @@ internal object OcrTextSanitizer {
     }
 
     fun containsTargetScript(text: String): Boolean = text.any { isCjk(it) || it in '\u0900'..'\u097F' }
+
+    private fun Char.isCombiningMark(): Boolean = when (Character.getType(this)) {
+        Character.NON_SPACING_MARK.toInt(),
+        Character.COMBINING_SPACING_MARK.toInt(),
+        Character.ENCLOSING_MARK.toInt() -> true
+        else -> false
+    }
 
     private fun isCjk(character: Char): Boolean =
         character in '\u3040'..'\u30FF' ||
