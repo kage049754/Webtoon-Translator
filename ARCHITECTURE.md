@@ -18,9 +18,9 @@ This document describes the implementation currently present in the Android app.
 | `OverlayService` | Owns the floating control, scan-area selection, translation session state, foreground notification, and visible translated overlay. |
 | `ScreenCaptureManager` | Creates a MediaProjection virtual display and ImageReader, tracks default-display rotation/density and Android 14 captured-app-window size changes, then copies one current frame into a bitmap for OCR. |
 | `TextRecognitionManager` | Lazily creates ML Kit Latin, Korean, Japanese, and Chinese recognizers through a two-request concurrency gate; Fast mode retires unneeded Japanese/Korean clients after script detection and recreates them only when fallback requires them. |
-| `TranslationManager` | Uses ML Kit language identification and on-device translation models for offline translation. |
+| `TranslationManager` | Uses distinctive-script detection first, lazily creates ML Kit language identification only when needed for ambiguous/Latin text, then uses installed on-device translation models. |
 | `OfflineLanguageModelManager` | Lists, installs, and removes supported ML Kit source-language model packs. |
-| `OnlineTranslationManager` | Detects language and submits OCR text to the MyMemory translation endpoint. |
+| `OnlineTranslationManager` | Lazily creates ML Kit language identification when online translation is used and submits bounded UTF-8 OCR chunks to the keyless MyMemory endpoint with bounded response reads. |
 | `GeminiTranslationManager` | Submits bounded OCR text blocks to the configured Gemini model and parses ID-matched translations. |
 | `SettingsDataStore` | Persists app configuration and scan-area coordinates; the Gemini key is encrypted before storage. |
 | `SecureApiKeyStore` | Encrypts the Gemini API key using AES-256-GCM with a non-exportable Android Keystore key. |
@@ -59,7 +59,7 @@ Offline model packs are downloaded only when the user explicitly installs them f
 1. The same screen-capture and OCR stages run locally.
 2. `TranslationModePolicy` resolves the requested mode to online only when the current session carries explicit approval; otherwise it resolves to offline.
 3. OCR text—not the captured screenshot—is sent to the selected provider.
-4. Gemini requests are bounded to at most 20 OCR blocks per request. The consent disclosure warns that MyMemory may also receive text if Gemini returns an unusable result.
+4. Gemini requests are bounded to at most 20 OCR blocks and a 128 KiB serialized request body; response reads are capped at 128 KiB. The keyless MyMemory path chunks text below its documented query byte limit and caps each response at 32 KiB. The consent disclosure warns that MyMemory may also receive text if Gemini returns an unusable result.
 5. Provider-side processing and retention are governed by the provider's terms. IRISORA does not claim control over provider retention.
 
 Online requests use HTTPS endpoints. Do not add image uploads, background uploads, or implicit fallback providers without updating the consent disclosure and tests.
