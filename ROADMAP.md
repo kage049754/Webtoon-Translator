@@ -15,7 +15,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [ ] Audit OCR recognizer selection, concurrency, deduplication, reading order, and memory pressure. Reading-order, Fast-mode selection, script detection, and a two-request concurrency gate have pure Kotlin tests; ML Kit runtime behavior and measured performance remain unverified.
 - [x] Add representative multilingual image-based OCR regression fixtures (four in-memory Android instrumentation tests cover accented Spanish/Latin, Korean/Hangul, Japanese/Kana, and Chinese/Han; run #529 executed all four on Android 14 emulator (4 passed, 0 failures); physical-device OCR accuracy remains unverified).
 - [ ] Improve cancellation, retry, timeout, and provider error handling (partial fixes merged in PRs #4 and #6: offline model inventory propagates coroutine cancellation; overlay shutdown cancels scan jobs before closing ML Kit clients; three tests each cover cancellation and independent resource cleanup).
-- [ ] Validate offline model download/install/remove and supported language pairs (Latin-script Spanish/French text now defers to ML Kit language identification instead of being assumed English; six policy tests passed in run #297).
+- [ ] Validate offline model download/install/remove and supported language pairs (Latin-script Spanish/French text now defers to ML Kit language identification instead of being assumed English; six policy tests passed in run #297). Add clear per-language model size/availability state, user-controlled downloads/removal, and explicit offline fallback when a model is missing.
 - [x] Add a screen-reader text summary and polite live updates for translated overlay content (run #237 passed; individual virtual nodes and device-level TalkBack behavior remain).
 - [ ] Verify overlay geometry, clipping, rotation, density, and full accessibility behavior (partial implementation merged in PRs #7 and #14: default-display rotation/density and Android 14 captured-app-window resize events update the virtual display and ImageReader safely; geometry tests pass; physical rotation, app-window capture, foldable runtime behavior, and clipping remain unverified).
 
@@ -37,14 +37,14 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [ ] Advanced background restoration/inpainting with a safe fallback.
 
 ## Phase 4 — Reader and batch workflows
-- [ ] Built-in comic reader for local folders and supported archives.
+- [ ] Built-in comic reader for local folders and supported archives (bounded streaming ZIP/CBZ indexing and on-demand JPEG/PNG/WebP page reading are implemented as backend groundwork on `feature/irisora-archive-import-core`; picker, navigation UI, and session integration remain).
 - [ ] Batch translation only as an ephemeral active session; cancellation or exit must purge all intermediate page data (no resumable persistent queue).
 - [x] No translation export, save-to-gallery, library copy, or history feature in the default product; translated output exists only on-screen during the active session.
 - [ ] Session-only series context; no persisted page text, glossary content, bookmarks, reading history, or per-series content metadata.
 
 ## Phase 5 — Performance, privacy, and release readiness
 - [x] Add and validate a CI source guard against page-content persistence APIs (run #333 passed across 23 production Kotlin files and 20 reviewed settings keys; full device/runtime audit remains outstanding).
-- [ ] Profile OCR/translation latency, memory, battery, and large-page behavior.
+- [ ] Profile OCR/translation latency, memory, battery, and large-page behavior; add low-memory image decode and archive stress tests with explicit peak-allocation budgets.
 - [ ] Complete zero-retention audit across files, databases, cache, logs, backups, gallery, and process-death recovery (static source inspection has found no page-content persistence path; device/runtime and provider verification remain).
 - [x] Per-session disclosure and explicit opt-in before cloud text transmission; no default uploads. Provider-side retention is disclosed and remains subject to provider terms.
 - [ ] Tablet, foldable, landscape, and accessibility validation.
@@ -83,3 +83,13 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - Run #537 passed unit tests, zero-retention guard, and Android 14 emulator OCR fixtures (4/4).
 - The overlay wrapper now tokenizes Unicode code points instead of UTF-16 code units and uses Unicode script metadata for Han/Hiragana/Katakana/Hangul. A font-fit fallback mismatch was corrected.
 - Remaining validation: real-device rendering, vertical text, dynamic font sizes, and OEM font fallback.
+
+
+## Offline-first and low-resource engineering requirements
+
+- Offline mode is the primary product path. OCR and translation must run locally for installed supported models; no account, API key, network connection, or cloud upload may be required for that path.
+- Model installation is an explicit user action. Show supported source/target pairs, installed state, download size when available, and removal controls. Missing models must produce a clear offline limitation instead of silently starting a download or switching online.
+- Online mode should prefer keyless/free-to-use endpoints where reliable and permitted. Gemini remains optional, never mandatory. Per-session consent must remain explicit, and only the minimum OCR text required for translation may leave the device.
+- Avoid assumptions that a public endpoint is unlimited, permanently free, or suitable for commercial traffic. Add provider health, timeout, quota/rate-limit, response-size, and cancellation handling; offer offline fallback only when the relevant local model is installed.
+- Low-resource defaults: bounded OCR/translation concurrency; decode images to the working resolution; stream archive entries; avoid duplicate full-size byte arrays; release bitmaps and native ML Kit resources promptly; pause background work when the app/session is inactive.
+- Add reproducible benchmarks for cold/warm OCR, translation, archive indexing, image decode, peak Java/native memory, CPU time, and battery impact. Separate emulator results from physical low-end Android measurements.
