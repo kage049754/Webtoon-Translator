@@ -6,7 +6,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -51,7 +50,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -105,8 +103,6 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     var cropMode by remember(image) { mutableStateOf(false) }
     var cropStart by remember(image) { mutableStateOf<Offset?>(null) }
     var cropEnd by remember(image) { mutableStateOf<Offset?>(null) }
-    var cropStart by remember(image) { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
-    var cropEnd by remember(image) { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
     var translations by remember { mutableStateOf<List<StudioTranslation>>(emptyList()) }
     var isBusy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("Choose a comic page to begin.") }
@@ -406,6 +402,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                     }
                                 }
 
+                                val cropSelectionColor = MaterialTheme.colorScheme.primary
                                 Canvas(
                                     modifier = Modifier
                                         .fillMaxSize()
@@ -445,12 +442,12 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                         )
                                         if (selected.width > 0f && selected.height > 0f) {
                                             drawRect(
-                                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                                                color = cropSelectionColor.copy(alpha = 0.16f),
                                                 topLeft = Offset(left, top),
                                                 size = selected
                                             )
                                             drawRect(
-                                                color = MaterialTheme.colorScheme.primary,
+                                                color = cropSelectionColor,
                                                 topLeft = Offset(left, top),
                                                 size = selected,
                                                 style = Stroke(width = 3.dp.toPx())
