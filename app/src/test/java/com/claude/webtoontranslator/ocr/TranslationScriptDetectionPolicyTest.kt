@@ -19,11 +19,9 @@ class TranslationScriptDetectionPolicyTest {
         )
     }
 
-    @Test fun hanOnlyTextIdentifiesChinese() {
-        assertEquals(
-            "zh",
-            TranslationScriptDetectionPolicy.detectLanguageCode("这是一个测试")
-        )
+    @Test fun hanOnlyTextRemainsAmbiguousBetweenChineseAndJapanese() {
+        assertNull(TranslationScriptDetectionPolicy.detectLanguageCode("这是一个测试"))
+        assertNull(TranslationScriptDetectionPolicy.detectLanguageCode("漢字漢字"))
     }
 
     @Test fun latinTextDefersToLanguageIdentification() {

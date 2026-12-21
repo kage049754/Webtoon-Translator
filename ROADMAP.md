@@ -123,3 +123,8 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - [ ] Verify no-result UI distinguishes no detected text from detected-but-untranslated text and gives an actionable source-model hint.
 - [ ] Inspect expanded text replacement patches for collisions, contrast, clipping, and long translated dialogue on Android 14 and a low-end physical device.
 - [ ] Add manual source-language override for cases where automatic language identification is still ambiguous, especially single-word Latin dialogue.
+
+### Language confidence and script ambiguity
+- [ ] Compare confidence thresholds with generated multi-language page fixtures, including short Spanish/French/Filipino bubbles and punctuation-heavy OCR.
+- [ ] Confirm ambiguous Han-only phrases can be manually overridden and do not silently default to English or Chinese.
+- [ ] Verify regional tags and Filipino code mapping remain consistent from OCR identification through the offline model picker and online provider.

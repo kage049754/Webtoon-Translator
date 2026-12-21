@@ -378,3 +378,10 @@ Last updated: 2026-12-21
 - Replaced the ambiguous offline `EN?` no-result indicator with distinct no-text/no-translation states and diagnostic messages.
 - Improved replacement overlays with modest expansion bounded by neighboring OCR regions and clipping to the replacement patch.
 - This branch is under validation. Device-level OCR recall, precision, and visual typography still require fixture and physical-device checks; no measured accuracy or performance improvement is claimed yet.
+
+## Language identification confidence refinement
+
+- Source-language selection now consumes ML Kit's candidate confidence distribution, requiring a 0.50 minimum top score and a 0.12 lead over the next candidate.
+- Ambiguous confidence distributions are treated as unknown rather than silently accepted as English; short Latin lines still inherit the page-level sample.
+- Han-only text no longer hardcodes Chinese because it can also be Japanese kanji. Kana/Hangul retain direct Japanese/Korean script classification.
+- Added unit coverage for close English/French scores, clear source scores, low confidence, undetermined values, and Han-only ambiguity. This change is under separate validation.
