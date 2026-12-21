@@ -19,9 +19,10 @@ class OcrRecognizerSelectionPolicyTest {
         )
     }
 
-    @Test fun fastModePrioritizesDevanagariWithLatinFallback() {
-        assertEquals(listOf("devanagari", "latin"), OcrRecognizerSelectionPolicy.selectRecognizerNames("fast", "devanagari", allRecognizers))
-        assertEquals(listOf("devanagari", "latin"), OcrRecognizerSelectionPolicy.recognizersToKeep("fast", "devanagari", allRecognizers))
+    @Test fun fastModeKeepsFullCoverageForDevanagariUntilMixedScriptDetectionExists() {
+        assertEquals(allRecognizers, OcrRecognizerSelectionPolicy.selectRecognizerNames("fast", "devanagari", allRecognizers))
+        assertEquals(allRecognizers, OcrRecognizerSelectionPolicy.recognizersToKeep("fast", "devanagari", allRecognizers))
+        assertFalse(OcrRecognizerSelectionPolicy.shouldFallback("fast", "devanagari", "नमस्ते"))
     }
 
     @Test fun fastModeUsesAllRecognizersBeforeAScriptIsKnown() {
@@ -82,25 +83,6 @@ class OcrRecognizerSelectionPolicyTest {
             allRecognizers,
             OcrRecognizerSelectionPolicy.recognizersToKeep("fast", "latin", allRecognizers)
         )
-    }
-
-    @Test fun fastModeFallsBackWhenDevanagariIsNotFoundOrPageChangesScript() {
-        assertTrue(OcrRecognizerSelectionPolicy.shouldFallback("fast", "devanagari", ""))
-        assertTrue(OcrRecognizerSelectionPolicy.shouldFallback("fast", "devanagari", "こんにちは"))
-        assertFalse(OcrRecognizerSelectionPolicy.shouldFallback("fast", "devanagari", "नमस्ते"))
-    }
-
-    @Test fun fastModeFallsBackWhenDevanagariPageAlsoContainsHanText() {
-        assertTrue(
-            OcrRecognizerSelectionPolicy.shouldFallback(
-                "fast", "devanagari", "नमस्ते你好"
-            )
-        )
-    }
-
-    @Test fun fastModeFallsBackWhenDevanagariAppearsOnJapaneseOrKoreanPage() {
-        assertTrue(OcrRecognizerSelectionPolicy.shouldFallback("fast", "japanese", "こんにちはनमस्ते"))
-        assertTrue(OcrRecognizerSelectionPolicy.shouldFallback("fast", "korean", "안녕하세요नमस्ते"))
     }
 
     @Test fun fastModeFallsBackWhenNoScriptCanBeIdentified() {
