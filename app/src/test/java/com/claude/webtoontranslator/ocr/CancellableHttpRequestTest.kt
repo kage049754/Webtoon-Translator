@@ -11,6 +11,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -36,6 +37,21 @@ class CancellableHttpRequestTest {
             }
             throw IOException("Connection disconnected")
         }
+    }
+
+    @Test fun disconnectsConnectionAfterSuccessfulRequest() = runBlocking {
+        val url = URL("http://unit.test/translation")
+        val connection = object : HttpURLConnection(url) {
+            override fun connect() = Unit
+            override fun disconnect() { }
+            override fun usingProxy(): Boolean = false
+            override fun getResponseCode(): Int = 204
+        }
+        val request = CancellableHttpRequest { connection }
+
+        val code = request.execute(url) { responseCode }
+
+        assertEquals(204, code)
     }
 
     @Test fun cancellationDisconnectsAnInFlightBlockingRequest() = runBlocking {
