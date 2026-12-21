@@ -194,7 +194,15 @@ class TranslationManager {
     private suspend fun identifyLanguageCode(text: String): String? {
         val detected = try {
             languageIdentifier.withLease { identifier ->
-                identifier.identifyLanguage(text).awaitToCompletionOnCancellation()
+                LanguageIdentificationConfidencePolicy.select(
+                    identifier.identifyPossibleLanguages(text).awaitToCompletionOnCancellation()
+                        .map { candidate ->
+                            LanguageIdentificationConfidencePolicy.Candidate(
+                                languageTag = candidate.languageTag,
+                                confidence = candidate.confidence
+                            )
+                        }
+                )
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
