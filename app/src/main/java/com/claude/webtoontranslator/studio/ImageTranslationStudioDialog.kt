@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -40,7 +42,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -78,6 +84,8 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     val translator = remember { TranslationManager() }
 
     var image by remember { mutableStateOf<Bitmap?>(null) }
+    var previewScale by remember(image) { mutableFloatStateOf(1f) }
+    var previewOffset by remember(image) { mutableStateOf(Offset.Zero) }
     var translations by remember { mutableStateOf<List<StudioTranslation>>(emptyList()) }
     var isBusy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("Choose a comic page to begin.") }
@@ -298,11 +306,34 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                         ) {
                             Image(
                                 bitmap = currentImage.asImageBitmap(),
-                                contentDescription = "Selected comic page preview",
+                                contentDescription = "Selected comic page preview. Pinch to zoom and drag to pan.",
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(max = 320.dp)
-                                    .padding(6.dp),
+                                    .padding(6.dp)
+                                    .clipToBounds()
+                                    .pointerInput(currentImage) {
+                                        detectTransformGestures { _, pan, zoom, _ ->
+                                            val nextScale = (previewScale * zoom).coerceIn(1f, 4f)
+                                            previewScale = nextScale
+                                            if (nextScale <= 1f) {
+                                                previewOffset = Offset.Zero
+                                            } else {
+                                                val maxPanX = size.width * (nextScale - 1f) / 2f
+                                                val maxPanY = size.height * (nextScale - 1f) / 2f
+                                                previewOffset = Offset(
+                                                    x = (previewOffset.x + pan.x).coerceIn(-maxPanX, maxPanX),
+                                                    y = (previewOffset.y + pan.y).coerceIn(-maxPanY, maxPanY)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    .graphicsLayer {
+                                        scaleX = previewScale
+                                        scaleY = previewScale
+                                        translationX = previewOffset.x
+                                        translationY = previewOffset.y
+                                    },
                                 contentScale = ContentScale.Fit
                             )
                         }
@@ -311,6 +342,17 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 11.sp
                         )
+
+                        if (previewScale > 1f) {
+                            TextButton(
+                                onClick = {
+                                    previewScale = 1f
+                                    previewOffset = Offset.Zero
+                                }
+                            ) {
+                                Text("Reset preview")
+                            }
+                        }
 
                         if (translations.isNotEmpty()) {
                             Divider()
