@@ -138,3 +138,12 @@ Run this checklist on Android 14 and, where available, Android 15 QPR1 or newer.
 - Repeat start/stop several times. Confirm there is never more than one floating control or active notification.
 
 Record device model, Android version/build, stop mechanism, and observed result. Emulator instrumentation and successful compilation do not replace these checks.
+
+
+## Multilingual page-language identification
+
+- Page context uses up to six independent OCR-region samples, evenly distributed across reading order; it does not concatenate multiple dialogue regions into one language-identification input.
+- A page hint requires at least two confident region estimates, at least 16 letters in total, and unanimous language agreement. A confident disagreement returns no page hint so short lines are not assigned the dominant language of a mixed-language page.
+- Han-dominant regions remain ambiguous unless Kana/Hangul identifies Japanese/Korean; a region containing both Kana and Hangul does not force either language.
+- Android 14 fixtures exercise Spanish, Filipino, Indonesian, French, Hindi, Japanese, mixed Spanish/French, mixed Japanese/Spanish, and Han-only ambiguity through both offline and online managers.
+- Physical multilingual-comic pages, OCR region ordering, low-end-device latency, and language-ID accuracy remain separate manual/benchmark work.
