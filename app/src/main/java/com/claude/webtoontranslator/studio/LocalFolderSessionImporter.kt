@@ -41,7 +41,7 @@ internal object LocalFolderSessionImporter {
         context: Context,
         treeUri: Uri,
         parentDocumentId: String
-    ): List<LocalFolderEntry> = withContext(Dispatchers.IO) {
+    ): LocalFolderListing = withContext(Dispatchers.IO) {
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
             treeUri,
             parentDocumentId
@@ -53,6 +53,7 @@ internal object LocalFolderSessionImporter {
             DocumentsContract.Document.COLUMN_SIZE
         )
         val entries = mutableListOf<LocalFolderEntry>()
+        var isTruncated = false
         val resolver = context.contentResolver
         val cursor = resolver.query(childrenUri, columns, null, null, null)
             ?: throw IOException("Folder contents could not be listed")
@@ -69,9 +70,8 @@ internal object LocalFolderSessionImporter {
                 currentCoroutineContext().ensureActive()
                 childCount++
                 if (childCount > MAX_CHILD_ENTRIES) {
-                    throw LocalFolderLimitExceededException(
-                        "This folder contains more than $MAX_CHILD_ENTRIES entries. Open a smaller subfolder."
-                    )
+                    isTruncated = true
+                    break
                 }
                 val documentId = it.getString(idColumn)?.takeIf(String::isNotBlank) ?: continue
                 val displayName = it.getString(nameColumn)?.takeIf(String::isNotBlank)
@@ -93,11 +93,13 @@ internal object LocalFolderSessionImporter {
                 )
             }
         }
-        LocalFolderEntryPolicy.sort(entries)
+        LocalFolderListing(
+            entries = LocalFolderEntryPolicy.sort(entries),
+            isTruncated = isTruncated
+        )
     }
 
     fun documentUri(treeUri: Uri, entry: LocalFolderEntry): Uri =
         DocumentsContract.buildDocumentUriUsingTree(treeUri, entry.documentId)
 }
 
-internal class LocalFolderLimitExceededException(message: String) : IOException(message)
