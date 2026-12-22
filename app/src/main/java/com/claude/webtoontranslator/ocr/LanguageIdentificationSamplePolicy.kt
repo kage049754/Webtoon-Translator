@@ -10,6 +10,34 @@ internal object LanguageIdentificationSamplePolicy {
     const val MIN_BLOCK_LETTERS_FOR_INDEPENDENT_ID = 24
     private const val MAX_SAMPLE_BLOCKS = 12
 
+    const val MAX_PAGE_CONTEXT_REGIONS = 6
+    const val MIN_REGION_LETTERS_FOR_ID = 4
+    const val MAX_REGION_CHARACTERS = 200
+
+    /**
+     * Keeps OCR regions independent because ML Kit's confidence distribution
+     * describes the language of the entire input string, not multiple languages.
+     * Evenly samples page order so a long early bubble cannot hide later dialogue.
+     */
+    fun buildRegionSamples(texts: Iterable<String>): List<String> {
+        val regions = texts.asSequence()
+            .map(::normalizeRegion)
+            .filter { it.count(Char::isLetter) >= MIN_REGION_LETTERS_FOR_ID }
+            .toList()
+        if (regions.isEmpty()) return emptyList()
+
+        val selected = if (regions.size <= MAX_PAGE_CONTEXT_REGIONS) {
+            regions
+        } else {
+            (0 until MAX_PAGE_CONTEXT_REGIONS).map { index ->
+                val sourceIndex = index * (regions.lastIndex) / (MAX_PAGE_CONTEXT_REGIONS - 1)
+                regions[sourceIndex]
+            }
+        }
+
+        return selected.map { takeWithoutSplittingSurrogate(it, MAX_REGION_CHARACTERS) }
+    }
+
     fun buildSample(texts: Iterable<String>): String {
         val parts = texts.asSequence()
             .map { text ->
@@ -33,6 +61,12 @@ internal object LanguageIdentificationSamplePolicy {
             .let { sample -> takeWithoutSplittingSurrogate(sample, MAX_SAMPLE_CHARACTERS) }
             .trim()
     }
+
+    private fun normalizeRegion(text: String): String = text
+        .replace("\u0000", "")
+        .replace(Regex("[\\t\\r\\n]+"), " ")
+        .replace(Regex("\\s{2,}"), " ")
+        .trim()
 
     private fun takeWithoutSplittingSurrogate(text: String, maxLength: Int): String {
         if (text.length <= maxLength) return text
