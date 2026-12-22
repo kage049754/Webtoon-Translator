@@ -55,8 +55,12 @@ class FakeSafDocumentsProvider : ContentProvider() {
                     val signal = checkNotNull(cancellationSignal) {
                         "ContentResolver did not forward the cancellation signal"
                     }
-                    while (!signal.isCanceled) {
+                    val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5)
+                    while (!signal.isCanceled && System.nanoTime() < deadline) {
                         Thread.sleep(5)
+                    }
+                    if (!signal.isCanceled) {
+                        throw AssertionError("CancellationSignal was not forwarded to the provider")
                     }
                     cancellationObserved.countDown()
                     signal.throwIfCanceled()
