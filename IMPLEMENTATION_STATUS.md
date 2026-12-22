@@ -534,3 +534,31 @@ This checkpoint is a resume point, not a user handoff. Reread GODHOOD.md, ARISE.
 - Failed: none observed.
 - Blocked/unverified: physical-device lifecycle matrix, APK package-ID extraction, and actual start-denial testing on a device.
 - Branch HEAD for this checkpoint: `678eb12e3f0d417223e4fba22ce4b243092b7c7e`.
+
+
+## ARISE execution checkpoint — 2026-12-22 (foreground-service promotion failure)
+
+### Completed and verified
+- Feature branch: `fix/irisora-foreground-start-failure`.
+- Code commit: `678eb12e3f0d417223e4fba22ce4b243092b7c7e`; checkpoint/docs commit: `2615424635b9986b1a2c72c0a1f674005b3d59f9` (current branch HEAD).
+- The service now catches foreground-service promotion exceptions before acquiring a MediaProjection, resets session online consent, shows a recoverable message, and calls `stopSelfResult(startId)` so a failed request does not stop a newer start.
+- Push run `50988166668`: **success** on checkpoint HEAD `2615424635b9986b1a2c72c0a1f674005b3d59f9`. Fast validation job `157412205521` passed; the Gradle retry-helper test passed; `testDebugUnitTest` passed; zero-retention guard passed across 53 Kotlin files and 21 reviewed settings keys. Android 14 emulator job `157412840439` passed, 22/22 tests, 0 failures. Milestone APK job skipped as expected for this non-milestone change.
+- The earlier code-only run `50988070557` was cancelled when the documentation checkpoint was pushed; run `50988166668` validates the exact current branch HEAD.
+- Integration baseline run `50987858232` passed: fast validation and Android 14 OCR 22/22; APK job skipped.
+
+### Remaining verification
+- Physical Android 14/15 start-denial/recovery, status-chip stop, lock-screen stop, rotation/window-resize, and repeated-session checks remain unverified. Manual steps are now recorded in `TESTING.md`.
+- No APK was built by this branch run. Latest verified APK remains artifact `17514958051` from milestone run `50980743935`; no new APK is claimed.
+- No PR has been opened yet. Next action is to run the updated documentation checkpoint, then open a PR against `improve/irisora-overlay-polish`, wait for PR-head validation, inspect results, and merge only after required checks pass.
+
+### Concurrent operations observed at 2026-12-22T06:19:40Z
+- Per-region language branch `feat/irisora-per-region-language-id`: run `50989107718` pending at the last observation; previous run `50989083836` cancelled after a fixture correction. Its latest documented head is `aee3e497eeda642df474c6e6ac5629093d5cddec`.
+- Overlay visibility branch `feat/irisora-hide-overlay-when-capture-hidden`: run `50988300879` in progress; fast validation passed, Android 14 instrumentation still running.
+- Stale integration branch `feat/irisora-per-region-language-id-integration`: run `50988562811` in progress, based on older commit `0ad2edf83070e332972b33dcbe89aac40d2d8c6c`; the newer per-region implementation lives on `feat/irisora-per-region-language-id`. Do not merge the stale branch.
+- Current feature branch HEAD before this checkpoint: `2615424635b9986b1a2c72c0a1f674005b3d59f9`.
+
+### Exact next execution
+1. Wait for the documentation checkpoint push run and inspect its terminal jobs.
+2. Open PR for `fix/irisora-foreground-start-failure` into `improve/irisora-overlay-polish`; inspect push and PR checks, repair failures if any, then merge after successful required checks.
+3. Return to the per-region language branch and visibility branch; do not merge until their current runs are terminal and diffs are reviewed.
+4. Continue the remaining Phase 1 lifecycle audit and physical-device checklist; then proceed to the next highest-priority roadmap item.

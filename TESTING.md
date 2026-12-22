@@ -125,6 +125,15 @@ Fixtures are generated in memory. Do not add real user comic pages, OCR text, or
 - The same Android 14 run passed all 16 instrumentation tests: 0 failures, 0 errors, 0 skipped.
 
 
+
+
+## Foreground-service promotion failure handling
+
+- On Android 14+, confirm foreground-service promotion occurs before MediaProjection acquisition and uses the `mediaProjection` service type.
+- In a controlled test where Android rejects the foreground-service start (for example, a disallowed background start), verify IRISORA shows a recoverable error, does not retain a projection/notification, and can start again after returning to an eligible foreground state.
+- Verify a failed older start request does not stop a newer service start. This branch uses `stopSelfResult(startId)` for that cleanup path.
+- CI validates compilation and regression tests; this rejection/recovery scenario still requires a physical Android-version test.
+
 ## MediaProjection lifecycle smoke test (physical device)
 
 Run this checklist on Android 14 and, where available, Android 15 QPR1 or newer. Use a disposable test session; do not capture or retain personal content.
