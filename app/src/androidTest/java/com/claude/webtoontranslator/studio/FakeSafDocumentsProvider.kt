@@ -38,9 +38,9 @@ class FakeSafDocumentsProvider : ContentProvider() {
         cancellationSignal: CancellationSignal?
     ): Cursor? {
         lastQueryUri = uri
+        if (mode == Mode.NULL_CURSOR) return null
         if (uri.lastPathSegment == "children") {
             when (mode) {
-                Mode.NULL_CURSOR -> return null
                 Mode.THROW -> throw IllegalStateException("simulated SAF provider failure")
                 Mode.MISSING_REQUIRED_COLUMNS -> {
                     return MatrixCursor(
@@ -57,7 +57,7 @@ class FakeSafDocumentsProvider : ContentProvider() {
                         "ContentResolver did not forward the cancellation signal"
                     }
                     while (!signal.isCanceled) {
-                        if (cancellationObserved.await(5, TimeUnit.MILLISECONDS)) break
+                        Thread.sleep(5)
                     }
                     cancellationObserved.countDown()
                     signal.throwIfCanceled()
