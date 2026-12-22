@@ -123,6 +123,7 @@ class OverlayService : Service() {
 
     private var state = State.READY
     private var allowOnlineTranslationForSession = false
+    private var capturedContentVisible = true
 
     private val holdCloseHandler = Handler(Looper.getMainLooper())
     private var holdCloseTriggered = false
@@ -179,6 +180,7 @@ class OverlayService : Service() {
 
         allowOnlineTranslationForSession =
             intent?.getBooleanExtra(EXTRA_ALLOW_ONLINE_TRANSLATION, false) == true
+        capturedContentVisible = true
 
         val resultCode =
             intent?.getIntExtra(
@@ -297,6 +299,13 @@ class OverlayService : Service() {
                 override fun onCapturedContentResize(width: Int, height: Int) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                         captureManager?.updateCapturedContentSize(width, height)
+                    }
+                }
+
+                override fun onCapturedContentVisibilityChanged(isVisible: Boolean) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        capturedContentVisible = isVisible
+                        updateTranslationOverlayVisibility()
                     }
                 }
 
@@ -932,6 +941,7 @@ state = State.READY
         setButtonLabel("⏹")
 
         state = State.SHOWING
+        updateTranslationOverlayVisibility()
         } finally {
             recycleTemporaryBitmap(bitmap)
             if (fullBitmap !== bitmap) recycleTemporaryBitmap(fullBitmap)
@@ -1375,6 +1385,15 @@ state = State.READY
         removeOverlayView()
         state = State.READY
         setButtonLabel("🔍")
+        updateTranslationOverlayVisibility()
+    }
+
+    private fun updateTranslationOverlayVisibility() {
+        val shouldShow = OverlayContentVisibilityPolicy.shouldShowTranslationOverlay(
+            isTranslationShowing = state == State.SHOWING,
+            capturedContentVisible = capturedContentVisible
+        )
+        overlayView?.visibility = if (shouldShow) View.VISIBLE else View.GONE
     }
 
     private fun removeOverlayView() {
