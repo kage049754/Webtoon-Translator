@@ -11,7 +11,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [x] Document architecture, data flows, permissions, and provider privacy (`ARCHITECTURE.md`; implementation facts reviewed against the manifest, activity, managers, and settings store).
 
 ## Phase 1 — Stabilize existing translator
-- [ ] Audit MediaProjection and foreground-service lifecycle across Android versions (partial hardening merged: capture initialization failure stops the service; capture/projection cleanup is idempotent; duplicate starts are rejected; scan jobs are cancelled before SDK cleanup; selector state prevents overlapping scans; default-display and Android 14 captured-content size changes resize the capture pipeline; Android-version matrix and device runtime remain unverified).
+- [ ] Audit MediaProjection and foreground-service lifecycle across Android versions (partial hardening merged: capture initialization failure stops the service; capture/projection cleanup is idempotent; duplicate starts are rejected; scan jobs are cancelled before SDK cleanup and are now cancelled first on system projection stop; selector state prevents overlapping scans; default-display and Android 14 captured-content size changes resize the capture pipeline; Android-version matrix and device runtime remain unverified).
 - [ ] Audit OCR recognizer selection, concurrency, deduplication, reading order, and memory pressure. Reading-order, Fast-mode selection, script detection, two-request concurrency, lazy recognizer creation, and Fast-mode client retirement have JVM tests; emulator and physical-device performance profiling remain.
 - [x] Add representative multilingual image-based OCR and language-identification regression fixtures (Android 14 coverage now includes Hindi/Devanagari OCR plus Spanish, Filipino, French, and Indonesian page-language identification alongside Japanese/Korean/Chinese OCR; PR #55 run #50903966335 passed 22/22 instrumentation tests; physical-device accuracy remains unverified).
 - [ ] Improve cancellation, retry, timeout, and provider error handling (partial fixes merged in PRs #4 and #6: offline model inventory propagates coroutine cancellation; overlay shutdown cancels scan jobs before closing ML Kit clients; three tests each cover cancellation and independent resource cleanup).
@@ -163,3 +163,10 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - Integrated milestone run 50979085024: fast validation and Android 14 multilingual OCR passed; no APK artifact was produced by this run.
 - Physical-device status-chip stop, lock-screen stop, rotation/window-resize, and repeated-session checks remain outstanding. See TESTING.md.
 - The merge triggered milestone APK run 50980634556; artifact and checksum are pending verification at this checkpoint.
+
+
+### Projection-stop cancellation hardening (2026-12-22)
+
+- System-initiated MediaProjection stop now cancels child scan jobs before retiring capture resources, clears overlays and area selection, resets per-session online consent, and stops the service through ordered best-effort teardown.
+- JVM tests verify the required teardown order and confirm one cleanup exception cannot skip the remaining steps.
+- Android status-chip/lock-screen stop during an active OCR or translation job remains a physical-device verification item.

@@ -135,6 +135,7 @@ Run this checklist on Android 14 and, where available, Android 15 QPR1 or newer.
 - Start another session, lock the device, then unlock it. Confirm the system-stopped projection does not leave an overlay or notification behind.
 - Rotate the device during an active session. On Android 14+, also select an app window and resize that window where the device supports it. Confirm capture remains aligned and no stale black/letterboxed frame persists.
 - Immediately start a fresh session after each stop. Confirm a new system consent flow is required and the previous projection token is not reused.
+- Start a long scan, then stop projection from the system chip or lock the device while OCR/translation is still running. Confirm the scan is cancelled before capture teardown, no late translation overlay appears, and any cancellable online request is disconnected.
 - Repeat start/stop several times. Confirm there is never more than one floating control or active notification.
 
 Record device model, Android version/build, stop mechanism, and observed result. Emulator instrumentation and successful compilation do not replace these checks.

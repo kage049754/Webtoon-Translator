@@ -48,6 +48,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -311,14 +312,24 @@ class OverlayService : Service() {
                 }
 
                 override fun onStop() {
-                    // Projection callbacks can race service teardown. Release each
-                    // resource independently so one platform exception cannot leave
-                    // the overlay or its session state alive.
-                    releaseCaptureResources(stopProjection = false)
-                    runCatching { clearOverlay() }
-                    runCatching { removeAreaSelector() }
-                    allowOnlineTranslationForSession = false
-                    stopSelf()
+                    // Cancel OCR/translation work first. A system stop can arrive
+                    // while a scan or provider request is suspended; cancellation
+                    // releases its in-memory bitmaps and disconnects cancellable IO
+                    // before native capture resources and session UI are torn down.
+                    ProjectionSessionTeardownPolicy.teardown(
+                        cancelSessionWork = {
+                            serviceScope.coroutineContext.cancelChildren()
+                        },
+                        releaseCaptureResources = {
+                            releaseCaptureResources(stopProjection = false)
+                        },
+                        clearOverlay = { clearOverlay() },
+                        removeAreaSelector = { removeAreaSelector() },
+                        resetSessionConsent = {
+                            allowOnlineTranslationForSession = false
+                        },
+                        stopService = { stopSelf() }
+                    )
                 }
             }
             mediaProjectionCallback = projectionCallback
