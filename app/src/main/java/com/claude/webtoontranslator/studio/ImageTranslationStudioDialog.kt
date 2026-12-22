@@ -1473,6 +1473,14 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                     }
                 }
 
+                OutlinedButton(
+                    onClick = { folderPicker.launch(null) },
+                    enabled = !isBusy,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Browse Local Folder")
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1489,13 +1497,6 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(if (image == null) "Choose Image" else "Replace")
-                    }
-                    OutlinedButton(
-                        onClick = { folderPicker.launch(null) },
-                        enabled = !isBusy,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("Folder")
                     }
                     OutlinedButton(
                         onClick = {
