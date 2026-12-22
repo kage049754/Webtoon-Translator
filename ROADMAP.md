@@ -212,3 +212,14 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - The PR Android report artifact is `irisora-android-test-results`, ID `17568515746`. The milestone APK job was skipped in PR validation and must be run from the merged branch.
 - Generated invariant coverage, tile-count bounds, integer-overflow repairs, OOM bitmap ownership cleanup, and O(n log n) overlay-neighbor indexing are merged.
 - Remaining verification: physical-device memory/frame-time/TalkBack and runtime zero-retention; further SAF provider and archive cancellation instrumentation; additional HTTP/archive boundary and coroutine interleaving properties.
+
+
+### Verified invariant/performance milestone APK — 2026-12-23
+- Post-merge workflow #995 / ID `51108601182`: **success** — fast validation, Android 14 instrumentation, APK assembly, checksum verification, and artifact upload passed.
+- APK artifact `irisora-debug-apk`, ID `17568349816`; extracted APK size 124,215,619 bytes; SHA-256 `870cca44a55850908c259eef0d0759f6a367650db5930f904ec134edca6c81e0`.
+- Downloaded ZIP SHA-256 `e40741890bb9912f7c312bb5dc74dd96b9109aa2e068e4f69ad08687ff48a7f6`; ZIP and APK archive integrity checks passed.
+- Physical-device installation, UI interaction, low-memory behavior, and TalkBack remain unverified.
+
+### SAF provider integration coverage — in progress
+- Branch `test/irisora-saf-provider-instrumentation` adds a test-only provider and instrumentation coverage for cursor/provider failures, the 500/501 entry cap, nested IDs, cancellation propagation, and non-persistence of URI grants.
+- Run #1004 / ID `51109784143`: fast validation passed; Android 14 instrumentation job `157828144998` is running. Do not mark this item complete until Android instrumentation and PR checks pass.
