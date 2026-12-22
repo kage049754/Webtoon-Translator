@@ -5,7 +5,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
-import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -13,6 +12,7 @@ import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,6 +53,37 @@ class MultilingualOcrFixtureTest {
     fun identifiesFrenchFromCombinedShortDialogueBubbles() = assertLanguageIdentified(
         listOf("Bonjour.", "Où vas-tu?", "Nous devons partir maintenant.", "Il ne reste plus de temps."),
         expected = "fr"
+    )
+
+    @Test
+    fun refusesPageHintWhenSeparateLatinRegionsContainDifferentLanguages() = assertNoPageLanguageHint(
+        listOf(
+            "Hola, ¿cómo estás?",
+            "Tenemos que salir ahora.",
+            "Bonjour, comment ça va?",
+            "Nous devons partir maintenant."
+        )
+    )
+
+    @Test
+    fun refusesPageHintWhenJapaneseAndSpanishRegionsAreMixed() = assertNoPageLanguageHint(
+        listOf(
+            "こんにちは",
+            "ありがとう",
+            "Hola, ¿cómo estás?",
+            "Tenemos que salir ahora."
+        )
+    )
+
+    @Test
+    fun keepsHanOnlyPageLanguageAmbiguous() = assertNoPageLanguageHint(
+        listOf("这是一个测试", "今天天气很好", "漢字だけの文章")
+    )
+
+    @Test
+    fun identifiesJapaneseFromIndependentKanaRegions() = assertLanguageIdentified(
+        listOf("こんにちは", "ありがとう", "今日はいい天気ですね。"),
+        expected = "ja"
     )
 
     @Test
@@ -119,20 +150,26 @@ class MultilingualOcrFixtureTest {
      * than cross-script output from the four-recognizer fusion stage.
      */
     private fun assertLanguageIdentified(texts: List<String>, expected: String) = runBlocking {
-        val sample = LanguageIdentificationSamplePolicy.buildSample(texts)
-        val identifier = LanguageIdentification.getClient()
+        val offline = TranslationManager()
+        val online = OnlineTranslationManager()
         try {
-            val detected = LanguageIdentificationConfidencePolicy.select(
-                identifier.identifyPossibleLanguages(sample).await().map { candidate ->
-                    LanguageIdentificationConfidencePolicy.Candidate(
-                        languageTag = candidate.languageTag,
-                        confidence = candidate.confidence
-                    )
-                }
-            )
-            assertEquals("Unexpected language for sample: $sample", expected, detected)
+            assertEquals("Unexpected offline page language for $texts", expected, offline.detectSourceLanguage(texts))
+            assertEquals("Unexpected online page language for $texts", expected, online.detectSourceLanguage(texts))
         } finally {
-            identifier.close()
+            offline.close()
+            online.close()
+        }
+    }
+
+    private fun assertNoPageLanguageHint(texts: List<String>) = runBlocking {
+        val offline = TranslationManager()
+        val online = OnlineTranslationManager()
+        try {
+            assertNull("Offline manager returned a mixed-page hint for $texts", offline.detectSourceLanguage(texts))
+            assertNull("Online manager returned a mixed-page hint for $texts", online.detectSourceLanguage(texts))
+        } finally {
+            offline.close()
+            online.close()
         }
     }
 
