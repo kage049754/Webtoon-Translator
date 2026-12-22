@@ -143,12 +143,7 @@ class MultilingualOcrFixtureTest {
         }
     }
 
-    /**
-     * Chinese Han-only text is ambiguous to the combined pipeline because
-     * Japanese and Chinese both use Han characters. Exercise ML Kit's Chinese
-     * recognizer directly so this fixture measures the Chinese model rather
-     * than cross-script output from the four-recognizer fusion stage.
-     */
+    /** Uses independent OCR regions and both managers to validate page-level language consensus. */
     private fun assertLanguageIdentified(texts: List<String>, expected: String) = runBlocking {
         val offline = TranslationManager()
         val online = OnlineTranslationManager()
@@ -173,6 +168,12 @@ class MultilingualOcrFixtureTest {
         }
     }
 
+    /**
+     * Chinese Han-only text is ambiguous to the combined pipeline because
+     * Japanese and Chinese both use Han characters. Exercise ML Kit's Chinese
+     * recognizer directly so this fixture measures the Chinese model rather
+     * than cross-script output from the four-recognizer fusion stage.
+     */
     private fun assertChineseModelRecognized(
         text: String,
         expected: List<String>
