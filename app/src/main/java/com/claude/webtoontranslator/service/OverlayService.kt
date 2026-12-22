@@ -886,19 +886,12 @@ state = State.READY
             overlayItems.isEmpty()
         ) {
 
-            setButtonLabel(
-                when {
-                    adjustedBlocks.isEmpty() -> "NO TEXT"
-                    mode == "online" -> "NO RESULT"
-                    else -> "NO TRANS"
-                }
+            val statusMessage = OverlayScanStatusPolicy.forScan(
+                detectedTextCount = adjustedBlocks.size,
+                mode = mode
             )
-            val explanation = when {
-                adjustedBlocks.isEmpty() -> "No readable text was detected. Try a sharper image, a larger scan area, or Full OCR mode."
-                mode == "online" -> "Text was detected, but the online provider returned no usable translation. Check the connection and target language."
-                else -> "Text was detected, but no offline translation was produced. Check the detected source language and install its model in Settings."
-            }
-            Toast.makeText(this, explanation, Toast.LENGTH_LONG).show()
+            setButtonLabel(statusMessage.label)
+            Toast.makeText(this, statusMessage.explanation, Toast.LENGTH_LONG).show()
 
             state = State.READY
 
