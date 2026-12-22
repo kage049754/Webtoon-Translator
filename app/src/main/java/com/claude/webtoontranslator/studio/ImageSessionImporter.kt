@@ -23,11 +23,16 @@ internal object ImageSessionImporter {
     suspend fun decode(
         context: Context,
         uri: Uri,
-        onDecoded: (Bitmap) -> Unit
+        onDecoded: (Bitmap) -> Unit,
+        allowGenericMimeType: Boolean = false
     ): Bitmap = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val mimeType = resolver.getType(uri)
-        require(mimeType == null || mimeType.startsWith("image/")) {
+        require(
+            mimeType == null ||
+                mimeType.startsWith("image/") ||
+                allowGenericMimeType
+        ) {
             "Selected content is not an image"
         }
 
