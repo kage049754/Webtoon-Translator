@@ -2,6 +2,7 @@ package com.claude.webtoontranslator.ocr
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TranslationScriptDetectionPolicyTest {
@@ -20,7 +21,9 @@ class TranslationScriptDetectionPolicyTest {
     }
 
     @Test fun mixedJapaneseAndKoreanScriptsRemainAmbiguous() {
-        assertNull(TranslationScriptDetectionPolicy.detectLanguageCode("こんにちは 안녕하세요"))
+        val text = "こんにちは 안녕하세요"
+        assertTrue(TranslationScriptDetectionPolicy.hasMixedKanaAndHangul(text))
+        assertNull(TranslationScriptDetectionPolicy.detectLanguageCode(text))
     }
 
     @Test fun hanOnlyTextRemainsAmbiguousBetweenChineseAndJapanese() {
