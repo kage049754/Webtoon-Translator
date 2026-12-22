@@ -3,8 +3,8 @@ package com.claude.webtoontranslator.ocr
 /** Pure text cleanup and OCR-noise filtering, kept separate for JVM unit tests. */
 internal object OcrTextSanitizer {
     private val lineBreakRegex = Regex("[\\t\\r\\n]+")
-    private val repeatedWhitespaceRegex = Regex("\\\\s{2,}")
-    private val allWhitespaceRegex = Regex("\\\\s")
+    private val repeatedWhitespaceRegex = Regex("\\s{2,}")
+    private val allWhitespaceRegex = Regex("\\s")
 
     fun normalize(text: String): String = text
         .replace("\u0000", "")
