@@ -8,14 +8,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import kotlin.coroutines.CoroutineContext
 
-/** Ephemeral archive index and page decoder; no URI grant is persisted and no entry is extracted. */
 /**
  * Makes blocking ZIP reads cancellation-aware at each stream read boundary.
  * This lets a cancelled page load stop decompressing instead of waiting for
@@ -36,6 +34,9 @@ internal class CancellationAwareArchiveInputStream(
     }
 }
 
+/**
+ * Ephemeral archive index and page decoder; no URI grant is persisted and no entry is extracted.
+ */
 internal object ComicArchiveSessionImporter {
     data class IndexedArchive(
         val displayName: String,

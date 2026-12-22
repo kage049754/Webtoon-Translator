@@ -85,7 +85,7 @@ JVM tests cover incremental UTF-8 chunk splitting (including CJK text and supple
 - Archive indexing and on-demand page reads wrap the provider stream in a coroutine-cancellation-aware reader. Canceling the active session must stop subsequent compressed/expanded stream reads at the next read boundary; JVM tests cover both single-byte and buffered reads.
 - Android 14 run #933 / ID `50994116303` on archive commit `77f6e6b75d32cef62c3170c68c5658e6491ffaee`: **success** — 23 instrumentation cases passed across OCR, overlay text, studio, and home UI; 0 failures, 0 errors, 0 skipped. `ComicArchiveInMemoryDecodeTest` passed its bounded in-memory PNG decode case.
 - Manual picker, previous/next navigation, cancellation during a large real archive, large-bitmap memory, and low-end physical-device profiling remain release checks.
-- This does not validate the Android picker, large decoded bitmaps, multi-page session behavior, or low-end device memory. These require separate integration and physical-device tests before release.
+- The Android 14 in-memory decode test verifies bounded encoded-page-to-Bitmap decoding. It does not exercise the document picker, URI lifecycle, Previous/Next navigation, cancellation during a large provider read, or low-end device memory; those require separate integration and physical-device tests before release.
 
 ## Privacy boundary
 
