@@ -493,3 +493,44 @@ This checkpoint is an execution resume point, not a request for user input. Neve
 
 ### Response-boundary rule
 This checkpoint is a resume point, not a user handoff. Reread GODHOOD.md, ARISE.md, ROADMAP.md, and this status before the next action. Track every active run/job and resume automatically when execution is available.
+
+
+## ARISE execution checkpoint — 2026-12-22 (foreground-service failure handling)
+
+### Verified previous milestone
+- Governance PR #59 merged as `63a1d762d58b0ff86f5f623caa684c89723a9d65`.
+- Integration milestone run `50980743935` / #828 completed successfully on `improve/irisora-overlay-polish` at `02fd64fbdb061194699a0123c53ab4b6ae8266e2`.
+- Jobs: fast unit/zero-retention validation passed; Android 14 multilingual OCR passed (22 tests); milestone APK passed assembly, checksum verification, and upload.
+- Artifact `irisora-debug-apk`: ID `17514958051`, ZIP size 62,717,737 bytes, expires 2027-01-05. ZIP SHA-256: `19fede3a2ccbd5faaa4763a16a96cfd6d77eaf820df3d2d995c1904c9c5f224f`.
+- Extracted APK: 124,166,467 bytes; SHA-256 `7ee3d481b7c341bf716a080eec8b4a131ae5eb8d2f6785d04af5b56213322a51`; ZIP integrity verified and checksum matches CI. Package ID extraction and physical-device installation/runtime remain unverified.
+- Governance PR #59's own run `50981512110` was cancelled by a newer push; the merged source was included in the successful milestone run above.
+
+### Current integration and OCR policy validation
+- Integration branch `improve/irisora-overlay-polish`, HEAD `2bc1a51e8178a98fc96bb6ef20fd0b84085769f8`.
+- Integration push run `50987858232` / #872 was last observed `in_progress`; job `157411049344` was running `Run unit tests`. No pass is claimed yet.
+- This branch includes the seven-case OCR duplicate-selection policy matrix. Its target-script, confidence-margin, compact-length, and stable-tie tests are awaiting the actual run result.
+
+### Current implementation batch
+- Feature branch: `fix/irisora-foreground-start-failure`.
+- Base: `improve/irisora-overlay-polish` at `2bc1a51e8178a98fc96bb6ef20fd0b84085769f8`.
+- Code commit: `678eb12e3f0d417223e4fba22ce4b243092b7c7e` — `OverlayService` now catches foreground-service promotion failures, resets per-session online consent, informs the user, and uses `stopSelfResult(startId)` so a failed older request does not stop a newer start.
+- Rationale: Android 14+ requires foreground-service promotion with the mediaProjection type before obtaining the projection; promotion can fail when permission/consent or foreground-start eligibility is no longer valid. Previously that exception escaped `onStartCommand` without a controlled user-facing failure path.
+- Official Android references: https://developer.android.com/reference/android/media/projection/MediaProjectionManager and https://developer.android.com/media/grow/media-projection.
+- Review: the diff is limited to foreground promotion and the new failure path; the existing success ordering and MediaProjection lifecycle are unchanged.
+- Branch push run `50988045215` for the base commit `2bc1a51e8178a98fc96bb6ef20fd0b84085769f8` was last observed `in_progress`; it is not validation of the new code commit.
+- New code push run `50988070557` for commit `678eb12e3f0d417223e4fba22ce4b243092b7c7e` was `pending` at the last observation. No tests are yet claimed for this change.
+- No PR has been opened for this feature branch yet. No new APK was requested or produced for this small lifecycle fix.
+
+### Exact next execution
+1. Poll run `50988070557` and integration run `50987858232` to terminal states; inspect job logs and reports on any failure. Do not treat run `50988045215` as validation of commit `678eb12`.
+2. If validation passes, inspect the branch diff again, open a PR against `improve/irisora-overlay-polish`, wait for PR-head checks, and merge only after they pass. If checks fail, diagnose logs, fix, push, and rebuild.
+3. Continue the Phase 1 MediaProjection/foreground-service audit: test service start denial/recovery, system status-chip stop, lock-screen stop, repeated fresh-consent sessions, rotation/window resize, and resource cleanup. Emulator checks do not replace Android 14/15 physical-device verification.
+4. Update this checkpoint with exact terminal run/job states, PR/merge SHA, and any remaining device-only checks; then select the next highest-priority unfinished roadmap task.
+
+### Operation state at checkpoint
+- Completed: PR #59 merged; run `50980743935` and its jobs/artifacts verified.
+- Running: run `50987858232` (integration branch, unit tests in progress); run `50988045215` (feature branch base commit).
+- Pending: run `50988070557` (feature code commit).
+- Failed: none observed.
+- Blocked/unverified: physical-device lifecycle matrix, APK package-ID extraction, and actual start-denial testing on a device.
+- Branch HEAD for this checkpoint: `678eb12e3f0d417223e4fba22ce4b243092b7c7e`.
