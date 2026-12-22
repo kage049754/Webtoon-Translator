@@ -201,3 +201,5 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - [ ] Add archive importer instrumentation for cancellation before/after decode and verify encoded byte arrays are cleared on success, failure, and cancellation.
 
 - [x] Replace per-box O(n) neighbor scans and O(n²) temporary neighbor lists with four sorted edge indexes and O(log n) nearest-neighbor lookups per OCR box; verify exact equivalence against the reference scan with generated inputs.
+
+- [x] Recycle the already-decoded source bitmap when EXIF orientation allocation throws `OutOfMemoryError`; add Android instrumentation for the failure path.

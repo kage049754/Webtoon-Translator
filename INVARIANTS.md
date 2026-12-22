@@ -99,3 +99,10 @@ Each result depends only on one extremal edge. Sorting all boxes by right, left,
 - 300 seeded generated lists verify exact equality with the reference scan; a 2,000-box case checks bounded output and source containment.
 
 This is a complexity improvement, not a measured 100× runtime claim. Device frame-time and allocation benchmarks remain required.
+
+
+## Bitmap ownership under orientation-allocation failure
+
+The importer decodes a source bitmap before applying EXIF orientation. If `Bitmap.createBitmap` throws `OutOfMemoryError`, assignment to the oriented result never completes; the caller previously had no reference to recycle the already-decoded source bitmap. This is a native-memory leak path during the exact condition where memory pressure is highest.
+
+The new `createBitmapWithSourceCleanupOnOutOfMemory` wrapper recycles the source bitmap and rethrows the original error. It is used by both picker-image and archive-page decode paths through the shared orientation helper. Android instrumentation injects an allocation failure and verifies the source bitmap is recycled. This proves the helper's cleanup branch; real device OOM recovery behavior remains platform-dependent.

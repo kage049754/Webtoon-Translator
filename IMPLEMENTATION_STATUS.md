@@ -698,3 +698,19 @@ This is a resume checkpoint, not a handoff. Do not claim background execution af
 - Runs #983–#985 were cancelled by later pushes and are superseded.
 - Exact next action: poll #986 Android job `157807028750` and ancestor run #982 Android job `157803829282` to terminal; inspect logs on failure. If latest checks pass, open one PR from `perf/irisora-overlay-neighbor-index` to `improve/irisora-overlay-polish`, then wait for PR validation.
 - Performance remains unbenchmarked on a physical device; do not claim a 100× wall-clock speedup. The proven change is the algorithmic complexity and allocation reduction.
+
+
+### Bitmap ownership failure-path fix
+- Found an OOM counterexample in `ImageSessionImporter.applyOrientation`: a source bitmap had already been decoded, but `Bitmap.createBitmap` could throw before the source was recycled.
+- Added `createBitmapWithSourceCleanupOnOutOfMemory`, used by the shared EXIF orientation helper for both normal images and archive pages; it recycles the source then rethrows the original `OutOfMemoryError`.
+- Added Android instrumentation that injects the OOM and asserts the source bitmap is recycled.
+- Commit: `bb12eb0e85fb1b0f61e559e4a2c1c87235fdc2f6`.
+
+### Latest validation checkpoint
+- PR #72 is open: `https://github.com/kage049754/Webtoon-Translator/pull/72`, base `improve/irisora-overlay-polish`, head `bb12eb0e85fb1b0f61e559e4a2c1c87235fdc2f6`, mergeable.
+- Push run #987 / ID `51105005670`: fast validation job `157810011733` **success**; Android 14 job `157811003380` was running at last observation.
+- PR run #988 / ID `51105025930`: fast validation job `157810009154` **success**; Android 14 job `157811541045` was running at last observation.
+- Both fast jobs ran the JVM suite and zero-retention guard; push log confirms 59 Kotlin files scanned and 21 reviewed settings keys.
+- Run #986 / ID `51103843275` was superseded by the OOM cleanup follow-up while its Android job was still running. The earlier ancestor run #982 / ID `51102910466` completed successfully: Android 14 instrumentation 27/27 passed, 0 skipped, 0 failed.
+- Exact next action: poll both #987 and #988 Android jobs to terminal; inspect failure logs if either fails. Merge PR #72 only after the PR checks pass.
+- No APK has been produced for this batch. After merge, trigger the milestone APK workflow with the repository's `[build-apk]` commit convention and verify the artifact/checksum before claiming a distributable build.
