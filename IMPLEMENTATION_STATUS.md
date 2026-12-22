@@ -602,3 +602,32 @@ This is a resume checkpoint, not a handoff. Do not claim background execution af
 
 ### Next roadmap item
 - After the batch APK is verified, start session-only local-folder browsing in Image Translation Studio using the Storage Access Framework. No broad storage permission or persisted URI grant; enumerate only supported image files, natural-sort display names, decode one selected page at a time, and keep tree URI/page metadata in the active session only. Add tests for provider errors, cancellation, ordering, and cleanup.
+
+
+## ARISE execution checkpoint — batch APK verified; local-folder batch underway — 2026-12-22
+
+### Verified multi-page batch milestone APK
+- Post-merge workflow run #951 / ID \`51091356936\`, product commit \`390dab63b3959fcfb293c5a8132f198f4943707e\`: **success**.
+- Fast validation job \`157761936820\`: success (unit tests and zero-retention source guard).
+- Android 14 instrumentation job \`157763229687\`: success.
+- Milestone APK job \`157766174245\`: success (assemble debug APK, verify checksum, upload artifact).
+- Artifact \`irisora-debug-apk\`, ID \`17561547896\`, ZIP size 62,741,714 bytes, ZIP SHA-256 \`06a62a3117b019265e4bb12ca9d12f6819100549fc0a536d208e73b4cd44622b\`, expiry 2027-01-05.
+- Downloaded ZIP integrity: passed. Extracted \`app-debug.apk\`: 124,182,851 bytes. SHA-256 \`85260457d1e049cab0c26ea71831d6f5db75f4add871d1630e8ea83394c6baaf\`; exact match with CI checksum log. APK archive integrity passed.
+- Verified APK is available in the active working container at \`/mnt/data/irisora-batch-apk-951/app-debug.apk\`; source ZIP at \`/mnt/data/irisora-batch-debug-apk-run-951.zip\`. This is the first APK artifact built from the merged multi-page batch commit. Physical-device installation and interactive batch-cancel behavior are not yet verified.
+- The APK is 124,182,851 bytes; local \`aapt\`/\`apkanalyzer\` tools were unavailable, so package metadata was not independently inspected. CI checksum is the authoritative byte verification.
+
+### Next feature: session-only local-folder browsing
+- Created branch \`feature/irisora-local-folder-browsing\` from the updated integration branch.
+- Current branch head \`08f15b445836006d6c7d06885dfd0ae434cee3c2\`.
+- Commits:
+  - \`b89d26d02d14bae6df11440efe0acfc80de8a2be\`: bounded SAF folder indexing, supported-image filter, natural filename ordering, JVM policy tests.
+  - \`f2018b5ad1646ee91c65f045b276cd70d10299bb\`: allow generic provider MIME only after a filename/MIME entry has passed supported-image filtering.
+  - \`6024bc816a279f2fff8af28e5397e33f2d5b12f0\`: session-only tree URI state, nested folder navigation, on-demand image decode, and no persistent URI grant.
+  - \`08f15b445836006d6c7d06885dfd0ae434cee3c2\`: move folder picker to a full-width control for narrow phone usability.
+- No call to \`takePersistableUriPermission\`; no broad storage permission; no file copies or caches. SAF tree URI and child metadata are held only in Compose state for the active studio session. Child enumeration is capped at 500 entries and the UI reveals 50 entries at a time.
+- Push workflow run #955 / ID \`51092913102\`, head \`08f15b445836006d6c7d06885dfd0ae434cee3c2\`: fast validation job \`157767421446\` **success** (unit tests and zero-retention guard). Android 14 instrumentation job \`157768253070\` was **in_progress** at the last observation. No PR has been opened yet.
+- Exact next action: poll #955 Android instrumentation to terminal. If it fails, inspect logs and repair. If it passes, add any missing provider/cancellation instrumentation coverage, inspect the complete diff, update status/roadmap on the feature branch, and open a PR to \`improve/irisora-overlay-polish\`. Do not merge until push and PR validation pass.
+- Next verification targets: SAF provider root and child listing, malformed/missing columns, more than 500 children, subfolder navigation, generic MIME with supported extensions, unsupported formats, cancellation while listing/decoding, and no persisted URI permission after dialog close.
+
+### Older run supersession
+- Runs #952–#954 on \`feature/irisora-local-folder-browsing\` were cancelled by later pushes on the same branch and are superseded. Run #955 is the current head validation.
