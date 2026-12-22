@@ -111,3 +111,18 @@ Fixtures are generated in memory. Do not add real user comic pages, OCR text, or
 - Verify mode and performance choices remain persisted and that the three primary actions retain their prior navigation and behavior.
 - Android 14 instrumentation (PR #47 / run #767): `MinimalHomeScreenTest.homeShowsOnlyPrimaryControlsAndModeSelectors` and `privacyAndAboutExplanationsAreAvailableInSettings` both passed.
 - The same Android 14 run passed all 16 instrumentation tests: 0 failures, 0 errors, 0 skipped.
+
+
+## MediaProjection lifecycle smoke test (physical device)
+
+Run this checklist on Android 14 and, where available, Android 15 QPR1 or newer. Use a disposable test session; do not capture or retain personal content.
+
+- Start the overlay after granting screen-capture consent. Confirm the foreground notification and floating control appear.
+- Stop from IRISORA's close control. Confirm the floating control, translation overlay, area selector, and ongoing notification disappear.
+- Start a new session and stop it from the system screen-sharing status chip (Android 15 QPR1+). Confirm the same cleanup occurs and the app returns to its inactive state.
+- Start another session, lock the device, then unlock it. Confirm the system-stopped projection does not leave an overlay or notification behind.
+- Rotate the device during an active session. On Android 14+, also select an app window and resize that window where the device supports it. Confirm capture remains aligned and no stale black/letterboxed frame persists.
+- Immediately start a fresh session after each stop. Confirm a new system consent flow is required and the previous projection token is not reused.
+- Repeat start/stop several times. Confirm there is never more than one floating control or active notification.
+
+Record device model, Android version/build, stop mechanism, and observed result. Emulator instrumentation and successful compilation do not replace these checks.

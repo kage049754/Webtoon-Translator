@@ -90,6 +90,7 @@ class OverlayService : Service() {
     private lateinit var windowManager: WindowManager
 
     private var mediaProjection: MediaProjection? = null
+    private var mediaProjectionCallback: MediaProjection.Callback? = null
     private var captureManager: ScreenCaptureManager? = null
 
     private val textRecognitionManager =
@@ -301,27 +302,28 @@ class OverlayService : Service() {
 
         try {
 
+            val projectionCallback = object : MediaProjection.Callback() {
+
+                override fun onCapturedContentResize(width: Int, height: Int) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        captureManager?.updateCapturedContentSize(width, height)
+                    }
+                }
+
+                override fun onStop() {
+                    // Projection callbacks can race service teardown. Release each
+                    // resource independently so one platform exception cannot leave
+                    // the overlay or its session state alive.
+                    releaseCaptureResources(stopProjection = false)
+                    runCatching { clearOverlay() }
+                    runCatching { removeAreaSelector() }
+                    allowOnlineTranslationForSession = false
+                    stopSelf()
+                }
+            }
+            mediaProjectionCallback = projectionCallback
             mediaProjection?.registerCallback(
-                object : MediaProjection.Callback() {
-
-                    override fun onCapturedContentResize(width: Int, height: Int) {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                            captureManager?.updateCapturedContentSize(width, height)
-                        }
-                    }
-
-                    override fun onStop() {
-                        // Projection callbacks can race service teardown. Release each
-                        // resource independently so one platform exception cannot leave
-                        // the overlay or its session state alive.
-                        releaseCaptureResources(stopProjection = false)
-                        runCatching { clearOverlay() }
-                        runCatching { removeAreaSelector() }
-                        allowOnlineTranslationForSession = false
-                        stopSelf()
-                    }
-
-                },
+                projectionCallback,
                 Handler(Looper.getMainLooper())
             )
 
@@ -366,9 +368,10 @@ state = State.READY
     }
 
     /**
-     * Idempotently tears down the capture session. Null references before invoking
-     * platform cleanup because MediaProjection.stop() may synchronously trigger
-     * its registered onStop callback.
+     * Idempotently tears down the capture session. Detach the callback before an
+     * app-initiated stop so teardown cannot enqueue a redundant onStop callback.
+     * A system-initiated onStop still enters this method and releases the same
+     * resources without attempting to stop the already-ended projection.
      */
     private fun releaseCaptureResources(stopProjection: Boolean = true) {
         val capture = captureManager
@@ -377,8 +380,15 @@ state = State.READY
 
         val projection = mediaProjection
         mediaProjection = null
-        if (stopProjection) {
-            runCatching { projection?.stop() }
+        val callback = mediaProjectionCallback
+        mediaProjectionCallback = null
+        if (projection != null) {
+            if (callback != null) {
+                runCatching { projection.unregisterCallback(callback) }
+            }
+            if (stopProjection) {
+                runCatching { projection.stop() }
+            }
         }
     }
 
