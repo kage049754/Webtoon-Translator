@@ -116,7 +116,11 @@ class TranslationManager {
                 ?: if (TranslationScriptDetectionPolicy.isHanDominantWithoutKanaOrHangul(sample)) {
                     null
                 } else {
-                    identifyLanguageTag(sample)
+                    identifyLanguageTag(
+                        sample,
+                        minTopConfidence = LanguageIdentificationPageConsensusPolicy.MIN_REGION_TOP_CONFIDENCE,
+                        minConfidenceMargin = LanguageIdentificationPageConsensusPolicy.MIN_REGION_CONFIDENCE_MARGIN
+                    )
                 }
                 ?: continue
 
@@ -228,7 +232,11 @@ class TranslationManager {
     private suspend fun identifyLanguageCode(text: String): String? =
         normalizeDetectedLanguageCode(identifyLanguageTag(text))
 
-    private suspend fun identifyLanguageTag(text: String): String? = try {
+    private suspend fun identifyLanguageTag(
+        text: String,
+        minTopConfidence: Float = LanguageIdentificationConfidencePolicy.MIN_TOP_CONFIDENCE,
+        minConfidenceMargin: Float = LanguageIdentificationConfidencePolicy.MIN_CONFIDENCE_MARGIN
+    ): String? = try {
         languageIdentifier.withLease { identifier ->
             LanguageIdentificationConfidencePolicy.select(
                 identifier.identifyPossibleLanguages(text).awaitToCompletionOnCancellation()
@@ -237,7 +245,9 @@ class TranslationManager {
                             languageTag = candidate.languageTag,
                             confidence = candidate.confidence
                         )
-                    }
+                    },
+                minTopConfidence = minTopConfidence,
+                minConfidenceMargin = minConfidenceMargin
             )
         }
     } catch (cancelled: CancellationException) {
