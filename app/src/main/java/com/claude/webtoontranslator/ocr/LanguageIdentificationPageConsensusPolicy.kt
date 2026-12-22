@@ -6,6 +6,8 @@ import java.util.Locale
 internal object LanguageIdentificationPageConsensusPolicy {
     const val MIN_CONFIDENT_REGIONS = 2
     const val MIN_TOTAL_LETTERS = 16
+    const val MIN_REGION_TOP_CONFIDENCE = 0.25f
+    const val MIN_REGION_CONFIDENCE_MARGIN = 0.05f
 
     data class Candidate(
         val languageCode: String,
