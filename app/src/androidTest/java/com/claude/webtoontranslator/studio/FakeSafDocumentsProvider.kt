@@ -1,0 +1,145 @@
+package com.claude.webtoontranslator.studio
+
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.net.Uri
+import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.OperationCanceledException
+import android.provider.DocumentsContract
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+/** Test-only provider used to exercise real ContentResolver/SAF URI behavior. */
+class FakeSafDocumentsProvider : ContentProvider() {
+    override fun onCreate(): Boolean = true
+
+    override fun query(
+        uri: Uri,
+        projection: Array<out String>?,
+        queryArgs: Bundle?,
+        cancellationSignal: CancellationSignal?
+    ): Cursor? = respond(uri, projection, cancellationSignal)
+
+    @Suppress("DEPRECATION")
+    override fun query(
+        uri: Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?
+    ): Cursor? = respond(uri, projection, null)
+
+    private fun respond(
+        uri: Uri,
+        projection: Array<out String>?,
+        cancellationSignal: CancellationSignal?
+    ): Cursor? {
+        lastQueryUri = uri
+        if (uri.lastPathSegment == "children") {
+            when (mode) {
+                Mode.NULL_CURSOR -> return null
+                Mode.THROW -> throw IllegalStateException("simulated SAF provider failure")
+                Mode.MISSING_REQUIRED_COLUMNS -> {
+                    return MatrixCursor(
+                        arrayOf(
+                            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                            DocumentsContract.Document.COLUMN_MIME_TYPE,
+                            DocumentsContract.Document.COLUMN_SIZE
+                        )
+                    )
+                }
+                Mode.BLOCK_UNTIL_CANCELLED -> {
+                    queryStarted.countDown()
+                    val signal = checkNotNull(cancellationSignal) {
+                        "ContentResolver did not forward the cancellation signal"
+                    }
+                    while (!signal.isCanceled) {
+                        if (cancellationObserved.await(5, TimeUnit.MILLISECONDS)) break
+                    }
+                    cancellationObserved.countDown()
+                    signal.throwIfCanceled()
+                    throw OperationCanceledException("Expected cancellation")
+                }
+                Mode.NORMAL -> Unit
+            }
+            val columns = projection?.toTypedArray() ?: CHILD_COLUMNS
+            return MatrixCursor(columns).apply {
+                rows.forEach { row ->
+                    addRow(columns.map { column ->
+                        when (column) {
+                            DocumentsContract.Document.COLUMN_DOCUMENT_ID -> row.documentId
+                            DocumentsContract.Document.COLUMN_DISPLAY_NAME -> row.displayName
+                            DocumentsContract.Document.COLUMN_MIME_TYPE -> row.mimeType
+                            DocumentsContract.Document.COLUMN_SIZE -> row.sizeBytes
+                            else -> null
+                        }
+                    }.toTypedArray())
+                }
+            }
+        }
+
+        val columns = projection?.toTypedArray()
+            ?: arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+        return MatrixCursor(columns).apply {
+            addRow(columns.map { column ->
+                if (column == DocumentsContract.Document.COLUMN_DISPLAY_NAME) ROOT_NAME else null
+            }.toTypedArray())
+        }
+    }
+
+    override fun getType(uri: Uri): String = "vnd.android.document/directory"
+    override fun insert(uri: Uri, values: ContentValues?): Uri? =
+        throw UnsupportedOperationException("Read-only test provider")
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int =
+        throw UnsupportedOperationException("Read-only test provider")
+    override fun update(
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?
+    ): Int = throw UnsupportedOperationException("Read-only test provider")
+
+    data class Row(
+        val documentId: String,
+        val displayName: String,
+        val mimeType: String?,
+        val sizeBytes: Long?
+    )
+
+    enum class Mode {
+        NORMAL,
+        NULL_CURSOR,
+        THROW,
+        MISSING_REQUIRED_COLUMNS,
+        BLOCK_UNTIL_CANCELLED
+    }
+
+    companion object {
+        const val AUTHORITY = "com.claude.webtoontranslator.saf-test"
+        const val ROOT_ID = "root"
+        const val ROOT_NAME = "Fixture folder"
+        private val CHILD_COLUMNS = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_SIZE
+        )
+
+        @Volatile var mode: Mode = Mode.NORMAL
+        @Volatile var rows: List<Row> = emptyList()
+        @Volatile var lastQueryUri: Uri? = null
+        @Volatile var queryStarted = CountDownLatch(1)
+        @Volatile var cancellationObserved = CountDownLatch(1)
+
+        fun reset() {
+            mode = Mode.NORMAL
+            rows = emptyList()
+            lastQueryUri = null
+            queryStarted = CountDownLatch(1)
+            cancellationObserved = CountDownLatch(1)
+        }
+    }
+}
