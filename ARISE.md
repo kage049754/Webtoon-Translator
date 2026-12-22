@@ -63,3 +63,19 @@ A response boundary is a checkpoint, not a stopping condition and not a user han
 - Before execution pauses, update IMPLEMENTATION_STATUS.md with a resumable checkpoint: exact next action, branch/head SHA, PR, workflow/run/job IDs, check states, failures and log evidence, artifact/checksum state, and physical-device gaps.
 - At the next available execution, read the checkpoint and resume automatically. Never claim background polling or uninterrupted execution after the response runtime ends.
 - Reports describe evidence and genuine blockers; they do not transfer responsibility for selecting or initiating the next task to the user.
+
+
+## Mandatory task/action/wait lifecycle — every execution
+
+Before **any task or operation**, not only a user-issued ARISE development cycle:
+
+1. Read the complete canonical GODHOOD document and this ARISE document. Read the target project's applicable instructions, roadmap, and implementation checkpoint before making changes.
+2. Create or update the task checkpoint and track every action state: queued, waiting, running, retrying, blocked, failed, cancelled, or completed. Include asynchronous tool calls, CI workflows/jobs, builds, deployments, and long-running operations.
+3. Never treat queue acceptance, a started process, a successful compile, or an incomplete job list as completion. Obtain and inspect the actual terminal result and relevant logs.
+4. Before waiting, pausing, or reaching a response/runtime boundary, update `IMPLEMENTATION_STATUS.md` with exact branch/head SHA, operation and workflow/run/job IDs, URLs, last-observed state/time, finished and pending steps, failure/log details, artifact/checksum state, and the exact next action.
+5. Update `ROADMAP.md` when scope, priority, acceptance criteria, or completion changes. Mark only evidence-backed work complete.
+6. On the next available execution, reread GODHOOD, ARISE, project instructions, and the checkpoint; re-check remote operation state; resume automatically and continue through the next unfinished task. Do not ask the user to repeat ARISE or approve already-authorized continuation.
+7. While a process is active, do useful independent work where safe and return to verify the actual result. Poll sensibly rather than endlessly. If the runtime ends, record the exact checkpoint; do not claim that polling or work continues in the background.
+8. Report completed, queued/running, failed, blocked, and unverified states separately. Waiting is an active tracked responsibility, not a reason to abandon the task.
+
+This lifecycle protocol is mandatory for every project and every future task using GODHOOD/ARISE, including non-code work.
