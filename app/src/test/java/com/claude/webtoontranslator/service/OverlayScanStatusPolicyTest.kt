@@ -13,6 +13,10 @@ class OverlayScanStatusPolicyTest {
             "No readable text was detected. Try a sharper image, a larger scan area, or Full OCR mode.",
             message.explanation
         )
+        assertEquals(
+            "No readable text detected. Try a sharper image, a larger scan area, or Full OCR mode. Tap to scan again.",
+            message.accessibilityDescription
+        )
     }
 
     @Test fun explainsOnlineProviderFailureWhenTextWasDetected() {
@@ -23,6 +27,10 @@ class OverlayScanStatusPolicyTest {
             "Text was detected, but the online provider returned no usable translation. Check the connection and target language.",
             message.explanation
         )
+        assertEquals(
+            "Text detected, but online translation was unavailable. Check the connection and target language. Tap to scan again.",
+            message.accessibilityDescription
+        )
     }
 
     @Test fun explainsMissingOfflineTranslationModelWhenTextWasDetected() {
@@ -32,6 +40,10 @@ class OverlayScanStatusPolicyTest {
         assertEquals(
             "Text was detected, but no offline translation was produced. Check the detected source language and install its model in Settings.",
             message.explanation
+        )
+        assertEquals(
+            "Text detected, but no offline translation was produced. Check the detected source language and install its model in Settings. Tap to scan again.",
+            message.accessibilityDescription
         )
     }
 
