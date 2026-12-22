@@ -2,6 +2,7 @@ package com.claude.webtoontranslator.studio
 
 import android.graphics.Bitmap
 import android.graphics.Rect
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -133,6 +134,11 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     val translator = remember { TranslationManager() }
 
     var image by remember { mutableStateOf<Bitmap?>(null) }
+    // The URI, ordered page metadata, and selected page exist only for this open dialog.
+    var archiveUri by remember { mutableStateOf<Uri?>(null) }
+    var archiveIndex by remember { mutableStateOf<ComicArchiveIndex?>(null) }
+    var archiveDisplayName by remember { mutableStateOf<String?>(null) }
+    var archivePageIndex by remember { mutableStateOf(0) }
     var previewTransform by remember(image) {
         mutableStateOf(ImagePreviewTransformPolicy.reset())
     }
@@ -202,6 +208,48 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
             image = bitmap
             previous?.let(::retireOwnedBitmap)
             true
+        }
+    }
+
+    fun loadArchivePage(pageIndex: Int) {
+        val uri = archiveUri ?: return
+        val pages = archiveIndex?.pages ?: return
+        val page = pages.getOrNull(pageIndex) ?: return
+        if (isBusy) return
+
+        activeJob?.cancel()
+        activeJob = scope.launch {
+            isBusy = true
+            statusMessage = "Loading page ${pageIndex + 1} of ${pages.size} into memory…"
+            try {
+                val decoded = ComicArchiveSessionImporter.decodePage(
+                    context = context,
+                    uri = uri,
+                    page = page,
+                    onDecoded = ::registerPendingBitmap
+                )
+                currentCoroutineContext().ensureActive()
+                if (!acceptPendingBitmap(decoded)) return@launch
+                archivePageIndex = pageIndex
+                translations = emptyList()
+                cropMode = false
+                cropStart = null
+                cropEnd = null
+                statusMessage = "Page ${pageIndex + 1} ready. No archive page or translation was saved."
+            } catch (cancelled: CancellationException) {
+                discardPendingImport()
+                if (!sessionClosed.get()) statusMessage = "Archive page loading cancelled."
+                throw cancelled
+            } catch (failure: OutOfMemoryError) {
+                discardPendingImport()
+                statusMessage = "This archive page exceeds the available memory. Try a smaller page or device."
+            } catch (_: Exception) {
+                discardPendingImport()
+                statusMessage = "The archive page could not be decoded. The previous page remains available."
+            } finally {
+                isBusy = false
+                activeJob = null
+            }
         }
     }
 
@@ -327,6 +375,10 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                     )
                     currentCoroutineContext().ensureActive()
                     if (!acceptPendingBitmap(decoded)) return@launch
+                    archiveUri = null
+                    archiveIndex = null
+                    archiveDisplayName = null
+                    archivePageIndex = 0
                     translations = emptyList()
                     statusMessage = "Image ready. Nothing has been saved."
                 } catch (cancelled: CancellationException) {
@@ -336,6 +388,52 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                 } catch (_: Exception) {
                     discardPendingImport()
                     statusMessage = "The image could not be opened. Choose another image."
+                } finally {
+                    isBusy = false
+                    activeJob = null
+                }
+            }
+        }
+    }
+
+    val archivePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null && !isBusy) {
+            activeJob?.cancel()
+            activeJob = scope.launch {
+                isBusy = true
+                statusMessage = "Indexing archive metadata in memory…"
+                try {
+                    val indexed = ComicArchiveSessionImporter.index(context, uri)
+                    val firstPage = indexed.index.pages.first()
+                    val decoded = ComicArchiveSessionImporter.decodePage(
+                        context = context,
+                        uri = uri,
+                        page = firstPage,
+                        onDecoded = ::registerPendingBitmap
+                    )
+                    currentCoroutineContext().ensureActive()
+                    if (!acceptPendingBitmap(decoded)) return@launch
+                    archiveUri = uri
+                    archiveIndex = indexed.index
+                    archiveDisplayName = indexed.displayName
+                    archivePageIndex = 0
+                    translations = emptyList()
+                    cropMode = false
+                    cropStart = null
+                    cropEnd = null
+                    statusMessage = "Archive opened: ${indexed.index.pages.size} pages indexed. Pages remain temporary."
+                } catch (cancelled: CancellationException) {
+                    discardPendingImport()
+                    if (!sessionClosed.get()) statusMessage = "Archive import cancelled."
+                    throw cancelled
+                } catch (failure: OutOfMemoryError) {
+                    discardPendingImport()
+                    statusMessage = "The first archive page exceeds available memory."
+                } catch (_: Exception) {
+                    discardPendingImport()
+                    statusMessage = "The archive could not be opened. Choose a valid CBZ/ZIP with supported image pages."
                 } finally {
                     isBusy = false
                     activeJob = null
@@ -379,7 +477,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            "One page · temporary session · ${if (performanceMode == "fast") "Fast OCR" else "Full OCR"}",
+                            "Image or archive · temporary session · ${if (performanceMode == "fast") "Fast OCR" else "Full OCR"}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -402,10 +500,42 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        "Imported pages and translations stay in memory while this studio is open. Closing it discards the session; no gallery copy or history is created.",
+                        "Selected images, archive pages, and translations stay in memory while this studio is open. Closing it discards the session; no extraction, gallery copy, or history is created.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+
+                    val currentArchive = archiveIndex
+                    if (currentArchive != null) {
+                        Text(
+                            archiveDisplayName ?: "Comic archive",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { loadArchivePage(archivePageIndex - 1) },
+                                enabled = !isBusy && archivePageIndex > 0,
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Previous") }
+                            Text(
+                                "Page ${archivePageIndex + 1} of ${currentArchive.pages.size}",
+                                modifier = Modifier.weight(1.1f),
+                                textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            OutlinedButton(
+                                onClick = { loadArchivePage(archivePageIndex + 1) },
+                                enabled = !isBusy && archivePageIndex < currentArchive.pages.lastIndex,
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Next") }
+                        }
+                    }
 
                     val currentImage = image
                     if (currentImage == null) {
@@ -428,7 +558,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    "Choose one image from your device.",
+                                    "Choose one image or a CBZ/ZIP archive from your device.",
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontSize = 12.sp
                                 )
@@ -907,6 +1037,23 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(if (image == null) "Choose Image" else "Replace")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            archivePicker.launch(
+                                arrayOf(
+                                    "application/zip",
+                                    "application/x-zip-compressed",
+                                    "application/vnd.comicbook+zip",
+                                    "application/x-cbz",
+                                    "application/octet-stream"
+                                )
+                            )
+                        },
+                        enabled = !isBusy,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("CBZ/ZIP")
                     }
                     Button(
                         onClick = {
