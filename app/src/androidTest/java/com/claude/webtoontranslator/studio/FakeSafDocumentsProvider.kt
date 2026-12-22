@@ -89,6 +89,45 @@ class FakeSafDocumentsProvider : ContentProvider() {
         }
     }
 
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+        return when (method) {
+            "reset" -> {
+                resetState()
+                Bundle()
+            }
+            "configure" -> {
+                mode = Mode.valueOf(arg ?: Mode.NORMAL.name)
+                val ids = extras?.getStringArrayList("ids").orEmpty()
+                val names = extras?.getStringArrayList("names").orEmpty()
+                val mimes = extras?.getStringArrayList("mimes").orEmpty()
+                val sizes = extras?.getLongArray("sizes")
+                rows = ids.indices.map { index ->
+                    Row(
+                        documentId = ids[index],
+                        displayName = names.getOrNull(index) ?: "Untitled item",
+                        mimeType = mimes.getOrNull(index)?.ifBlank { null },
+                        sizeBytes = sizes?.getOrNull(index)
+                    )
+                }
+                Bundle()
+            }
+            "await_query_started" -> awaitLatch(queryStarted, arg)
+            "await_cancellation" -> awaitLatch(cancellationObserved, arg)
+            "last_query_uri" -> Bundle().apply {
+                putString("uri", lastQueryUri?.toString())
+            }
+            else -> throw IllegalArgumentException("Unknown test provider call: $method")
+        }
+    }
+
+    private fun awaitLatch(latch: CountDownLatch, timeout: String?): Bundle =
+        Bundle().apply {
+            putBoolean(
+                "ready",
+                latch.await(timeout?.toLongOrNull() ?: 5_000L, java.util.concurrent.TimeUnit.MILLISECONDS)
+            )
+        }
+
     override fun getType(uri: Uri): String = "vnd.android.document/directory"
     override fun insert(uri: Uri, values: ContentValues?): Uri? =
         throw UnsupportedOperationException("Read-only test provider")
@@ -133,7 +172,7 @@ class FakeSafDocumentsProvider : ContentProvider() {
         @Volatile var queryStarted = CountDownLatch(1)
         @Volatile var cancellationObserved = CountDownLatch(1)
 
-        fun reset() {
+        private fun resetState() {
             mode = Mode.NORMAL
             rows = emptyList()
             lastQueryUri = null
