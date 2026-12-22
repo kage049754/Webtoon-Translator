@@ -16,6 +16,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -99,16 +100,35 @@ class TranslationManager {
         return translator
     }
 
-    /** Detect once from the combined page text so short speech bubbles can borrow context. */
+    /**
+     * Build a page hint only when independent OCR regions agree. ML Kit's
+     * confidence distribution describes one input string as one language;
+     * combining multilingual bubbles can create false page-wide certainty.
+     */
     suspend fun detectSourceLanguage(texts: List<String>): String? {
-        val sample = LanguageIdentificationSamplePolicy.buildSample(texts)
-        if (sample.isBlank()) return null
-        val scriptLanguage = detectScriptLanguage(sample)
-        if (scriptLanguage != null) return scriptLanguage
-        return TranslationSourceLanguagePolicy.resolvePageHint(
-            sample,
-            identifyLanguageCode(sample)
-        )
+        val samples = LanguageIdentificationSamplePolicy.buildRegionSamples(texts)
+        if (samples.isEmpty()) return null
+
+        val candidates = mutableListOf<LanguageIdentificationPageConsensusPolicy.Candidate>()
+        for (sample in samples) {
+            val detected = detectScriptLanguage(sample)
+                ?: if (TranslationScriptDetectionPolicy.isHanDominantWithoutKanaOrHangul(sample)) {
+                    null
+                } else {
+                    identifyLanguageTag(sample)
+                }
+                ?: continue
+
+            val canonicalCode = normalizeDetectedLanguageCode(detected)
+                ?: detected.substringBefore('-').lowercase(Locale.ROOT)
+            candidates += LanguageIdentificationPageConsensusPolicy.Candidate(
+                languageCode = canonicalCode,
+                letterCount = sample.count(Char::isLetter)
+            )
+        }
+
+        return LanguageIdentificationPageConsensusPolicy.select(candidates)
+            ?.let(::normalizeDetectedLanguageCode)
     }
 
     suspend fun detectAndTranslate(
@@ -204,25 +224,25 @@ class TranslationManager {
     private fun detectScriptLanguage(text: String): String? =
         TranslationScriptDetectionPolicy.detectLanguageCode(text)
 
-    private suspend fun identifyLanguageCode(text: String): String? {
-        val detected = try {
-            languageIdentifier.withLease { identifier ->
-                LanguageIdentificationConfidencePolicy.select(
-                    identifier.identifyPossibleLanguages(text).awaitToCompletionOnCancellation()
-                        .map { candidate ->
-                            LanguageIdentificationConfidencePolicy.Candidate(
-                                languageTag = candidate.languageTag,
-                                confidence = candidate.confidence
-                            )
-                        }
-                )
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            null
+    private suspend fun identifyLanguageCode(text: String): String? =
+        normalizeDetectedLanguageCode(identifyLanguageTag(text))
+
+    private suspend fun identifyLanguageTag(text: String): String? = try {
+        languageIdentifier.withLease { identifier ->
+            LanguageIdentificationConfidencePolicy.select(
+                identifier.identifyPossibleLanguages(text).awaitToCompletionOnCancellation()
+                    .map { candidate ->
+                        LanguageIdentificationConfidencePolicy.Candidate(
+                            languageTag = candidate.languageTag,
+                            confidence = candidate.confidence
+                        )
+                    }
+            )
         }
-        return normalizeDetectedLanguageCode(detected)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
     }
 
     private fun normalizeDetectedLanguageCode(code: String?): String? =
