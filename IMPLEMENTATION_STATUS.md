@@ -675,3 +675,11 @@ This is a resume checkpoint, not a handoff. Do not claim background execution af
 
 
 - Repository inventory at this checkpoint: 67 production source files (372,369 bytes), 51 test files (137,571 bytes); 37 of 40 policy-like production modules have focused matching tests. The three Android-bound importers still need provider/bitmap ownership instrumentation and are not claimed proven.
+
+
+### CI repair log — invariant audit
+- Run #980 / ID `51102120201` failed fast validation because the reading-order overflow helper was inserted twice and its overlap threshold retained a Float type after the ratio changed to Double. Logs named duplicate `center` overloads and type mismatch. Corrected in `d39e26cb9bef6c405f866b9e2deba73e15b4f113`.
+- Run #981 / ID `51102499037` failed fast validation because the two near-Int.MAX counterexample tests were duplicated in `GeneratedPolicyInvariantTest`. Logs identified both conflicting overloads. Removed the duplicate declarations in `c6c1550b9b4e3d04567c4d06d7410d8978f9e6e0`.
+- Run #979 / ID `51101898955` was cancelled by a newer push and is superseded.
+- Run #982 / ID `51102910466`, head `c6c1550b9b4e3d04567c4d06d7410d8978f9e6e0`: fast-validation job `157802579965` was running `Run unit tests` at the last observation. Exact next action: wait for terminal state; inspect unit-test logs and fix any new failure before opening the PR.
+- Run #975 / ID `51100356290` remains a successful validation of the bounded-tile/property-test parent commit only; it does not validate the later overflow, UTF-8, or archive round-trip additions.
