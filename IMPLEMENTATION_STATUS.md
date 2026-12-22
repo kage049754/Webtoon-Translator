@@ -469,3 +469,16 @@ Last updated: 2026-12-22
 
 ### Response-boundary rule
 This checkpoint is an execution resume point, not a request for user input. Never say the next steps are as a handoff or ask whether to continue. Resume automatically when execution is available. Do not claim a background process is running after the current tool runtime ends.
+
+
+## GODHOOD + ARISE operation lifecycle governance update
+
+- Change requested: extend governance from roadmap/response-boundary continuity to **every task, action, wait, queue, and long-running operation**.
+- Documentation implementation is being prepared on branch `docs/godhood-track-every-operation`; this checkpoint records the pre-change integration state.
+- Active integration milestone at checkpoint: workflow `Validate and Build Milestone APK`, run ID `50980743935`, run number `828`, URL https://github.com/kage049754/Webtoon-Translator/actions/runs/50980743935.
+- Run head: `02fd64fbdb061194699a0123c53ab4b6ae8266e2` on `improve/irisora-overlay-polish`.
+- Last observed state: `in_progress`; Fast validation (unit tests) job `157388129718` completed successfully; Android 14 multilingual OCR job `157388815449` remained in progress. APK/artifact/checksum state is pending and must not be assumed.
+- Next action: poll run `50980743935`; inspect terminal job results and logs; verify the APK artifact and checksum if produced. Then merge this governance PR and update this checkpoint with its commit/PR/CI evidence.
+- The repository's canonical governance file is `GODHOOD.md`; `GODHOOD_MODE.md` is not present at the inspected integration branch. Do not create a duplicate canonical file unless a project migration explicitly requires it.
+- The new protocol requires reading complete governance/project instructions before every task; tracking queued, waiting, running, retrying, blocked, failed, cancelled, and completed states; checkpointing exact IDs, URLs, branch/commit, timestamps, logs, and next action before pauses; and automatically resuming without a user handoff.
+- This documentation-only change does not modify Android runtime code. Its own GitHub validation remains pending until the PR workflow completes.

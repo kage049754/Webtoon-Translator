@@ -131,3 +131,19 @@ A response boundary is a checkpoint, never an instruction to stop the roadmap or
 - Before a response or tool-runtime boundary, resolve all available CI results and independent work. If execution must pause, update IMPLEMENTATION_STATUS.md with the exact next action, branch and commit SHA, open PR, workflow/run/job IDs, current check states, failures/log evidence, artifact state, and any hardware-only verification still outstanding.
 - Resume from that checkpoint on the next available execution. A scheduled run is a recovery mechanism, not continuous background execution; never imply that a process continues after its runtime ends.
 - A user-facing status report must distinguish completed work from pending work and must not turn a technical handoff into a request for the user to advance the project.
+
+
+## Mandatory operation lifecycle and waiting-state protocol — global
+
+This protocol applies to **every task and every operation**, not only roadmap implementation or coding. It applies to every contributor, agent, session, and project using GODHOOD/ARISE.
+
+1. **Read before acting:** At the start of every task, read the complete canonical GODHOOD instructions and applicable ARISE instructions, plus the target project's instructions and current status/roadmap. If a repository uses a different canonical filename, identify and read that file; do not assume a missing `GODHOOD_MODE.md` means the governance requirement is absent.
+2. **Track every operation:** Record every meaningful action and its state, including queued, waiting, running, retrying, blocked, failed, cancelled, and completed operations. This includes CI jobs, builds, deployments, downloads, long-running commands, external approvals, and asynchronous tool actions.
+3. **Never infer completion:** A queued or running action is not complete. Wait for the actual result when execution permits; inspect logs and outputs on failure; retry or repair only after identifying the cause. Record timeouts and inaccessible results as unresolved, not successful.
+4. **Checkpoint before waiting or pausing:** Before waiting across a response/runtime boundary, update `IMPLEMENTATION_STATUS.md` with the operation, exact IDs/URLs, branch and commit, current state, last observed time, completed and pending steps, failure/log evidence, artifact state, and precise next polling or recovery action.
+5. **Keep the roadmap synchronized:** Update `ROADMAP.md` when the task scope, priority, acceptance criteria, or completion state changes. Do not mark work complete until its acceptance and verification criteria are evidenced.
+6. **Resume automatically:** At the next available execution, reread GODHOOD, ARISE, project instructions, and the latest checkpoint; verify remote state before acting; then resume the recorded operation and continue to the next unfinished task without asking the user to repeat the command or authorize already-approved work.
+7. **Bound polling responsibly:** Poll at sensible intervals; while an operation is running, perform independent safe work when practical. Do not spin in endless polling. If execution limits require a pause, leave a precise resumable checkpoint.
+8. **Report truthfully:** Separate completed, pending, failed, blocked, and unverified work. Never claim background execution after the session/runtime ends, and never describe a queued/running action as a pass.
+
+**Waiting is work.** Every wait, queue, and long-running operation is governed, tracked, checkpointed, and resumed under GODHOOD + ARISE. A response boundary is a checkpoint, never a handoff of execution responsibility to the user.
