@@ -49,7 +49,7 @@ class OcrDuplicateTextSelectionPolicyTest {
         val first = "Hello world"
         val result = OcrDuplicateTextSelectionPolicy.choose(
             first = OcrDuplicateTextSelectionPolicy.Candidate(first, 0.72f),
-            second = OcrDuplicateTextSelectionPolicy.Candidate("Good night", 0.73f)
+            second = OcrDuplicateTextSelectionPolicy.Candidate("Good night!", 0.73f)
         )
 
         assertEquals(first, result)
