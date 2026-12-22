@@ -77,7 +77,7 @@ class MultilingualOcrFixtureTest {
 
     @Test
     fun keepsHanOnlyPageLanguageAmbiguous() = assertNoPageLanguageHint(
-        listOf("这是一个测试", "今天天气很好", "漢字だけの文章")
+        listOf("这是一个测试", "今天天气很好", "漢字文章")
     )
 
     @Test
