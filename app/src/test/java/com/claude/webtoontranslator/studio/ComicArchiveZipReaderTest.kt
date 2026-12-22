@@ -11,6 +11,29 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ComicArchiveZipReaderTest {
+
+    @Test
+    fun generatedArchivePagesRoundTripByTheirStableEntryOrdinal() {
+        val pages = (0 until 40).map { index ->
+            "chapter/page-${index.toString().padStart(3, '0')}.png" to
+                pngFixture(8 + (index % 17))
+        }
+        val archive = createArchive(*pages.toTypedArray())
+        val index = ComicArchiveZipReader.index(ByteArrayInputStream(archive))
+
+        assertEquals(pages.size, index.pages.size)
+        pages.forEachIndexed { pageIndex, (_, expectedBytes) ->
+            assertArrayEquals(
+                "page=$pageIndex",
+                expectedBytes,
+                ComicArchiveZipReader.readPage(
+                    ByteArrayInputStream(archive),
+                    index.pages[pageIndex]
+                )
+            )
+        }
+    }
+
     @Test
     fun indexesSupportedImageEntriesInArchiveOrderWithoutRetainingPageBytes() {
         val firstPng = pngFixture(16)

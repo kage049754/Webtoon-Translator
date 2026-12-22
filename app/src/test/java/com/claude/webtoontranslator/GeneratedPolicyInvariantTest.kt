@@ -53,6 +53,60 @@ class GeneratedPolicyInvariantTest {
         assertEquals(listOf("low", "high"), result)
     }
 
+
+    @Test
+    fun tileCoordinatesRemainCorrectNearMaximumIntegerDimensions() {
+        val tiles = OcrImageTilingPolicy.tiles(
+            width = Int.MAX_VALUE,
+            height = 1,
+            maxEdge = 1_500_000_000,
+            overlap = 1
+        )
+        assertEquals(2, tiles.size)
+        assertEquals(0, tiles[0].left)
+        assertEquals(1_500_000_000, tiles[0].right)
+        assertEquals(1_499_999_999, tiles[1].left)
+        assertEquals(Int.MAX_VALUE, tiles[1].right)
+    }
+
+    @Test
+    fun readingOrderCenterCalculationDoesNotOverflowAtLargeCoordinates() {
+        val result = ReadingOrderPolicy.sort(
+            listOf(
+                ReadingOrderItem("high", 0, Int.MAX_VALUE - 100, Int.MAX_VALUE - 50),
+                ReadingOrderItem("low", 0, 10, 60)
+            ),
+            rightToLeft = false
+        )
+        assertEquals(listOf("low", "high"), result)
+    }
+
+    @Test
+    fun utf8ChunkerGeneratedInputsRespectByteBudgetAndPreserveCodePoints() {
+        val random = Random(0xC0DE)
+        val codePoints = intArrayOf(0x41, 0x5A, 0x20, 0x0A, 0x4E2D, 0x3042, 0x1F600, 0x1F642)
+        repeat(1_000) { sample ->
+            val source = buildString {
+                repeat(random.nextInt(1, 180)) {
+                    appendCodePoint(codePoints[random.nextInt(codePoints.size)])
+                }
+            }
+            val maxBytes = random.nextInt(4, 33)
+            val chunks = com.claude.webtoontranslator.ocr.Utf8TextChunker.split(source, maxBytes)
+            assertTrue("sample=$sample byte cap", chunks.all {
+                it.toByteArray(Charsets.UTF_8).size <= maxBytes
+            })
+            assertTrue("sample=$sample no edge whitespace", chunks.all {
+                it.isNotEmpty() && !it.first().isWhitespace() && !it.last().isWhitespace()
+            })
+            assertEquals(
+                "sample=$sample non-whitespace content",
+                source.filterNot(Char::isWhitespace),
+                chunks.joinToString("").filterNot(Char::isWhitespace)
+            )
+        }
+    }
+
     @Test
     fun imageSamplingRespectsEdgesPixelsAndMinimalPowerOfTwo() {
         val random = Random(0x51A7)
