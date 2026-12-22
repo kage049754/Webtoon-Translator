@@ -762,9 +762,10 @@ This is a resume checkpoint, not a handoff. Do not claim background execution af
 
 ### SAF provider instrumentation follow-up — active
 - Branch: `test/irisora-saf-provider-instrumentation`.
-- Latest source/test commit: `8dc15b5c869249830bd6fbcfbe901991d6717a3b`.
+- Latest source/test commit: `0b1dd4fa4c320f25fc53f0624bbe46e3a8cfe0d6`.
 - Added a test-only exported ContentProvider fixture in the androidTest manifest; fixture configuration and observation use ContentResolver IPC so test control does not depend on static state being shared across the instrumentation and provider processes.
 - Added Android instrumentation for root/child null cursors, provider exceptions, missing required columns, 500/501 entry boundary, nested document IDs, cancellation-signal propagation, and absence of persisted URI grants.
-- Push run #1004 / ID `51109784143`: fast validation job `157826772911` **success**; Android 14 instrumentation job `157828144998` **in_progress** at this checkpoint.
-- Superseded run #999 / ID `51109086828` and run #1000 / ID `51109165615` were cancelled by later branch pushes; they are not failures of the final source head.
-- Exact next action: poll Android job `157828144998`; inspect instrumentation logs on failure, fix the test/provider boundary, and rebuild. If it passes, inspect the complete branch diff and open a PR against `improve/irisora-overlay-polish`; wait for PR fast validation and Android 14 instrumentation before merge.
+- Run #1004 / ID `51109784143`: fast validation job `157826772911` **success**; its Android 14 job `157828144998` was superseded while running by a safety improvement that bounds the test provider's cancellation wait. It is cancelled/superseded, not a test failure.
+- Latest push run #1007 / ID `51110863629`: fast validation job `157830602603` **queued** at this checkpoint; Android 14 job is gated behind fast validation and has not yet been created.
+- Superseded runs #999 / ID `51109086828`, #1000 / ID `51109165615`, and #1004 / ID `51109784143` are not failures of the final source head.
+- Exact next action: poll run #1007/job `157830602603`; inspect fast-validation and Android instrumentation logs on failure, fix the provider/test boundary, and rebuild. If both pass, inspect the complete branch diff and open a PR against `improve/irisora-overlay-polish`; wait for PR fast validation and Android 14 instrumentation before merge.
