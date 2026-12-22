@@ -474,19 +474,22 @@ This checkpoint is an execution resume point, not a request for user input. Neve
 ## ARISE execution checkpoint — 2026-12-22
 
 ### Completed and verified
-- PR #59 merged as `63a1d762d58b0ff86f5f623caa684c89723a9d65`. GODHOOD.md and ARISE.md now require every task/action/wait/queued/running/long-running operation to be tracked and checkpointed. PR push run `50981553127` and PR validation run `50981559345` passed fast validation and Android 14 instrumentation.
-- Integrated milestone run `50980743935` on commit `02fd64fbdb061194699a0123c53ab4b6ae8266e2`: fast validation passed, Android 14 multilingual OCR passed (22 tests, 0 failures), and APK build/upload passed.
-- APK artifact: `irisora-debug-apk`, ID `17514958051`, ZIP size 62,717,737 bytes, expires 2027-01-05. ZIP SHA-256 `19fede3a2ccbd5faaa4763a16a96cfd6d77eaf820df3d2d995c1904c9c5f224f`.
-- Downloaded ZIP integrity passed; extracted APK size 124,166,467 bytes. APK SHA-256 `7ee3d481b7c341bf716a080eec8b4a131ae5eb8d2f6785d04af5b56213322a51`, matching the CI build log. APK package ID was not independently extracted in this environment; physical-device installation/runtime remains unverified.
-- PR #60 scan-status policy code passed its fast validation and Android 14 emulator PR validation run `50981928886` (job `157392359115`); 22 instrumentation tests passed. The original push run `50981917030` remained in progress at the last check.
+- PR #59 merged as `63a1d762d58b0ff86f5f623caa684c89723a9d65`; global GODHOOD/ARISE operation lifecycle rules are integrated.
+- PR #61 merged as `2285cb947a1c82d49f018513ed327fb74bfc6c65`; scan-result policy, four JVM tests, and roadmap entry integrated.
+- PR #61 push run `50983021619` and PR validation run `50983037037`: both fast validation and Android 14 multilingual OCR passed; each emulator run completed 22/22 tests, 0 failures. APK job was skipped as expected for a non-milestone change.
+- PR #60 was closed as superseded after PR #59 changed the integration base. Its old push run `50981917030` and PR run `50981928886` both passed fast validation and Android 14 OCR.
+- Post-PR #59 integration run `50982638920`: fast validation passed and Android 14 OCR passed 22/22 tests.
+- Milestone run `50980743935`: fast validation, zero-retention guard, Android 14 OCR 22/22, APK assembly, and upload passed. Artifact `irisora-debug-apk`, ID `17514958051`, ZIP size 62,717,737 bytes, expires 2027-01-05. ZIP SHA-256 `19fede3a2ccbd5faaa4763a16a96cfd6d77eaf820df3d2d995c1904c9c5f224f`. Extracted APK size 124,166,467 bytes; APK SHA-256 `7ee3d481b7c341bf716a080eec8b4a131ae5eb8d2f6785d04af5b56213322a51`, matching CI logs. ZIP integrity verified. Package ID was not independently extracted; physical-device install/runtime remains unverified.
 
 ### Current integration validation
-- Integration branch: `improve/irisora-overlay-polish`, HEAD `63a1d762d58b0ff86f5f623caa684c89723a9d65`.
-- Post-PR #59 integration run `50982638920`: fast validation passed; Android 14 multilingual OCR job `157394868528` was still running. No result is inferred for that job.
-- Active feature branch: `fix/irisora-scan-result-status-rebased`, based on the merged integration HEAD above.
-- This branch carries the scan-result feedback policy, its four JVM tests, and roadmap evidence. It supersedes PR #60's old branch because PR #59 changed the base and made PR #60 non-mergeable; no force-push is used.
-- Next action: complete the PR #60 rebase as PR #61, run and inspect both push and pull-request CI, wait for the original push run `50981917030` and integration run `50982638920` to finish, then merge only after current PR checks pass. Update this file and ROADMAP.md with exact results.
-- Physical-device overlay/toast/TalkBack behavior, low-end device behavior, MediaProjection stop/lock/rotation lifecycle, and OCR accuracy remain unverified and must stay marked as such.
+- Integration branch: `improve/irisora-overlay-polish`, HEAD `2285cb947a1c82d49f018513ed327fb74bfc6c65`.
+- Post-PR #61 integration push run `50984083933`: last observed `in_progress`; fast-validation job `157398826868` was running. Continue polling and inspect actual result/logs.
+- Active accessibility branch: `a11y/irisora-scan-result-announcements`, based on integration HEAD `2285cb947a1c82d49f018513ed327fb74bfc6c65`.
+- Commits: `f22ba2def8d0179097170ca4c99922ea5b6a68a6` (policy descriptions), `4f1dbc455643605b62af098372a55c20ed337e99` (OverlayService uses the explicit accessible description), `e5a31c574a722f4142be3a32de846fe5f80505ed` (unit tests), `165b545b7992027d5eeca21eda83b4b21d20b6a7` (physical TalkBack checklist), `7b571c26a6a3b570248193e5fba259e3eefce96d` (roadmap checkpoint).
+- Change in progress: scan-result labels now have distinct screen-reader descriptions and the overlay button receives the status-specific description when the state changes. Tests assert all three descriptions. TESTING.md records physical TalkBack checks.
+- Targeted local Gradle execution is unavailable in this GitHub-only session; fresh GitHub Actions validation is required. Physical TalkBack, toast announcement, button reactivation, and device-specific behavior remain unverified.
+- Next action: create PR for this accessibility change, inspect push and PR validation runs, wait for actual results, fix failures, and merge only after required checks pass. Also resolve integration run `50984083933`.
+- Next roadmap task after this batch: inspect and test OCR duplicate-text confidence selection across Latin/Kana/Hangul/Han; preserve physical-device measurement gaps. Research also identified that ML Kit language identification assumes one language per input string, so assess whether page-level concatenation can mis-handle multilingual pages before changing thresholds.
 
 ### Response-boundary rule
 This checkpoint is a resume point, not a user handoff. Reread GODHOOD.md, ARISE.md, ROADMAP.md, and this status before the next action. Track every active run/job and resume automatically when execution is available.
