@@ -16,6 +16,7 @@ import com.claude.webtoontranslator.util.InFlightResourceRetainer
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -78,29 +79,45 @@ class GeneratedPolicyInvariantTest {
     }
 
     @Test
-    fun generatedOcrTileGridsCoverEveryAxisWithoutGaps() {
+    fun generatedOcrTileGridsCoverEveryAxisWithoutGapsAndRejectExplosiveInputs() {
         val random = Random(0x71E5)
         repeat(300) {
             val width = random.nextInt(1, 12_001)
             val height = random.nextInt(1, 12_001)
             val maxEdge = random.nextInt(256, 2_049)
-            val overlap = random.nextInt(0, maxEdge)
-            val tiles = OcrImageTilingPolicy.tiles(width, height, maxEdge, overlap)
+            val overlap = random.nextInt(0, maxEdge / 2 + 1)
+            val estimatedTileCount =
+                axisTileCount(width, maxEdge, overlap) *
+                    axisTileCount(height, maxEdge, overlap)
 
-            assertTrue(tiles.isNotEmpty())
-            assertTrue(tiles.all { tile ->
-                tile.left >= 0 && tile.top >= 0 &&
-                    tile.right <= width && tile.bottom <= height &&
-                    tile.width in 1..maxEdge && tile.height in 1..maxEdge
-            })
-            val horizontal = tiles.map { it.left to it.right }.distinct().sortedBy { it.first }
-            val vertical = tiles.map { it.top to it.bottom }.distinct().sortedBy { it.first }
-            assertEquals(0, horizontal.first().first)
-            assertEquals(width, horizontal.last().second)
-            assertEquals(0, vertical.first().first)
-            assertEquals(height, vertical.last().second)
-            horizontal.zipWithNext().forEach { (a, b) -> assertTrue(b.first <= a.second) }
-            vertical.zipWithNext().forEach { (a, b) -> assertTrue(b.first <= a.second) }
+            if (estimatedTileCount > OcrImageTilingPolicy.MAX_TILE_COUNT) {
+                assertThrows(IllegalArgumentException::class.java) {
+                    OcrImageTilingPolicy.tiles(width, height, maxEdge, overlap)
+                }
+            } else {
+                val tiles = OcrImageTilingPolicy.tiles(width, height, maxEdge, overlap)
+                assertTrue(tiles.isNotEmpty())
+                assertTrue(tiles.all { tile ->
+                    tile.left >= 0 && tile.top >= 0 &&
+                        tile.right <= width && tile.bottom <= height &&
+                        tile.width in 1..maxEdge && tile.height in 1..maxEdge
+                })
+                val horizontal = tiles.map { it.left to it.right }.distinct().sortedBy { it.first }
+                val vertical = tiles.map { it.top to it.bottom }.distinct().sortedBy { it.first }
+                assertEquals(0, horizontal.first().first)
+                assertEquals(width, horizontal.last().second)
+                assertEquals(0, vertical.first().first)
+                assertEquals(height, vertical.last().second)
+                horizontal.zipWithNext().forEach { (a, b) -> assertTrue(b.first <= a.second) }
+                vertical.zipWithNext().forEach { (a, b) -> assertTrue(b.first <= a.second) }
+            }
+        }
+    }
+
+    @Test
+    fun rejectsAnOverlapThatWouldAllocateAnUnboundedTileGrid() {
+        assertThrows(IllegalArgumentException::class.java) {
+            OcrImageTilingPolicy.tiles(12_000, 12_000, maxEdge = 256, overlap = 255)
         }
     }
 
@@ -281,6 +298,13 @@ class GeneratedPolicyInvariantTest {
             }
             assertEquals(1, resource.closeCount)
         }
+    }
+
+    private fun axisTileCount(length: Int, maxEdge: Int, overlap: Int): Long {
+        if (length <= maxEdge) return 1L
+        val stride = maxEdge - overlap
+        val remaining = length.toLong() - maxEdge.toLong()
+        return 1L + (remaining + stride - 1L) / stride
     }
 
     private fun intersects(
