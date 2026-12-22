@@ -12,6 +12,18 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ComicArchiveInMemoryDecodeTest {
     @Test
+    fun orientationAllocationOutOfMemoryRecyclesTheSourceBitmap() {
+        val source = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+        try {
+            createBitmapWithSourceCleanupOnOutOfMemory(source) {
+                throw OutOfMemoryError("simulated orientation allocation failure")
+            }
+            throw AssertionError("Expected simulated allocation failure")
+        } catch (_: OutOfMemoryError) {
+            assertEquals(true, source.isRecycled)
+        }
+    }
+    @Test
     fun decodesArchivePageBytesToABoundedBitmapInMemory() {
         val source = Bitmap.createBitmap(96, 48, Bitmap.Config.ARGB_8888).apply {
             eraseColor(Color.MAGENTA)
