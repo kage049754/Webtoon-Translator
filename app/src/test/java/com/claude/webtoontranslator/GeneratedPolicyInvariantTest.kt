@@ -25,6 +25,34 @@ import org.junit.Test
  * policy invariants without adding a property-testing dependency to Android.
  */
 class GeneratedPolicyInvariantTest {
+
+    @Test
+    fun tileCoordinatesRemainCorrectNearMaximumIntegerDimensions() {
+        val tiles = OcrImageTilingPolicy.tiles(
+            width = Int.MAX_VALUE,
+            height = 1,
+            maxEdge = 1_500_000_000,
+            overlap = 1
+        )
+        assertEquals(2, tiles.size)
+        assertEquals(0, tiles[0].left)
+        assertEquals(1_500_000_000, tiles[0].right)
+        assertEquals(1_499_999_999, tiles[1].left)
+        assertEquals(Int.MAX_VALUE, tiles[1].right)
+    }
+
+    @Test
+    fun readingOrderCenterCalculationDoesNotOverflowAtLargeCoordinates() {
+        val result = ReadingOrderPolicy.sort(
+            listOf(
+                ReadingOrderItem("high", 0, Int.MAX_VALUE - 100, Int.MAX_VALUE - 50),
+                ReadingOrderItem("low", 0, 10, 60)
+            ),
+            rightToLeft = false
+        )
+        assertEquals(listOf("low", "high"), result)
+    }
+
     @Test
     fun imageSamplingRespectsEdgesPixelsAndMinimalPowerOfTwo() {
         val random = Random(0x51A7)

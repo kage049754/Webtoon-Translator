@@ -45,8 +45,8 @@ internal object OcrImageTilingPolicy {
                     add(OcrImageTileBounds(
                         left = left,
                         top = top,
-                        right = minOf(width, left + maxEdge),
-                        bottom = minOf(height, top + maxEdge)
+                        right = left + minOf(maxEdge, width - left),
+                        bottom = top + minOf(maxEdge, height - top)
                     ))
                 }
             }
@@ -67,7 +67,7 @@ internal object OcrImageTilingPolicy {
             var start = 0
             while (start < length) {
                 add(start)
-                if (start + maxEdge >= length) break
+                if (length - start <= maxEdge) break
                 start += stride
             }
         }
