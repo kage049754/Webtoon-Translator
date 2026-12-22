@@ -19,8 +19,8 @@ internal object TranslationScriptDetectionPolicy {
         }
 
         return when {
-            japanese > 0 -> "ja"
-            korean > 0 -> "ko"
+            japanese > 0 && korean == 0 -> "ja"
+            korean > 0 && japanese == 0 -> "ko"
             else -> null
         }
     }
