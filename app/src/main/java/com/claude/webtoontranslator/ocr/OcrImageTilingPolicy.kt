@@ -15,6 +15,7 @@ internal data class OcrImageTileBounds(
 internal object OcrImageTilingPolicy {
     const val MAX_TILE_EDGE = 2_560
     const val OVERLAP_PIXELS = 256
+    const val MAX_TILE_COUNT = 4_096
 
     fun tiles(
         width: Int,
@@ -26,6 +27,16 @@ internal object OcrImageTilingPolicy {
         require(maxEdge > 0) { "Maximum tile edge must be positive" }
         require(overlap >= 0 && overlap < maxEdge) { "Tile overlap must be smaller than the tile edge" }
 
+        // Bound work before allocating coordinate lists. If overlap approaches
+        // maxEdge, the stride approaches one pixel and a valid input size could
+        // otherwise request millions of tiny tiles and exhaust the heap.
+        val horizontalCount = startCount(width, maxEdge, overlap)
+        val verticalCount = startCount(height, maxEdge, overlap)
+        val tileCount = horizontalCount.toLong() * verticalCount.toLong()
+        require(tileCount <= MAX_TILE_COUNT) {
+            "Image requires too many OCR tiles ($tileCount); reduce overlap or image size"
+        }
+
         val horizontalStarts = starts(width, maxEdge, overlap)
         val verticalStarts = starts(height, maxEdge, overlap)
         return buildList(horizontalStarts.size * verticalStarts.size) {
@@ -34,12 +45,19 @@ internal object OcrImageTilingPolicy {
                     add(OcrImageTileBounds(
                         left = left,
                         top = top,
-                        right = minOf(width, left + maxEdge),
-                        bottom = minOf(height, top + maxEdge)
+                        right = left + minOf(maxEdge, width - left),
+                        bottom = top + minOf(maxEdge, height - top)
                     ))
                 }
             }
         }
+    }
+
+    private fun startCount(length: Int, maxEdge: Int, overlap: Int): Int {
+        if (length <= maxEdge) return 1
+        val stride = maxEdge - overlap
+        val remaining = length.toLong() - maxEdge.toLong()
+        return (1L + (remaining + stride - 1L) / stride).toInt()
     }
 
     private fun starts(length: Int, maxEdge: Int, overlap: Int): List<Int> {
@@ -49,7 +67,7 @@ internal object OcrImageTilingPolicy {
             var start = 0
             while (start < length) {
                 add(start)
-                if (start + maxEdge >= length) break
+                if (length - start <= maxEdge) break
                 start += stride
             }
         }

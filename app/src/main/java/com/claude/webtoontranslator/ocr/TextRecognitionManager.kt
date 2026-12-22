@@ -123,7 +123,7 @@ class TextRecognitionManager {
             // They are not translatable dialogue, so never send them to a
             // translator or draw an overlay for them.
             .filter { OcrTextSanitizer.isPlausibleText(it.text) }
-            .filter { it.text.replace("\\s".toRegex(), "").length >= minConfidentLength }
+            .filter { OcrTextSanitizer.compactWhitespace(it.text).length >= minConfidentLength }
 
         val deduplicated = deduplicateOverlapping(cleaned)
         val merged = mergeNearbyLines(deduplicated)
@@ -159,7 +159,7 @@ class TextRecognitionManager {
         val cleaned = allLines
             .mapNotNull { normalize(it) }
             .filter { OcrTextSanitizer.isPlausibleText(it.text) }
-            .filter { it.text.replace("\\s".toRegex(), "").length >= minConfidentLength }
+            .filter { OcrTextSanitizer.compactWhitespace(it.text).length >= minConfidentLength }
         val deduplicated = deduplicateOverlapping(cleaned)
         val merged = mergeNearbyLines(deduplicated)
         updatePreferredScript(merged)
@@ -379,7 +379,7 @@ class TextRecognitionManager {
             merged += TextBlockResult(
                 currentTextParts
                     .joinToString(" ")
-                    .replace(Regex("\\s{2,}"), " ")
+                    .let(OcrTextSanitizer::normalize)
                     .trim(),
                 currentBox,
                 confidenceSamples.filter { it > 0f }.average()

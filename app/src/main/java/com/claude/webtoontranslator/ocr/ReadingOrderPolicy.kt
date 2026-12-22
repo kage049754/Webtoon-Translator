@@ -13,6 +13,9 @@ internal data class ReadingOrderItem<T>(
  * then orders each row in the script's reading direction.
  */
 internal object ReadingOrderPolicy {
+    private fun center(item: ReadingOrderItem<*>): Double =
+        (item.top.toDouble() + item.bottom.toDouble()) / 2.0
+
     fun <T> sort(
         items: List<ReadingOrderItem<T>>,
         rightToLeft: Boolean
@@ -21,21 +24,22 @@ internal object ReadingOrderPolicy {
 
         val rows = mutableListOf<MutableList<ReadingOrderItem<T>>>()
 
-        for (item in items.sortedBy { (it.top + it.bottom) / 2f }) {
+        for (item in items.sortedBy(::center)) {
             var bestRowIndex = -1
-            var bestOverlap = 0.35f
+            var bestOverlap = 0.35
 
             rows.forEachIndexed { index, row ->
                 val rowTop = row.minOf { it.top }
                 val rowBottom = row.maxOf { it.bottom }
                 val overlap = (
-                    minOf(item.bottom, rowBottom) - maxOf(item.top, rowTop)
-                ).coerceAtLeast(0)
+                    minOf(item.bottom.toLong(), rowBottom.toLong()) -
+                        maxOf(item.top.toLong(), rowTop.toLong())
+                ).coerceAtLeast(0L)
                 val smallerHeight = minOf(
-                    (item.bottom - item.top).coerceAtLeast(1),
-                    (rowBottom - rowTop).coerceAtLeast(1)
+                    (item.bottom.toLong() - item.top.toLong()).coerceAtLeast(1L),
+                    (rowBottom.toLong() - rowTop.toLong()).coerceAtLeast(1L)
                 )
-                val ratio = overlap.toFloat() / smallerHeight
+                val ratio = overlap.toDouble() / smallerHeight
 
                 if (ratio > bestOverlap) {
                     bestOverlap = ratio
@@ -51,7 +55,7 @@ internal object ReadingOrderPolicy {
         }
 
         rows.sortBy { row ->
-            row.map { (it.top + it.bottom) / 2f }.average()
+            row.map(::center).average()
         }
 
         return rows.flatMap { row ->

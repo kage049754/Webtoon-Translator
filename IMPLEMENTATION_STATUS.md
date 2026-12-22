@@ -1,6 +1,6 @@
 # IRISORA Implementation Status
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 ## Repository baseline
 
@@ -631,3 +631,110 @@ This is a resume checkpoint, not a handoff. Do not claim background execution af
 
 ### Older run supersession
 - Runs #952–#954 on \`feature/irisora-local-folder-browsing\` were cancelled by later pushes on the same branch and are superseded. Run #955 is the current head validation.
+
+
+## GODHOOD invariant/performance audit checkpoint — 2026-12-22
+
+### Active implementation batch
+- Working branch: `feature/irisora-invariant-proof-followup`.
+- Latest commit: `28c39edd78ba86b91ec171be32f0e2dd453d4969`.
+- Parent performance branch: `perf/irisora-invariants-and-overlay`, head before follow-up `6d9fef0695eaa44d4400674555857ebeb5b0ec5a`.
+- The performance branch contains earlier focused commits for diagonal overlay collision handling/cached geometry (`d141ca9a2c8267b40825f5dd39f66504a9dc2f80`), precompiled whitespace normalization (`fc4304ea8c165c050eeedfc3e134a518a85de49f`, `6fc7573c08b70c9c72b5325be643f8f406d1b4b1`), generated invariant tests (`976686a970912f732f6b1d0537fe2f0e7f760937`), and bounded OCR tile grids (`6d9fef0695eaa44d4400674555857ebeb5b0ec5a`).
+- Follow-up commit `0c62910efe655ce55a9af4aa48bcac9f10a6967c` repairs integer overflow in OCR tile starts/ends and reading-order center calculation.
+- Follow-up commit `28c39edd78ba86b91ec171be32f0e2dd453d4969` adds explicit large-coordinate counterexamples, generated UTF-8 byte-budget/code-point checks, and 40-page archive ordinal round-trips.
+- Detailed proof sketches, preconditions, counterexamples, performance complexity changes, and remaining obligations are in `INVARIANTS.md`.
+
+### Property/regression coverage
+- Existing generated properties cover image decode sampling, conservative OCR coordinate restoration, tile coverage/count caps, reading-order permutation and clean rows, duplicate OCR script preference, natural folder comparator laws, overlay collision avoidance, capture crop bounds, and identity-based resource retirement.
+- Added generated tests cover mixed Latin/CJK/emoji UTF-8 chunking, plus tile/read-order integer-overflow cases.
+- Added 40 generated archive page round-trips by stable entry ordinal.
+- The tests are deterministic seeded property checks. They are not a machine-checked proof; Android/ML Kit/SAF/runtime obligations remain separate.
+
+### Counterexamples and fixes
+- Tile arithmetic overflow at `Int.MAX_VALUE` dimensions with `maxEdge=1_500_000_000` and `overlap=1`: fixed using subtraction-based termination and bounded end calculation.
+- Reading-order `top + bottom` overflow near `Int.MAX_VALUE`: fixed by Double center arithmetic and Long overlap/height arithmetic.
+- High-overlap tile grids exhausted CI heap in run #970 / ID `51099291314`; bounded tile count to 4,096 before allocation. Follow-up run #975 / ID `51100356290` passed fast validation and Android 14 instrumentation; milestone APK was skipped.
+- A separate first audit branch (`feature/irisora-invariant-property-audit`, commit `fa46817c3fd1227a94975d6f287de2d0fcb68c41`) failed compilation because its duplicate generated test used unsupported `java.util.Random.nextInt(origin,bound)` overloads. It is superseded by the Kotlin-Random property suite on the active follow-up branch and is not the merge candidate.
+
+### Current CI state
+- Run #978 / ID `51101829399` on the bounded-tile parent commit was cancelled by the next push; superseded.
+- Run #979 / ID `51101898955`, head `0c62910efe655ce55a9af4aa48bcac9f10a6967c`: fast-validation job `157799054329` was in progress at last observation.
+- Run #980 / ID `51102120201`, head `28c39edd78ba86b91ec171be32f0e2dd453d4969`: queued at last observation; no jobs returned yet.
+- No APK artifact has been produced by this invariant audit. The next action is to inspect #979 and #980 to terminal, diagnose logs on any failure, and verify the PR-head checks after opening a PR to `improve/irisora-overlay-polish`.
+- Existing #975 success validates the parent performance branch commit, not the new overflow/UTF-8/archive follow-up changes.
+
+### Performance and deletion truth
+- Overlay neighbor geometry no longer rebuilds per frame: redraw is linear in item count; recomputation on item/size changes remains quadratic. Regex compilation is reused; pathological OCR tile grids are capped. No end-to-end 100× benchmark is claimed.
+- No arbitrary half-codebase deletion was made. The existing evidence-based 134-line unused-path removal is documented above; new deletion candidates remain unverified pending call-graph and Android entry-point analysis.
+
+### Exact resume action
+1. Poll workflow #979 / job `157799054329`, then #980 and all resulting jobs.
+2. If unit tests fail, use the exact test/log failure, patch only the failing invariant, commit, and rebuild.
+3. When current branch checks pass, inspect the complete diff and open PR against `improve/irisora-overlay-polish`; wait for PR fast validation and Android 14 instrumentation.
+4. Update this checkpoint with terminal results and then continue the remaining roadmap proof obligations. Physical-device verification is not complete.
+
+
+- Repository inventory at this checkpoint: 67 production source files (372,369 bytes), 51 test files (137,571 bytes); 37 of 40 policy-like production modules have focused matching tests. The three Android-bound importers still need provider/bitmap ownership instrumentation and are not claimed proven.
+
+
+### CI repair log — invariant audit
+- Run #980 / ID `51102120201` failed fast validation because the reading-order overflow helper was inserted twice and its overlap threshold retained a Float type after the ratio changed to Double. Logs named duplicate `center` overloads and type mismatch. Corrected in `d39e26cb9bef6c405f866b9e2deba73e15b4f113`.
+- Run #981 / ID `51102499037` failed fast validation because the two near-Int.MAX counterexample tests were duplicated in `GeneratedPolicyInvariantTest`. Logs identified both conflicting overloads. Removed the duplicate declarations in `c6c1550b9b4e3d04567c4d06d7410d8978f9e6e0`.
+- Run #979 / ID `51101898955` was cancelled by a newer push and is superseded.
+- Run #982 / ID `51102910466`, head `c6c1550b9b4e3d04567c4d06d7410d8978f9e6e0`: fast-validation job `157802579965` was running `Run unit tests` at the last observation. Exact next action: wait for terminal state; inspect unit-test logs and fix any new failure before opening the PR.
+- Run #975 / ID `51100356290` remains a successful validation of the bounded-tile/property-test parent commit only; it does not validate the later overflow, UTF-8, or archive round-trip additions.
+
+
+## Indexed overlay geometry performance batch — 2026-12-22
+
+- Candidate branch: `perf/irisora-overlay-neighbor-index`.
+- Source head: `1d5eb593a86c098508f3bc8456e2ec29c043a7e7`.
+- Added `OverlayReplacementBoundsPolicy.expandAll`: four sorted edge indexes find the nearest separated neighbor for each side in O(log n) per OCR box after O(n log n) sorting. This replaces repeated full-neighbor scans and per-box neighbor-list materialization.
+- `TranslationOverlayView.updateReplacementRects` now converts OCR rectangles to bounds once, calls the batch policy, and maps results to cached `RectF` values. Geometry remains outside `onDraw`; redraw is linear in item count.
+- Added seeded equivalence properties against the old single-box scan for 300 generated inputs and a 2,000-box case. The old scan remains as the test oracle for now.
+- Push run #986 / ID `51103843275`, source head `1d5eb593a86c098508f3bc8456e2ec29c043a7e7`: fast validation job `157805898459` **success**. JVM unit tests completed with `BUILD SUCCESSFUL`; zero-retention guard passed (59 Kotlin files, 21 reviewed settings keys).
+- Android 14 instrumentation job `157807028750` was **in_progress** at last observation. No APK artifact is configured for this ordinary push.
+- The ancestor invariant-audit run #982 / ID `51102910466`: fast validation job `157802579965` **success**; Android 14 instrumentation job `157803829282` remained **in_progress** at last observation.
+- Runs #983–#985 were cancelled by later pushes and are superseded.
+- Exact next action: poll #986 Android job `157807028750` and ancestor run #982 Android job `157803829282` to terminal; inspect logs on failure. If latest checks pass, open one PR from `perf/irisora-overlay-neighbor-index` to `improve/irisora-overlay-polish`, then wait for PR validation.
+- Performance remains unbenchmarked on a physical device; do not claim a 100× wall-clock speedup. The proven change is the algorithmic complexity and allocation reduction.
+
+
+### Bitmap ownership failure-path fix
+- Found an OOM counterexample in `ImageSessionImporter.applyOrientation`: a source bitmap had already been decoded, but `Bitmap.createBitmap` could throw before the source was recycled.
+- Added `createBitmapWithSourceCleanupOnOutOfMemory`, used by the shared EXIF orientation helper for both normal images and archive pages; it recycles the source then rethrows the original `OutOfMemoryError`.
+- Added Android instrumentation that injects the OOM and asserts the source bitmap is recycled.
+- Commit: `bb12eb0e85fb1b0f61e559e4a2c1c87235fdc2f6`.
+
+### Latest validation checkpoint
+- PR #72 is open: `https://github.com/kage049754/Webtoon-Translator/pull/72`, base `improve/irisora-overlay-polish`, head `bb12eb0e85fb1b0f61e559e4a2c1c87235fdc2f6`, mergeable.
+- Push run #987 / ID `51105005670`: fast validation job `157810011733` **success**; Android 14 job `157811003380` was running at last observation.
+- PR run #988 / ID `51105025930`: fast validation job `157810009154` **success**; Android 14 job `157811541045` was running at last observation.
+- Both fast jobs ran the JVM suite and zero-retention guard; push log confirms 59 Kotlin files scanned and 21 reviewed settings keys.
+- Run #986 / ID `51103843275` was superseded by the OOM cleanup follow-up while its Android job was still running. The earlier ancestor run #982 / ID `51102910466` completed successfully: Android 14 instrumentation 27/27 passed, 0 skipped, 0 failed.
+- Exact next action: poll both #987 and #988 Android jobs to terminal; inspect failure logs if either fails. Merge PR #72 only after the PR checks pass.
+- No APK has been produced for this batch. After merge, trigger the milestone APK workflow with the repository's `[build-apk]` commit convention and verify the artifact/checksum before claiming a distributable build.
+
+## ARISE checkpoint — invariant/performance PR validation (2026-12-23)
+
+### Completed CI verification
+- PR: #72 — https://github.com/kage049754/Webtoon-Translator/pull/72
+- Branch: `perf/irisora-overlay-neighbor-index`.
+- Source implementation commit: `bb12eb0e85fb1b0f61e559e4a2c1c87235fdc2f6`.
+- Documentation-only checkpoint commit: `9e332142a2be73bfc6155bdf03c10ebb5bc88a29`; it changes only `IMPLEMENTATION_STATUS.md`. No workflow runs were returned for this docs-only commit.
+- Push run #987 / ID `51105005670`: **success**. Fast validation job `157810011733` passed JVM unit tests and the zero-retention guard; Android 14 instrumentation job `157811003380` passed.
+- PR run #988 / ID `51105025930` on source commit `bb12eb0e85fb1b0f61e559e4a2c1c87235fdc2f6`: **success**. Fast validation job `157810009154` passed JVM unit tests and the zero-retention guard; Android 14 instrumentation job `157811541045` passed with `BUILD SUCCESSFUL`.
+- PR run #988 uploaded Android instrumentation report artifact `irisora-android-test-results`, ID `17568515746`, SHA-256 `81fc005710230b592c08dd4022046fef3305cadfebd9f757ea07e1f55c773655`; expires 2027-01-05.
+- Both runs' milestone APK jobs were skipped. No APK artifact was produced by this batch.
+- PR #72 was confirmed open, with no submitted reviews or unresolved review threads at the last metadata read. The docs-only checkpoint commit changes no source or workflow files; the latest source commit has successful push and PR validation.
+
+### Exact next actions
+1. Merge PR #72 into `improve/irisora-overlay-polish`.
+2. Trigger the milestone APK workflow using the repository's `[build-apk]` convention; wait for assembly, verify the APK archive and SHA-256, and record the artifact link.
+3. Continue roadmap proof obligations: SAF provider instrumentation, archive cancellation/byte clearing, HTTP/archive boundary properties, OCR language consensus/cancellation interleavings, physical-device memory/frame-time benchmarks, TalkBack, and runtime zero-retention verification.
+
+### Verification boundaries
+- The seeded tests and proof sketches cover deterministic policies only; they are not machine-checked formal proofs.
+- Android 14 instrumentation has executed successfully for this batch. Physical-device behavior, real-world OCR accuracy, low-memory recovery, TalkBack, frame-time, and battery remain unverified.
+- The overlay geometry change proves O(n log n) recomputation and O(n) result allocation versus the prior O(n²) scan/list construction; it does not establish a 100× wall-clock speedup.
+- No arbitrary 50% code deletion was performed. Continue removing only code shown unreachable by call-site/resource/manifest evidence and verified by tests.

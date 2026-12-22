@@ -182,3 +182,24 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - Push run #933 / ID `50994116303` passed JVM tests, the zero-retention guard, and Android 14 instrumentation (23 cases, 0 failures/errors/skips); test artifact ID `17519453322`.
 - Push run #936 / ID `50995606281` on corrected branch head `9305df21f8fc98a360754f65d7c0c4ba3f27b93e`: **success** — JVM unit tests, zero-retention guard, and Android 14 instrumentation passed. The Android report artifact ID `17521200668` was downloaded and verified: 23 cases across five test classes, 0 failures, 0 errors, 0 skipped. The JVM unit-test log reports `BUILD SUCCESSFUL`; the source guard scanned 55 Kotlin files and 21 reviewed settings keys.
 - This is archive import/navigation groundwork, not a completed reader: local-folder browsing, automated picker/navigation integration coverage, multi-page batch translation, physical memory profiling, and real-device validation remain.
+
+## Invariant and performance audit — active
+
+- [x] Add seeded generated properties for image sampling, OCR coordinate restoration, OCR tile coverage/count bounds, reading-order permutation, duplicate OCR selection, natural folder comparator laws, overlay patch geometry, capture crop geometry, and resource retirement.
+- [x] Add generated UTF-8 chunking and archive page ordinal round-trip properties.
+- [x] Bound OCR tile-grid allocation to 4,096 tiles before allocating coordinate lists.
+- [x] Repair Int overflow in OCR tile start/end calculations and reading-order center/overlap arithmetic; retain explicit near-limit counterexamples.
+- [x] Cache overlay replacement geometry between data/size changes and reuse compiled whitespace regex patterns on hot paths.
+- [ ] Expand generated tests to HTTP response boundaries, archive limit combinations, OCR script/language consensus, and coroutine cancellation interleavings.
+- [ ] Add benchmark harnesses for cold/warm OCR, provider translation, overlay frame time, peak Java/native memory, and battery; do not claim 100× until measured on representative devices.
+- [ ] Complete the Android-bound invariant audit for SAF provider behavior, ML Kit task lifecycle, Compose render leases, process death, and zero-retention at runtime.
+- [ ] Inventory dead-code candidates with call-graph/resource/manifest evidence; remove only proven-unreachable code and verify the full build. Do not target a deletion percentage.
+
+
+- [ ] Add Android instrumentation around `ImageSessionImporter` ownership transfer, cancellation at the dispatcher return boundary, EXIF fallback, and bitmap recycling.
+- [ ] Add a controllable SAF test provider for `LocalFolderSessionImporter`: missing columns, null cursor, provider exception, 500/501 entries, cancellation signal, nested document URI, and no persisted grant.
+- [ ] Add archive importer instrumentation for cancellation before/after decode and verify encoded byte arrays are cleared on success, failure, and cancellation.
+
+- [x] Replace per-box O(n) neighbor scans and O(n²) temporary neighbor lists with four sorted edge indexes and O(log n) nearest-neighbor lookups per OCR box; verify exact equivalence against the reference scan with generated inputs.
+
+- [x] Recycle the already-decoded source bitmap when EXIF orientation allocation throws `OutOfMemoryError`; add Android instrumentation for the failure path.

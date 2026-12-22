@@ -15,6 +15,16 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.io.ByteArrayInputStream
 
+internal inline fun createBitmapWithSourceCleanupOnOutOfMemory(
+    source: Bitmap,
+    create: () -> Bitmap
+): Bitmap = try {
+    create()
+} catch (failure: OutOfMemoryError) {
+    if (!source.isRecycled) source.recycle()
+    throw failure
+}
+
 /**
  * Decodes one user-selected image directly from its picker URI into memory.
  * No source copy, cache file, gallery entry, or persistent URI grant is created.
@@ -143,7 +153,9 @@ internal object ImageSessionImporter {
         }
 
         val oriented = try {
-            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+            createBitmapWithSourceCleanupOnOutOfMemory(bitmap) {
+                Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+            }
         } catch (_: IllegalArgumentException) {
             bitmap
         }
