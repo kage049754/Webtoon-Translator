@@ -19,6 +19,10 @@ class TranslationScriptDetectionPolicyTest {
         )
     }
 
+    @Test fun mixedJapaneseAndKoreanScriptsRemainAmbiguous() {
+        assertNull(TranslationScriptDetectionPolicy.detectLanguageCode("こんにちは 안녕하세요"))
+    }
+
     @Test fun hanOnlyTextRemainsAmbiguousBetweenChineseAndJapanese() {
         assertNull(TranslationScriptDetectionPolicy.detectLanguageCode("这是一个测试"))
         assertNull(TranslationScriptDetectionPolicy.detectLanguageCode("漢字漢字"))
