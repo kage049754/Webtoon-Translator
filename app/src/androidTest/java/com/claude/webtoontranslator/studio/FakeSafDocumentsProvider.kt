@@ -10,7 +10,6 @@ import android.os.CancellationSignal
 import android.os.OperationCanceledException
 import android.provider.DocumentsContract
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 /** Test-only provider used to exercise real ContentResolver/SAF URI behavior. */
 class FakeSafDocumentsProvider : ContentProvider() {
