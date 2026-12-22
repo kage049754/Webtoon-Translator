@@ -33,25 +33,21 @@ internal object OverlayReplacementBoundsPolicy {
         var bottom = (box.bottom + verticalGrowth).coerceAtMost(viewHeight)
 
         neighbors.forEach { neighbor ->
-            val verticalOverlap =
-                min(box.bottom, neighbor.bottom) > max(box.top, neighbor.top)
-            val horizontalOverlap =
-                min(box.right, neighbor.right) > max(box.left, neighbor.left)
-            if (verticalOverlap) {
-                if (neighbor.right <= box.left) {
-                    left = max(left, neighbor.right + neighborGap)
-                }
-                if (neighbor.left >= box.right) {
-                    right = min(right, neighbor.left - neighborGap)
-                }
+            // A patch can collide with a diagonal neighbor even when the two
+            // original OCR boxes do not overlap on either axis. Constrain each
+            // side on which the neighbor is already separated from the source
+            // box, not only sides whose orthogonal bands overlap.
+            if (neighbor.right <= box.left) {
+                left = max(left, neighbor.right + neighborGap)
             }
-            if (horizontalOverlap) {
-                if (neighbor.bottom <= box.top) {
-                    top = max(top, neighbor.bottom + neighborGap)
-                }
-                if (neighbor.top >= box.bottom) {
-                    bottom = min(bottom, neighbor.top - neighborGap)
-                }
+            if (neighbor.left >= box.right) {
+                right = min(right, neighbor.left - neighborGap)
+            }
+            if (neighbor.bottom <= box.top) {
+                top = max(top, neighbor.bottom + neighborGap)
+            }
+            if (neighbor.top >= box.bottom) {
+                bottom = min(bottom, neighbor.top - neighborGap)
             }
         }
 

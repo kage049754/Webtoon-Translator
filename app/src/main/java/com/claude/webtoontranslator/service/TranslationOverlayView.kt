@@ -29,12 +29,17 @@ class TranslationOverlayView(context: Context) : View(context) {
 
     var items: List<OverlayItem> = emptyList()
         set(value) {
-            field = value
+            // Snapshot mutable Rect values once. The renderer can then reuse
+            // the same geometry safely across repeated invalidation frames.
+            field = value.map { it.copy(box = Rect(it.box)) }
             contentDescription = OverlayAccessibilitySummary.from(
-                value.map { it.translatedText }
+                field.map { it.translatedText }
             )
+            updateReplacementRects()
             invalidate()
         }
+
+    private var replacementRects: List<RectF> = emptyList()
 
     init {
         isFocusable = true
@@ -59,19 +64,21 @@ class TranslationOverlayView(context: Context) : View(context) {
         strokeJoin = Paint.Join.ROUND
     }
 
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        for (item in items) drawItem(canvas, item)
+    override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
+        super.onSizeChanged(width, height, oldWidth, oldHeight)
+        updateReplacementRects()
     }
 
-    private fun drawItem(canvas: Canvas, item: OverlayItem) {
-        if (item.translatedText.isBlank()) return
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        items.forEachIndexed { index, item ->
+            val rect = replacementRects.getOrNull(index) ?: RectF(item.box)
+            drawItem(canvas, item, rect)
+        }
+    }
 
-        // Give longer translations modest extra room while preventing the
-        // replacement patch from expanding across neighboring detected text.
-        // The geometry policy already includes safe expansion. Do not grow the
-        // patch again here: doing so can cross neighboring OCR regions or view edges.
-        val rect = expandedReplacementRect(item)
+    private fun drawItem(canvas: Canvas, item: OverlayItem, rect: RectF) {
+        if (item.translatedText.isBlank()) return
 
         val chosenBackground = when (backgroundStyle) {
             "white" -> Color.WHITE
@@ -126,25 +133,48 @@ class TranslationOverlayView(context: Context) : View(context) {
         canvas.restore()
     }
 
-    private fun expandedReplacementRect(item: OverlayItem): RectF {
-        val box = item.box
-        val bounds = OverlayReplacementBoundsPolicy.expand(
-            box = OverlayReplacementBoundsPolicy.Bounds(
-                box.left.toFloat(), box.top.toFloat(),
-                box.right.toFloat(), box.bottom.toFloat()
-            ),
-            neighbors = items.asSequence()
-                .filterNot { it === item }
+    /**
+     * Neighbor-constrained patch geometry is independent of draw state. Build
+     * it when OCR results or view dimensions change, never once per Canvas frame.
+     * The previous implementation rebuilt an N-neighbor list for each of N
+     * items on every frame (O(N²) transient allocations per redraw).
+     */
+    private fun updateReplacementRects() {
+        if (items.isEmpty()) {
+            replacementRects = emptyList()
+            return
+        }
+        if (width <= 0 || height <= 0) {
+            replacementRects = items.map { RectF(it.box) }
+            return
+        }
+
+        replacementRects = items.mapIndexed { index, item ->
+            val box = item.box
+            val neighbors = items.asSequence()
+                .filterIndexed { otherIndex, _ -> otherIndex != index }
                 .map { other ->
                     OverlayReplacementBoundsPolicy.Bounds(
-                        other.box.left.toFloat(), other.box.top.toFloat(),
-                        other.box.right.toFloat(), other.box.bottom.toFloat()
+                        other.box.left.toFloat(),
+                        other.box.top.toFloat(),
+                        other.box.right.toFloat(),
+                        other.box.bottom.toFloat()
                     )
-                }.toList(),
-            viewWidth = width.toFloat(),
-            viewHeight = height.toFloat()
-        )
-        return RectF(bounds.left, bounds.top, bounds.right, bounds.bottom)
+                }
+                .toList()
+            val bounds = OverlayReplacementBoundsPolicy.expand(
+                box = OverlayReplacementBoundsPolicy.Bounds(
+                    box.left.toFloat(),
+                    box.top.toFloat(),
+                    box.right.toFloat(),
+                    box.bottom.toFloat()
+                ),
+                neighbors = neighbors,
+                viewWidth = width.toFloat(),
+                viewHeight = height.toFloat()
+            )
+            RectF(bounds.left, bounds.top, bounds.right, bounds.bottom)
+        }
     }
 
     private data class FitResult(

@@ -10,8 +10,8 @@ internal object OcrDuplicateTextSelectionPolicy {
     )
 
     fun choose(first: Candidate, second: Candidate): String {
-        val firstCompact = first.text.replace("\\s".toRegex(), "")
-        val secondCompact = second.text.replace("\\s".toRegex(), "")
+        val firstCompact = OcrTextSanitizer.compactWhitespace(first.text)
+        val secondCompact = OcrTextSanitizer.compactWhitespace(second.text)
         val firstHasTargetScript = OcrTextSanitizer.containsTargetScript(firstCompact)
         val secondHasTargetScript = OcrTextSanitizer.containsTargetScript(secondCompact)
 

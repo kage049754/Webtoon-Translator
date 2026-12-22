@@ -2,11 +2,18 @@ package com.claude.webtoontranslator.ocr
 
 /** Pure text cleanup and OCR-noise filtering, kept separate for JVM unit tests. */
 internal object OcrTextSanitizer {
+    private val lineBreakRegex = Regex("[\\t\\r\\n]+")
+    private val repeatedWhitespaceRegex = Regex("\\\\s{2,}")
+    private val allWhitespaceRegex = Regex("\\\\s")
+
     fun normalize(text: String): String = text
         .replace("\u0000", "")
-        .replace(Regex("[\t\r\n]+"), " ")
-        .replace(Regex("\\s{2,}"), " ")
+        .replace(lineBreakRegex, " ")
+        .replace(repeatedWhitespaceRegex, " ")
         .trim()
+
+    /** Removes whitespace using a precompiled pattern on hot OCR selection paths. */
+    fun compactWhitespace(text: String): String = text.replace(allWhitespaceRegex, "")
 
     /** Preserve meaningful single CJK glyphs while rejecting common OCR artifacts. */
     fun isPlausibleText(text: String): Boolean {
