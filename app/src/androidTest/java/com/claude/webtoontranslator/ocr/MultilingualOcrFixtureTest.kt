@@ -169,15 +169,18 @@ class MultilingualOcrFixtureTest {
     private suspend fun describeRegionCandidates(texts: List<String>): String {
         val identifier = LanguageIdentification.getClient()
         return try {
-            texts.joinToString(separator = "; ") { region ->
-                val candidates = identifier.identifyPossibleLanguages(region).await()
+            val diagnostics = mutableListOf<String>()
+            for (region in texts) {
+                val identified = identifier.identifyPossibleLanguages(region).await()
+                val candidates = identified
                     .sortedByDescending { it.confidence }
                     .take(4)
                     .joinToString(separator = ",") { candidate ->
                         "${candidate.languageTag}=${"%.2f".format(Locale.ROOT, candidate.confidence)}"
                     }
-                "letters=${region.count(Char::isLetter)}[$candidates]"
+                diagnostics += "letters=${region.count(Char::isLetter)}[$candidates]"
             }
+            diagnostics.joinToString(separator = "; ")
         } finally {
             identifier.close()
         }
