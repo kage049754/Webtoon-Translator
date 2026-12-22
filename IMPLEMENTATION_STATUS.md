@@ -564,3 +564,11 @@ This is a resume checkpoint, not a handoff. Do not claim background execution af
 - Multi-page batch implementation has **not yet been committed or verified**. The next code batch should add sequential archive-page OCR/translation, per-page progress and cancellation, session-only per-page text/bounds/results, and strict one-decoded-page-at-a-time bitmap ownership. Cancel must discard partial batch result metadata; close must release the active bitmap and all session results. No resumable queue or persistent content is permitted.
 - Existing single-page OCR flow should be extracted/reused rather than duplicated. Keep the existing two-slot ML Kit translation gate; process pages sequentially and retain only page result metadata, not decoded bitmaps. Add focused policy tests and Android instrumentation for batch progress/cancellation/session cleanup before PR creation.
 - No source-code changes were made in this checkpoint beyond documentation. Physical-device archive picker/navigation, large archive memory/cancellation, TalkBack, and OEM lifecycle verification remain outstanding.
+
+
+### Follow-up checkpoint — duplicate validation runs — 2026-12-22 22:49 +08:00
+- Run #942 / ID `51086548576`, integration branch, commit `f60355e3a34cfe43ce8d4a22e53f65eec9203def`: fast validation job `157745147630` **success**; Android 14 job `157746299552` remained **in_progress** at last observation.
+- Run #943 / ID `51086667145`, duplicate feature branch `feature/irisora-multi-page-ephemeral-batch`, same commit: fast validation job `157745622197` remained **in_progress** at last observation.
+- Run #944 / ID `51087068084`, active feature branch, same commit: all jobs were **cancelled** after a newer checkpoint commit superseded this run. This was supersession, not a test failure.
+- Run #945 / ID `51087321999`, active feature branch, checkpoint commit `08875556c297fe3dadbc8c5abaffb9a546cc2d4f`: fast validation job `157748056390` was **queued** at last observation. This is a documentation-only checkpoint push; it is not a product-code validation result.
+- Exact next action: poll #942 job `157746299552`, #943 job `157745622197`, and #945 job `157748056390` until terminal. Record the actual conclusions. Avoid another push to the same branch while these jobs are active; use the verified #940 APK milestone as the current archive APK evidence.
