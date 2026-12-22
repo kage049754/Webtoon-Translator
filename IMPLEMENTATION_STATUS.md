@@ -1,6 +1,6 @@
 # IRISORA Implementation Status
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 ## Repository baseline
 
@@ -714,3 +714,30 @@ This is a resume checkpoint, not a handoff. Do not claim background execution af
 - Run #986 / ID `51103843275` was superseded by the OOM cleanup follow-up while its Android job was still running. The earlier ancestor run #982 / ID `51102910466` completed successfully: Android 14 instrumentation 27/27 passed, 0 skipped, 0 failed.
 - Exact next action: poll both #987 and #988 Android jobs to terminal; inspect failure logs if either fails. Merge PR #72 only after the PR checks pass.
 - No APK has been produced for this batch. After merge, trigger the milestone APK workflow with the repository's `[build-apk]` commit convention and verify the artifact/checksum before claiming a distributable build.
+
+## ARISE checkpoint — invariant/performance PR validation (2026-12-23)
+
+### Completed CI verification
+- PR: #72 — https://github.com/kage049754/Webtoon-Translator/pull/72
+- Branch: `perf/irisora-overlay-neighbor-index`
+- Source implementation commit: `bb12eb0e85fb1b0f61e559e4a2c1c87235fdc2f6`.
+- Latest documentation-only branch head before this checkpoint: `bfdf106a917b48ca69e786c45c1e1674658cef38` (`[skip ci]`).
+- Push run #987 / ID `51105005670`: **success**. Fast validation job `157810011733` passed JVM unit tests and the zero-retention guard; Android 14 instrumentation job `157811003380` passed.
+- PR run #988 / ID `51105025930`: **success**. Fast validation job `157810009154` passed JVM unit tests and the zero-retention guard; Android 14 instrumentation job `157811541045` passed with `BUILD SUCCESSFUL`.
+- PR run #988 uploaded Android instrumentation report artifact `irisora-android-test-results`, ID `17568515746`, SHA-256 `81fc005710230b592c08dd4022046fef3305cadfebd9f757ea07e1f55c773655`; expires 2027-01-05.
+- Both runs' milestone APK jobs were skipped. No APK artifact was produced by this batch.
+- The earlier note that #987/#988 Android jobs were in progress is superseded by these terminal successful results.
+- PR #72 was confirmed open and mergeable at the last metadata read. Merge only after the fresh checks for this status update's commit also pass.
+
+### Exact next actions
+1. Commit this status update to `perf/irisora-overlay-neighbor-index` without `[skip ci]` so GitHub validates the latest PR head.
+2. Wait for both push and PR workflows; inspect actual job logs and repair/rebuild if any check fails.
+3. Once latest PR checks pass, merge PR #72 into `improve/irisora-overlay-polish`.
+4. Trigger the milestone APK workflow using the repository's `[build-apk]` convention; wait for assembly, verify the APK archive and SHA-256, and record the artifact link.
+5. Continue roadmap proof obligations: SAF provider instrumentation, archive cancellation/byte clearing, HTTP/archive boundary properties, OCR language consensus/cancellation interleavings, physical-device memory/frame-time benchmarks, TalkBack, and runtime zero-retention verification.
+
+### Verification boundaries
+- The seeded tests and proof sketches cover deterministic policies only; they are not machine-checked formal proofs.
+- Android 14 instrumentation has now executed successfully for this batch. Physical-device behavior, real-world OCR accuracy, low-memory recovery, TalkBack, frame-time, and battery remain unverified.
+- The overlay geometry change proves O(n log n) recomputation and O(n) result allocation versus the prior O(n²) scan/list construction; it does not establish a 100× wall-clock speedup.
+- No arbitrary 50% code deletion was performed. Continue removing only code shown unreachable by call-site/resource/manifest evidence and verified by tests.
