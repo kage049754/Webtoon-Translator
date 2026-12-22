@@ -469,3 +469,15 @@ Last updated: 2026-12-22
 
 ### Response-boundary rule
 This checkpoint is an execution resume point, not a request for user input. Never say the next steps are as a handoff or ask whether to continue. Resume automatically when execution is available. Do not claim a background process is running after the current tool runtime ends.
+
+
+## ARISE checkpoint — scan-result feedback policy
+
+- Active implementation branch: `fix/irisora-scan-result-status`; base integration commit: `02fd64fbdb061194699a0123c53ab4b6ae8266e2`.
+- Change in progress: extract the existing three-way overlay scan feedback (no OCR text / online translation unavailable / offline translation unavailable) into a pure Kotlin policy and add unit tests. This preserves existing user-facing wording while making the state distinctions regression-testable.
+- Commits so far: `f0a37ce63e86eccac5fb8d3af9f07063470dec68` (policy), `150978a0fa6ac3e47735ce95ea0142ab411e1160` (OverlayService integration), `9609e37e8e1e64035d37c29ddc0baa847525b9ed` (four policy tests).
+- Targeted local test execution is not available in this GitHub-only execution; GitHub Actions validation is required before claiming the change passes.
+- Existing governance PR #59: https://github.com/kage049754/Webtoon-Translator/pull/59, head `b340b13ec49aafa799af7b717fbb53e249a35f86`, open; its push validation run `50981553127` and PR validation run `50981559345` were both last observed running. PR #59 is not merged.
+- Existing integrated milestone run `50980743935`, head `02fd64fbdb061194699a0123c53ab4b6ae8266e2`: fast validation passed; Android 14 multilingual OCR passed; milestone APK job `157390999746` was running its APK assembly step. APK artifact, checksum, and package verification are pending.
+- Next action: finish the focused scan-status implementation, run CI on this branch, inspect actual results/logs, then update ROADMAP.md and IMPLEMENTATION_STATUS.md with evidence. Continue tracking all three pre-existing workflow runs and PR #59 without pushing new commits to their branches.
+- Physical-device scan feedback, overlay visibility, TalkBack, and low-end-device verification remain outstanding; unit tests alone will not establish runtime UI correctness.
