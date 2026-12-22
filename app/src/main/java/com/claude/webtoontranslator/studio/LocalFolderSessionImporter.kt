@@ -56,7 +56,6 @@ internal object LocalFolderSessionImporter {
         )
         val entries = mutableListOf<LocalFolderEntry>()
         var isTruncated = false
-        val resolver = context.contentResolver
         val cursor = queryCancellable(
             context = context,
             uri = childrenUri,
@@ -143,4 +142,3 @@ internal object LocalFolderSessionImporter {
         DocumentsContract.buildDocumentUriUsingTree(treeUri, entry.documentId)
 }
 
-(message)
