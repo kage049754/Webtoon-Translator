@@ -471,14 +471,22 @@ Last updated: 2026-12-22
 This checkpoint is an execution resume point, not a request for user input. Never say the next steps are as a handoff or ask whether to continue. Resume automatically when execution is available. Do not claim a background process is running after the current tool runtime ends.
 
 
-## GODHOOD + ARISE operation lifecycle governance update
+## ARISE execution checkpoint — 2026-12-22
 
-- Change requested: extend governance from roadmap/response-boundary continuity to **every task, action, wait, queue, and long-running operation**.
-- Documentation implementation is being prepared on branch `docs/godhood-track-every-operation`; this checkpoint records the pre-change integration state.
-- Active integration milestone at checkpoint: workflow `Validate and Build Milestone APK`, run ID `50980743935`, run number `828`, URL https://github.com/kage049754/Webtoon-Translator/actions/runs/50980743935.
-- Run head: `02fd64fbdb061194699a0123c53ab4b6ae8266e2` on `improve/irisora-overlay-polish`.
-- Last observed state: `in_progress`; Fast validation (unit tests) job `157388129718` completed successfully; Android 14 multilingual OCR job `157388815449` remained in progress. APK/artifact/checksum state is pending and must not be assumed.
-- Next action: poll run `50980743935`; inspect terminal job results and logs; verify the APK artifact and checksum if produced. Then merge this governance PR and update this checkpoint with its commit/PR/CI evidence.
-- The repository's canonical governance file is `GODHOOD.md`; `GODHOOD_MODE.md` is not present at the inspected integration branch. Do not create a duplicate canonical file unless a project migration explicitly requires it.
-- The new protocol requires reading complete governance/project instructions before every task; tracking queued, waiting, running, retrying, blocked, failed, cancelled, and completed states; checkpointing exact IDs, URLs, branch/commit, timestamps, logs, and next action before pauses; and automatically resuming without a user handoff.
-- This documentation-only change does not modify Android runtime code. Its push workflow was created as run `50981512110` (job `157390526868`, Fast validation) and was last observed `queued`; no result is claimed. Re-check the latest run for this branch because a later checkpoint commit may supersede/cancel this run.
+### Completed and verified
+- PR #59 merged as `63a1d762d58b0ff86f5f623caa684c89723a9d65`. GODHOOD.md and ARISE.md now require every task/action/wait/queued/running/long-running operation to be tracked and checkpointed. PR push run `50981553127` and PR validation run `50981559345` passed fast validation and Android 14 instrumentation.
+- Integrated milestone run `50980743935` on commit `02fd64fbdb061194699a0123c53ab4b6ae8266e2`: fast validation passed, Android 14 multilingual OCR passed (22 tests, 0 failures), and APK build/upload passed.
+- APK artifact: `irisora-debug-apk`, ID `17514958051`, ZIP size 62,717,737 bytes, expires 2027-01-05. ZIP SHA-256 `19fede3a2ccbd5faaa4763a16a96cfd6d77eaf820df3d2d995c1904c9c5f224f`.
+- Downloaded ZIP integrity passed; extracted APK size 124,166,467 bytes. APK SHA-256 `7ee3d481b7c341bf716a080eec8b4a131ae5eb8d2f6785d04af5b56213322a51`, matching the CI build log. APK package ID was not independently extracted in this environment; physical-device installation/runtime remains unverified.
+- PR #60 scan-status policy code passed its fast validation and Android 14 emulator PR validation run `50981928886` (job `157392359115`); 22 instrumentation tests passed. The original push run `50981917030` remained in progress at the last check.
+
+### Current integration validation
+- Integration branch: `improve/irisora-overlay-polish`, HEAD `63a1d762d58b0ff86f5f623caa684c89723a9d65`.
+- Post-PR #59 integration run `50982638920`: fast validation passed; Android 14 multilingual OCR job `157394868528` was still running. No result is inferred for that job.
+- Active feature branch: `fix/irisora-scan-result-status-rebased`, based on the merged integration HEAD above.
+- This branch carries the scan-result feedback policy, its four JVM tests, and roadmap evidence. It supersedes PR #60's old branch because PR #59 changed the base and made PR #60 non-mergeable; no force-push is used.
+- Next action: complete the PR #60 rebase as PR #61, run and inspect both push and pull-request CI, wait for the original push run `50981917030` and integration run `50982638920` to finish, then merge only after current PR checks pass. Update this file and ROADMAP.md with exact results.
+- Physical-device overlay/toast/TalkBack behavior, low-end device behavior, MediaProjection stop/lock/rotation lifecycle, and OCR accuracy remain unverified and must stay marked as such.
+
+### Response-boundary rule
+This checkpoint is a resume point, not a user handoff. Reread GODHOOD.md, ARISE.md, ROADMAP.md, and this status before the next action. Track every active run/job and resume automatically when execution is available.
