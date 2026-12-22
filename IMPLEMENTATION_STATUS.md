@@ -683,3 +683,18 @@ This is a resume checkpoint, not a handoff. Do not claim background execution af
 - Run #979 / ID `51101898955` was cancelled by a newer push and is superseded.
 - Run #982 / ID `51102910466`, head `c6c1550b9b4e3d04567c4d06d7410d8978f9e6e0`: fast-validation job `157802579965` was running `Run unit tests` at the last observation. Exact next action: wait for terminal state; inspect unit-test logs and fix any new failure before opening the PR.
 - Run #975 / ID `51100356290` remains a successful validation of the bounded-tile/property-test parent commit only; it does not validate the later overflow, UTF-8, or archive round-trip additions.
+
+
+## Indexed overlay geometry performance batch — 2026-12-22
+
+- Candidate branch: `perf/irisora-overlay-neighbor-index`.
+- Source head: `1d5eb593a86c098508f3bc8456e2ec29c043a7e7`.
+- Added `OverlayReplacementBoundsPolicy.expandAll`: four sorted edge indexes find the nearest separated neighbor for each side in O(log n) per OCR box after O(n log n) sorting. This replaces repeated full-neighbor scans and per-box neighbor-list materialization.
+- `TranslationOverlayView.updateReplacementRects` now converts OCR rectangles to bounds once, calls the batch policy, and maps results to cached `RectF` values. Geometry remains outside `onDraw`; redraw is linear in item count.
+- Added seeded equivalence properties against the old single-box scan for 300 generated inputs and a 2,000-box case. The old scan remains as the test oracle for now.
+- Push run #986 / ID `51103843275`, source head `1d5eb593a86c098508f3bc8456e2ec29c043a7e7`: fast validation job `157805898459` **success**. JVM unit tests completed with `BUILD SUCCESSFUL`; zero-retention guard passed (59 Kotlin files, 21 reviewed settings keys).
+- Android 14 instrumentation job `157807028750` was **in_progress** at last observation. No APK artifact is configured for this ordinary push.
+- The ancestor invariant-audit run #982 / ID `51102910466`: fast validation job `157802579965` **success**; Android 14 instrumentation job `157803829282` remained **in_progress** at last observation.
+- Runs #983–#985 were cancelled by later pushes and are superseded.
+- Exact next action: poll #986 Android job `157807028750` and ancestor run #982 Android job `157803829282` to terminal; inspect logs on failure. If latest checks pass, open one PR from `perf/irisora-overlay-neighbor-index` to `improve/irisora-overlay-polish`, then wait for PR validation.
+- Performance remains unbenchmarked on a physical device; do not claim a 100× wall-clock speedup. The proven change is the algorithmic complexity and allocation reduction.

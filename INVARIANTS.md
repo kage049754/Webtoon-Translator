@@ -80,3 +80,22 @@ No arbitrary 50% deletion was performed. Removing half the code by line count is
 At head `d39e26cb9bef6c405f866b9e2deba73e15b4f113`, the repository tree contains 67 production files (372,369 bytes) and 51 JVM/instrumentation test files (137,571 bytes). The initial policy-like inventory contains 40 entries: 37 deterministic policy/gate/reader/resource modules have a matching focused test file; the three Android-bound importers (`ComicArchiveSessionImporter`, `ImageSessionImporter`, `LocalFolderSessionImporter`) need provider/bitmap lifecycle instrumentation rather than pretending a JVM policy test proves their framework behavior.
 
 The count is a snapshot, not a quality score. Test-file existence does not prove every branch or concurrency interleaving is covered; the remaining proof obligations above stay open.
+
+
+## Overlay neighbor-index proof and allocation bound
+
+For a source box (b), the reference scan applies four independent constraints:
+
+- left: maximum `neighbor.right + gap` among boxes with `neighbor.right <= b.left`;
+- right: minimum `neighbor.left - gap` among boxes with `neighbor.left >= b.right`;
+- top: maximum `neighbor.bottom + gap` among boxes with `neighbor.bottom <= b.top`;
+- bottom: minimum `neighbor.top - gap` among boxes with `neighbor.top >= b.bottom`.
+
+Each result depends only on one extremal edge. Sorting all boxes by right, left, bottom, and top once, then binary-searching those four indexes for each source box, yields exactly the same four extrema as scanning every neighbor. The source index is excluded from a boundary candidate so degenerate rectangles retain the reference behavior. This is an exact algorithmic equivalence for finite, ordered rectangle coordinates; generated tests compare outputs directly against the retained reference scan.
+
+- Previous recomputation: O(n²) neighbor scans plus O(n²) temporary neighbor objects per update.
+- Indexed recomputation: O(n log n) sorting/search plus O(n) bounds/result objects.
+- Canvas redraw remains O(n), and does not recompute geometry.
+- 300 seeded generated lists verify exact equality with the reference scan; a 2,000-box case checks bounded output and source containment.
+
+This is a complexity improvement, not a measured 100× runtime claim. Device frame-time and allocation benchmarks remain required.
