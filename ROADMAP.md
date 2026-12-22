@@ -222,4 +222,5 @@ Always fix regressions and security/lifecycle issues before adding major feature
 
 ### SAF provider integration coverage — in progress
 - Branch `test/irisora-saf-provider-instrumentation` adds a test-only provider and instrumentation coverage for cursor/provider failures, the 500/501 entry cap, nested IDs, cancellation propagation, and non-persistence of URI grants.
-- Run #1004 / ID `51109784143`: fast validation passed; Android 14 instrumentation job `157828144998` is running. Do not mark this item complete until Android instrumentation and PR checks pass.
+- Run #1004 / ID `51109784143`: fast validation passed; Android instrumentation was superseded while running by a bounded-wait safety fix in the test provider (not a test failure).
+- Latest run #1007 / ID `51110863629`: fast validation job `157830602603` is queued; Android instrumentation is gated behind it. Do not mark this item complete until Android instrumentation and PR checks pass.
