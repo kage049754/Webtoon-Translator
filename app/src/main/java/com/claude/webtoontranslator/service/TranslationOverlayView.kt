@@ -53,6 +53,7 @@ class TranslationOverlayView(context: Context) : View(context) {
     var fontStyle: String = "normal"
     var backgroundStyle: String = "lens"
 
+    private val repeatedWhitespaceRegex = Regex("\\s{2,}")
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
@@ -214,7 +215,7 @@ class TranslationOverlayView(context: Context) : View(context) {
 
     private fun wrapText(text: String, maxWidth: Float, size: Float): List<String> {
         textPaint.textSize = size
-        val normalized = text.replace(Regex("\\s{2,}"), " ").trim()
+        val normalized = text.replace(repeatedWhitespaceRegex, " ").trim()
         if (normalized.isBlank()) return emptyList()
 
         val cjkText = OverlayTextTokenPolicy.containsCjk(normalized)

@@ -379,7 +379,7 @@ class TextRecognitionManager {
             merged += TextBlockResult(
                 currentTextParts
                     .joinToString(" ")
-                    .replace(Regex("\\s{2,}"), " ")
+                    .let(OcrTextSanitizer::normalize)
                     .trim(),
                 currentBox,
                 confidenceSamples.filter { it > 0f }.average()
