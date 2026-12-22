@@ -51,6 +51,30 @@ class LanguageIdentificationConfidencePolicyTest {
         )
     }
 
+    @Test fun acceptsLowerConfidenceRegionVoteOnlyWithClearMargin() {
+        assertEquals(
+            "fil",
+            LanguageIdentificationConfidencePolicy.select(
+                listOf(
+                    LanguageIdentificationConfidencePolicy.Candidate("fil", 0.38f),
+                    LanguageIdentificationConfidencePolicy.Candidate("en", 0.30f)
+                ),
+                minTopConfidence = LanguageIdentificationPageConsensusPolicy.MIN_REGION_TOP_CONFIDENCE,
+                minConfidenceMargin = LanguageIdentificationPageConsensusPolicy.MIN_REGION_CONFIDENCE_MARGIN
+            )
+        )
+        assertNull(
+            LanguageIdentificationConfidencePolicy.select(
+                listOf(
+                    LanguageIdentificationConfidencePolicy.Candidate("fil", 0.38f),
+                    LanguageIdentificationConfidencePolicy.Candidate("en", 0.35f)
+                ),
+                minTopConfidence = LanguageIdentificationPageConsensusPolicy.MIN_REGION_TOP_CONFIDENCE,
+                minConfidenceMargin = LanguageIdentificationPageConsensusPolicy.MIN_REGION_CONFIDENCE_MARGIN
+            )
+        )
+    }
+
     @Test fun acceptsSingleCandidateAboveThreshold() {
         assertEquals(
             "fil",
