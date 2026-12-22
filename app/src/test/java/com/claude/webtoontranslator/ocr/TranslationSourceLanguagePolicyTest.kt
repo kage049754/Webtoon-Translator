@@ -102,6 +102,17 @@ class TranslationSourceLanguagePolicyTest {
         )
     }
 
+    @Test fun mixedKanaAndHangulRegionDoesNotBorrowEitherPageHint() {
+        assertNull(
+            TranslationSourceLanguagePolicy.resolve(
+                text = "こんにちは 안녕하세요",
+                scriptLanguage = null,
+                pageLanguageHint = "ja",
+                lineLanguageGuess = "ko"
+            )
+        )
+    }
+
     @Test fun missingSignalsRemainUndetermined() {
         assertNull(
             TranslationSourceLanguagePolicy.resolve(
