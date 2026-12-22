@@ -8,6 +8,7 @@ import android.graphics.Typeface
 import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
@@ -148,11 +149,37 @@ class MultilingualOcrFixtureTest {
         val offline = TranslationManager()
         val online = OnlineTranslationManager()
         try {
-            assertEquals("Unexpected offline page language for $texts", expected, offline.detectSourceLanguage(texts))
-            assertEquals("Unexpected online page language for $texts", expected, online.detectSourceLanguage(texts))
+            val offlineLanguage = offline.detectSourceLanguage(texts)
+            val onlineLanguage = online.detectSourceLanguage(texts)
+            val diagnostics = if (offlineLanguage != expected || onlineLanguage != expected) {
+                " Per-region language-ID diagnostics (letter counts and top candidates only; no text): " +
+                    describeRegionCandidates(texts)
+            } else {
+                ""
+            }
+            assertEquals("Unexpected offline page language for $texts.$diagnostics", expected, offlineLanguage)
+            assertEquals("Unexpected online page language for $texts.$diagnostics", expected, onlineLanguage)
         } finally {
             offline.close()
             online.close()
+        }
+    }
+
+    /** Returns confidence metadata only; never includes OCR/sample text in test output. */
+    private suspend fun describeRegionCandidates(texts: List<String>): String {
+        val identifier = LanguageIdentification.getClient()
+        return try {
+            texts.joinToString(separator = "; ") { region ->
+                val candidates = identifier.identifyPossibleLanguages(region).await()
+                    .sortedByDescending { it.confidence }
+                    .take(4)
+                    .joinToString(separator = ",") { candidate ->
+                        "${candidate.languageTag}=${"%.2f".format(Locale.ROOT, candidate.confidence)}"
+                    }
+                "letters=${region.count(Char::isLetter)}[$candidates]"
+            }
+        } finally {
+            identifier.close()
         }
     }
 
