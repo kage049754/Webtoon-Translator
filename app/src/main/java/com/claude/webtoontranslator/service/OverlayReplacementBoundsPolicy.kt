@@ -33,9 +33,7 @@ internal object OverlayReplacementBoundsPolicy {
         require(boxes.all {
             it.left.isFinite() && it.top.isFinite() &&
                 it.right.isFinite() && it.bottom.isFinite() &&
-                it.left <= it.right && it.top <= it.bottom &&
-                it.left >= 0f && it.top >= 0f &&
-                it.right <= viewWidth && it.bottom <= viewHeight
+                it.left <= it.right && it.top <= it.bottom
         })
         if (boxes.isEmpty()) return emptyList()
 
