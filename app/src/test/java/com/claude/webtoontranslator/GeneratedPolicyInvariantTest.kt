@@ -260,6 +260,55 @@ class GeneratedPolicyInvariantTest {
     }
 
     @Test
+    fun indexedOverlayExpansionMatchesReferenceScanForGeneratedInputs() {
+        val random = Random(0x1D3E)
+        repeat(300) { sample ->
+            val width = random.nextInt(100, 2_000).toFloat()
+            val height = random.nextInt(100, 2_000).toFloat()
+            val boxes = List(random.nextInt(1, 80)) {
+                val left = random.nextFloat() * (width - 1f)
+                val top = random.nextFloat() * (height - 1f)
+                val right = left + random.nextFloat() * (width - left)
+                val bottom = top + random.nextFloat() * (height - top)
+                OverlayReplacementBoundsPolicy.Bounds(left, top, right, bottom)
+            }
+            val gap = random.nextInt(0, 9).toFloat()
+            val expected = boxes.mapIndexed { index, box ->
+                OverlayReplacementBoundsPolicy.expand(
+                    box = box,
+                    neighbors = boxes.filterIndexed { otherIndex, _ -> otherIndex != index },
+                    viewWidth = width,
+                    viewHeight = height,
+                    neighborGap = gap
+                )
+            }
+            val actual = OverlayReplacementBoundsPolicy.expandAll(
+                boxes = boxes,
+                viewWidth = width,
+                viewHeight = height,
+                neighborGap = gap
+            )
+            assertEquals("sample=$sample exact reference equivalence", expected, actual)
+        }
+    }
+
+    @Test
+    fun indexedOverlayExpansionHandlesTwoThousandBubbleBoxes() {
+        val boxes = List(2_000) { index ->
+            val left = (index % 100) * 20f
+            val top = (index / 100) * 20f
+            OverlayReplacementBoundsPolicy.Bounds(left, top, left + 12f, top + 12f)
+        }
+        val result = OverlayReplacementBoundsPolicy.expandAll(boxes, 2_100f, 500f)
+        assertEquals(boxes.size, result.size)
+        assertTrue(result.indices.all { index ->
+            result[index].left <= boxes[index].left &&
+                result[index].top <= boxes[index].top &&
+                result[index].right >= boxes[index].right &&
+                result[index].bottom >= boxes[index].bottom
+        })
+    }
+    @Test
     fun replacementPatchDoesNotCollideWithDiagonalOrOtherSeparateNeighbors() {
         val box = OverlayReplacementBoundsPolicy.Bounds(50f, 50f, 80f, 70f)
         val diagonal = OverlayReplacementBoundsPolicy.Bounds(82f, 72f, 100f, 90f)
