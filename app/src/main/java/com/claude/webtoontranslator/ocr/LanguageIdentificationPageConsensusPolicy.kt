@@ -8,6 +8,18 @@ internal object LanguageIdentificationPageConsensusPolicy {
     const val MIN_TOTAL_LETTERS = 16
     const val MIN_REGION_TOP_CONFIDENCE = 0.25f
     const val MIN_REGION_CONFIDENCE_MARGIN = 0.05f
+    const val SHORT_REGION_MAX_LETTERS = 8
+    const val SHORT_REGION_MIN_TOP_CONFIDENCE = 0.85f
+
+    /** Short OCR fragments need much stronger evidence than longer dialogue. */
+    fun minimumTopConfidenceForRegion(letterCount: Int): Float {
+        require(letterCount >= 0)
+        return if (letterCount <= SHORT_REGION_MAX_LETTERS) {
+            SHORT_REGION_MIN_TOP_CONFIDENCE
+        } else {
+            MIN_REGION_TOP_CONFIDENCE
+        }
+    }
 
     data class Candidate(
         val languageCode: String,

@@ -143,7 +143,7 @@ Record device model, Android version/build, stop mechanism, and observed result.
 ## Multilingual page-language identification
 
 - Page context uses up to six independent OCR-region samples, evenly distributed across reading order; it does not concatenate multiple dialogue regions into one language-identification input.
-- A page hint requires at least two confident region estimates, at least 16 letters in total, and unanimous language agreement. A confident disagreement returns no page hint so short lines are not assigned the dominant language of a mixed-language page.
+- A page hint requires at least two confident region estimates, at least 16 letters in total, and unanimous language agreement. Regions with 8 or fewer letters require at least 0.85 top confidence; longer regions use the 0.25 threshold with a 0.05 confidence margin. Tags that cannot normalize to a language supported by that translation path are excluded from voting. A confident disagreement returns no page hint so short lines are not assigned the dominant language of a mixed-language page.
 - Han-dominant regions remain ambiguous unless Kana/Hangul identifies Japanese/Korean; a region containing both Kana and Hangul does not force either language.
 - Android 14 fixtures exercise Spanish, Filipino, Indonesian, French, Hindi, Japanese, mixed Spanish/French, mixed Japanese/Spanish, and Han-only ambiguity through both offline and online managers.
 - Physical multilingual-comic pages, OCR region ordering, low-end-device latency, and language-ID accuracy remain separate manual/benchmark work.

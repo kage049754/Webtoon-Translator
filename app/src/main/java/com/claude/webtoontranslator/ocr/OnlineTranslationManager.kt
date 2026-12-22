@@ -15,7 +15,6 @@ import org.json.JSONObject
 import java.net.URL
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
-import java.util.Locale
 
 class OnlineTranslationManager {
 
@@ -86,14 +85,15 @@ class OnlineTranslationManager {
                     } else {
                         identifyLanguageTag(
                             sample,
-                            minTopConfidence = LanguageIdentificationPageConsensusPolicy.MIN_REGION_TOP_CONFIDENCE,
+                            minTopConfidence = LanguageIdentificationPageConsensusPolicy
+                            .minimumTopConfidenceForRegion(sample.count(Char::isLetter)),
                             minConfidenceMargin = LanguageIdentificationPageConsensusPolicy.MIN_REGION_CONFIDENCE_MARGIN
                         )
                     }
                     ?: continue
 
-                val canonicalCode = normalizeLanguage(detected)
-                    ?: detected.substringBefore('-').lowercase(Locale.ROOT)
+                // Only language tags accepted by this provider may cast a page vote.
+                val canonicalCode = normalizeLanguage(detected) ?: continue
                 candidates += LanguageIdentificationPageConsensusPolicy.Candidate(
                     languageCode = canonicalCode,
                     letterCount = sample.count(Char::isLetter)

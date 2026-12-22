@@ -22,6 +22,7 @@ class OfflineTranslationLanguagePolicyTest {
     fun excludesTargetLanguageAndUnsupportedScripts() {
         assertNull(OfflineTranslationLanguagePolicy.normalizeSourceCode("en-US", supported))
         assertNull(OfflineTranslationLanguagePolicy.normalizeSourceCode("ar", supported))
+        assertNull(OfflineTranslationLanguagePolicy.normalizeSourceCode("ar-Latn", supported))
         assertNull(OfflineTranslationLanguagePolicy.normalizeSourceCode("und", supported))
         assertNull(OfflineTranslationLanguagePolicy.normalizeSourceCode(null, supported))
     }

@@ -16,7 +16,6 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
-import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -118,14 +117,15 @@ class TranslationManager {
                 } else {
                     identifyLanguageTag(
                         sample,
-                        minTopConfidence = LanguageIdentificationPageConsensusPolicy.MIN_REGION_TOP_CONFIDENCE,
+                        minTopConfidence = LanguageIdentificationPageConsensusPolicy
+                            .minimumTopConfidenceForRegion(sample.count(Char::isLetter)),
                         minConfidenceMargin = LanguageIdentificationPageConsensusPolicy.MIN_REGION_CONFIDENCE_MARGIN
                     )
                 }
                 ?: continue
 
-            val canonicalCode = normalizeDetectedLanguageCode(detected)
-                ?: detected.substringBefore('-').lowercase(Locale.ROOT)
+            // Unsupported language tags must not cast a page-consensus vote.
+            val canonicalCode = normalizeDetectedLanguageCode(detected) ?: continue
             candidates += LanguageIdentificationPageConsensusPolicy.Candidate(
                 languageCode = canonicalCode,
                 letterCount = sample.count(Char::isLetter)

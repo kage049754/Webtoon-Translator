@@ -5,6 +5,17 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LanguageIdentificationPageConsensusPolicyTest {
+    @Test fun requiresStrongerConfidenceForShortOcrRegions() {
+        assertEquals(
+            LanguageIdentificationPageConsensusPolicy.SHORT_REGION_MIN_TOP_CONFIDENCE,
+            LanguageIdentificationPageConsensusPolicy.minimumTopConfidenceForRegion(8)
+        )
+        assertEquals(
+            LanguageIdentificationPageConsensusPolicy.MIN_REGION_TOP_CONFIDENCE,
+            LanguageIdentificationPageConsensusPolicy.minimumTopConfidenceForRegion(9)
+        )
+    }
+
     @Test fun returnsHintOnlyWhenIndependentRegionsAgree() {
         assertEquals(
             "es",
