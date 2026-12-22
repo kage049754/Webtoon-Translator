@@ -46,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -147,6 +148,9 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     var cropStart by remember(image) { mutableStateOf<Offset?>(null) }
     var cropEnd by remember(image) { mutableStateOf<Offset?>(null) }
     var translations by remember { mutableStateOf<List<StudioTranslation>>(emptyList()) }
+    // OCR text, bounds, and translations are retained only while this dialog is open.
+    var archiveTranslationsByPage by remember { mutableStateOf<Map<Int, List<StudioTranslation>>>(emptyMap()) }
+    var batchProgress by remember { mutableStateOf<EphemeralBatchProgress?>(null) }
     var termOverrides by remember { mutableStateOf<List<SessionTermOverride>>(emptyList()) }
     var translatedTermInput by remember { mutableStateOf("") }
     var preferredWordingInput by remember { mutableStateOf("") }
@@ -231,7 +235,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                 currentCoroutineContext().ensureActive()
                 if (!acceptPendingBitmap(decoded)) return@launch
                 archivePageIndex = pageIndex
-                translations = emptyList()
+                translations = archiveTranslationsByPage[pageIndex].orEmpty()
                 cropMode = false
                 cropStart = null
                 cropEnd = null
@@ -254,13 +258,198 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     }
 
     fun refreshDisplayedTranslations(overrides: List<SessionTermOverride>) {
-        translations = translations.map { item ->
-            item.copy(
-                translatedText = SessionTerminologyPolicy.apply(
-                    item.rawTranslatedText,
-                    overrides
+        fun applyOverrides(items: List<StudioTranslation>): List<StudioTranslation> =
+            items.map { item ->
+                item.copy(
+                    translatedText = SessionTerminologyPolicy.apply(
+                        item.rawTranslatedText,
+                        overrides
+                    )
                 )
-            )
+            }
+        translations = applyOverrides(translations)
+        archiveTranslationsByPage = archiveTranslationsByPage.mapValues { (_, items) ->
+            applyOverrides(items)
+        }
+    }
+
+
+    /**
+     * Reuses the same offline OCR/translation pipeline for one page. The caller
+     * owns the bitmap and must release it before decoding the next archive page.
+     */
+    suspend fun recognizeAndTranslatePage(sourceImage: Bitmap): Pair<List<StudioTranslation>, String> {
+        val blocks = bitmapRetainer.withLease(sourceImage) {
+            withContext(Dispatchers.Default) {
+                val mapping = OcrBitmapScalePolicy.forDimensions(
+                    sourceImage.width,
+                    sourceImage.height,
+                    performanceMode
+                )
+                val ocrBitmap = mapping?.let {
+                    Bitmap.createScaledBitmap(
+                        sourceImage,
+                        it.targetWidth,
+                        it.targetHeight,
+                        true
+                    )
+                } ?: sourceImage
+                try {
+                    val recognized = recognizer.recognize(
+                        ocrBitmap,
+                        performanceMode = performanceMode
+                    )
+                    mapping?.let { scale ->
+                        recognized.map { block ->
+                            val bounds = scale.restore(
+                                OcrBitmapRect(
+                                    block.boundingBox.left,
+                                    block.boundingBox.top,
+                                    block.boundingBox.right,
+                                    block.boundingBox.bottom
+                                )
+                            )
+                            block.copy(
+                                boundingBox = Rect(
+                                    bounds.left,
+                                    bounds.top,
+                                    bounds.right,
+                                    bounds.bottom
+                                )
+                            )
+                        }
+                    } ?: recognized
+                } finally {
+                    if (ocrBitmap !== sourceImage && !ocrBitmap.isRecycled) {
+                        ocrBitmap.recycle()
+                    }
+                }
+            }
+        }
+        currentCoroutineContext().ensureActive()
+        if (blocks.isEmpty()) {
+            return emptyList<StudioTranslation>() to "No readable text was detected in this page."
+        }
+
+        val pageLanguageHint = selectedSourceLanguageOverride
+            ?: withContext(Dispatchers.Default) {
+                translator.detectSourceLanguage(blocks.map { it.text })
+            }
+        val results = withContext(Dispatchers.Default) {
+            coroutineScope {
+                blocks.map { block ->
+                    async {
+                        val translated = translator.detectAndTranslate(
+                            block.text,
+                            pageLanguageHint,
+                            selectedSourceLanguageOverride
+                        )
+                        val backgroundColor = bitmapRetainer.withLease(sourceImage) {
+                            TranslationOverlayView.sampleBackgroundColor(sourceImage, block.boundingBox)
+                        }
+                        StudioTranslation(
+                            sourceText = block.text,
+                            translatedText = SessionTerminologyPolicy.apply(
+                                translated?.translatedText,
+                                termOverrides
+                            ),
+                            bounds = Rect(block.boundingBox),
+                            rawTranslatedText = translated?.translatedText,
+                            sourceLanguage = translated?.sourceLanguage ?: pageLanguageHint,
+                            backgroundColor = backgroundColor
+                        )
+                    }
+                }.awaitAll()
+            }
+        }
+        val message = when {
+            results.any { it.translatedText != null } ->
+                "Translated using installed on-device models. No content was uploaded."
+            selectedSourceLanguageOverride != null ->
+                "Source language set to ${languageDisplayName(selectedSourceLanguageOverride) ?: selectedSourceLanguageOverride}, but its offline model is not installed. Install it in Settings."
+            pageLanguageHint == "en" ->
+                "The page appears to be English already. Review the recognized text below if that detection looks wrong."
+            pageLanguageHint != null ->
+                "Detected ${languageDisplayName(pageLanguageHint) ?: pageLanguageHint}, but no installed offline model translated the text. Install that source-language model in Settings."
+            else ->
+                "Text was detected, but its source language could not be identified confidently. Review the OCR text below; short lines use page context."
+        }
+        return results to message
+    }
+
+    fun clearBatchPageBitmap() {
+        image = null
+        sessionImage.getAndSet(null)?.let(::retireOwnedBitmap)
+    }
+
+    fun translateAllArchivePages() {
+        val uri = archiveUri ?: return
+        val pages = archiveIndex?.pages ?: return
+        if (isBusy || pages.isEmpty()) return
+
+        activeJob?.cancel()
+        activeJob = scope.launch {
+            isBusy = true
+            batchProgress = EphemeralBatchProgressPolicy.create(0, pages.size)
+            archiveTranslationsByPage = emptyMap()
+            translations = emptyList()
+            clearBatchPageBitmap()
+            try {
+                // Let Compose release its preview lease before the first archive decode.
+                withFrameNanos { }
+                for ((pageIndex, page) in pages.withIndex()) {
+                    currentCoroutineContext().ensureActive()
+                    statusMessage = "Translating archive page ${pageIndex + 1} of ${pages.size}…"
+                    val decoded = ComicArchiveSessionImporter.decodePage(
+                        context = context,
+                        uri = uri,
+                        page = page,
+                        onDecoded = ::registerPendingBitmap
+                    )
+                    currentCoroutineContext().ensureActive()
+                    if (!acceptPendingBitmap(decoded)) {
+                        throw CancellationException("Archive session ended during batch translation")
+                    }
+                    archivePageIndex = pageIndex
+                    val (pageResults, pageMessage) = recognizeAndTranslatePage(decoded)
+                    currentCoroutineContext().ensureActive()
+                    archiveTranslationsByPage = archiveTranslationsByPage + (pageIndex to pageResults)
+                    translations = pageResults
+                    batchProgress = EphemeralBatchProgressPolicy.create(pageIndex + 1, pages.size)
+                    statusMessage = "Page ${pageIndex + 1} of ${pages.size}: $pageMessage"
+                    if (pageIndex < pages.lastIndex) {
+                        clearBatchPageBitmap()
+                        // The previous preview lease is released before the next page is decoded.
+                        withFrameNanos { }
+                    }
+                }
+                statusMessage = "Batch complete: ${pages.size} pages translated. Results remain only in this open session."
+            } catch (cancelled: CancellationException) {
+                discardPendingImport()
+                clearBatchPageBitmap()
+                translations = emptyList()
+                archiveTranslationsByPage = emptyMap()
+                if (!sessionClosed.get()) {
+                    statusMessage = "Batch cancelled. Partial page results and temporary page data were discarded."
+                }
+                throw cancelled
+            } catch (_: OutOfMemoryError) {
+                discardPendingImport()
+                clearBatchPageBitmap()
+                translations = emptyList()
+                archiveTranslationsByPage = emptyMap()
+                statusMessage = "Batch stopped because memory was low. Partial results were discarded; try a smaller archive or Fast mode."
+            } catch (_: Exception) {
+                discardPendingImport()
+                clearBatchPageBitmap()
+                translations = emptyList()
+                archiveTranslationsByPage = emptyMap()
+                statusMessage = "Batch stopped before completion. Partial results were discarded; check the archive and try again."
+            } finally {
+                batchProgress = null
+                isBusy = false
+                activeJob = null
+            }
         }
     }
 
@@ -303,7 +492,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                         selectedSourceLanguageOverride
                     )
                 }
-                translations = translations.mapIndexed { itemIndex, item ->
+                val updatedTranslations = translations.mapIndexed { itemIndex, item ->
                     if (itemIndex == index && item.sourceText == sourceText) {
                         item.copy(
                             rawTranslatedText = result?.translatedText,
@@ -316,6 +505,11 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                     } else {
                         item
                     }
+                }
+                translations = updatedTranslations
+                if (archiveIndex != null) {
+                    archiveTranslationsByPage = archiveTranslationsByPage +
+                        (archivePageIndex to updatedTranslations)
                 }
                 statusMessage = if (result?.translatedText.isNullOrBlank()) {
                     "No installed offline model could translate that correction. Check installed language models."
@@ -380,6 +574,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                     archiveDisplayName = null
                     archivePageIndex = 0
                     translations = emptyList()
+                    archiveTranslationsByPage = emptyMap()
                     statusMessage = "Image ready. Nothing has been saved."
                 } catch (cancelled: CancellationException) {
                     discardPendingImport()
@@ -420,6 +615,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                     archiveDisplayName = indexed.displayName
                     archivePageIndex = 0
                     translations = emptyList()
+                    archiveTranslationsByPage = emptyMap()
                     cropMode = false
                     cropStart = null
                     cropEnd = null
@@ -534,6 +730,33 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                 enabled = !isBusy && archivePageIndex < currentArchive.pages.lastIndex,
                                 modifier = Modifier.weight(1f)
                             ) { Text("Next") }
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                if (batchProgress != null) {
+                                    activeJob?.cancel()
+                                } else {
+                                    translateAllArchivePages()
+                                }
+                            },
+                            enabled = batchProgress != null || (!isBusy && currentArchive.pages.isNotEmpty()),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                if (batchProgress != null) {
+                                    "Cancel batch"
+                                } else {
+                                    "Translate all ${currentArchive.pages.size} pages"
+                                }
+                            )
+                        }
+                        batchProgress?.let { progress ->
+                            Text(
+                                "Batch progress: ${progress.completedPages} / ${progress.totalPages} pages",
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
 
@@ -830,6 +1053,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                 currentCoroutineContext().ensureActive()
                                                 if (!acceptPendingBitmap(croppedBitmap)) return@launch
                                                 translations = emptyList()
+                                                archiveTranslationsByPage = archiveTranslationsByPage - archivePageIndex
                                                 previewTransform = ImagePreviewTransformPolicy.reset()
                                                 cropMode = false
                                                 cropStart = null
@@ -890,7 +1114,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                     OutlinedTextField(
                                         value = item.sourceText,
                                         onValueChange = { editedText ->
-                                            translations = translations.mapIndexed { itemIndex, current ->
+                                            val updatedTranslations = translations.mapIndexed { itemIndex, current ->
                                                 if (itemIndex == index) {
                                                     current.copy(
                                                         sourceText = editedText,
@@ -900,6 +1124,11 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                 } else {
                                                     current
                                                 }
+                                            }
+                                            translations = updatedTranslations
+                                            if (archiveIndex != null) {
+                                                archiveTranslationsByPage = archiveTranslationsByPage +
+                                                    (archivePageIndex to updatedTranslations)
                                             }
                                         },
                                         label = { Text("Recognized text (editable)") },
@@ -1063,105 +1292,13 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                 isBusy = true
                                 statusMessage = "Reading text and translating with installed offline models…"
                                 try {
-                                    val blocks = bitmapRetainer.withLease(currentImage) {
-                                        withContext(Dispatchers.Default) {
-                                            val mapping = OcrBitmapScalePolicy.forDimensions(
-                                                currentImage.width,
-                                                currentImage.height,
-                                                performanceMode
-                                            )
-                                            val ocrBitmap = mapping?.let {
-                                                Bitmap.createScaledBitmap(
-                                                    currentImage,
-                                                    it.targetWidth,
-                                                    it.targetHeight,
-                                                    true
-                                                )
-                                            } ?: currentImage
-                                            try {
-                                                val recognized = recognizer.recognize(
-                                                    ocrBitmap,
-                                                    performanceMode = performanceMode
-                                                )
-                                                mapping?.let { scale ->
-                                                    recognized.map { block ->
-                                                        val bounds = scale.restore(
-                                                            OcrBitmapRect(
-                                                                block.boundingBox.left,
-                                                                block.boundingBox.top,
-                                                                block.boundingBox.right,
-                                                                block.boundingBox.bottom
-                                                            )
-                                                        )
-                                                        block.copy(
-                                                            boundingBox = Rect(
-                                                                bounds.left,
-                                                                bounds.top,
-                                                                bounds.right,
-                                                                bounds.bottom
-                                                            )
-                                                        )
-                                                    }
-                                                } ?: recognized
-                                            } finally {
-                                                if (ocrBitmap !== currentImage && !ocrBitmap.isRecycled) {
-                                                    ocrBitmap.recycle()
-                                                }
-                                            }
-                                        }
+                                    val (results, message) = recognizeAndTranslatePage(currentImage)
+                                    translations = results
+                                    if (archiveIndex != null) {
+                                        archiveTranslationsByPage = archiveTranslationsByPage +
+                                            (archivePageIndex to results)
                                     }
-                                    if (blocks.isEmpty()) {
-                                        translations = emptyList()
-                                        statusMessage = "No readable text was detected in this image."
-                                    } else {
-                                        val pageLanguageHint = selectedSourceLanguageOverride
-                                            ?: withContext(Dispatchers.Default) {
-                                                translator.detectSourceLanguage(blocks.map { it.text })
-                                            }
-                                        // Fan out the independent bubbles, while TranslationManager's
-                                        // two-slot gate bounds native ML Kit work on lower-memory devices.
-                                        // awaitAll preserves OCR order and shares page context for short lines.
-                                        val results = withContext(Dispatchers.Default) {
-                                            coroutineScope {
-                                                blocks.map { block ->
-                                                    async {
-                                                        val translated = translator.detectAndTranslate(
-                                                            block.text,
-                                                            pageLanguageHint,
-                                                            selectedSourceLanguageOverride
-                                                        )
-                                                        val backgroundColor = bitmapRetainer.withLease(currentImage) {
-                                                            TranslationOverlayView.sampleBackgroundColor(currentImage, block.boundingBox)
-                                                        }
-                                                        StudioTranslation(
-                                                            sourceText = block.text,
-                                                            translatedText = SessionTerminologyPolicy.apply(
-                                                                translated?.translatedText,
-                                                                termOverrides
-                                                            ),
-                                                            bounds = Rect(block.boundingBox),
-                                                            rawTranslatedText = translated?.translatedText,
-                                                            sourceLanguage = translated?.sourceLanguage ?: pageLanguageHint,
-                                                            backgroundColor = backgroundColor
-                                                        )
-                                                    }
-                                                }.awaitAll()
-                                            }
-                                        }
-                                        translations = results
-                                        statusMessage = when {
-                                            results.any { it.translatedText != null } ->
-                                                "Translated using installed on-device models. No content was uploaded."
-                                            selectedSourceLanguageOverride != null ->
-                                                "Source language set to ${languageDisplayName(selectedSourceLanguageOverride) ?: selectedSourceLanguageOverride}, but its offline model is not installed. Install it in Settings."
-                                            pageLanguageHint == "en" ->
-                                                "The page appears to be English already. Review the recognized text below if that detection looks wrong."
-                                            pageLanguageHint != null ->
-                                                "Detected ${languageDisplayName(pageLanguageHint) ?: pageLanguageHint}, but no installed offline model translated the text. Install that source-language model in Settings."
-                                            else ->
-                                                "Text was detected, but its source language could not be identified confidently. Review the OCR text below; short lines use page context."
-                                        }
-                                    }
+                                    statusMessage = message
                                 } catch (cancelled: CancellationException) {
                                     if (!sessionClosed.get()) {
                                         statusMessage = "Processing cancelled. Your page remains in this temporary session."

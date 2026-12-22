@@ -541,3 +541,34 @@ This is a resume checkpoint, not a handoff. Do not claim background execution af
 - Acceptance criteria: process archive pages sequentially with a strict one-decoded-page-at-a-time memory bound; use existing OCR and offline translation flows; keep page OCR/translation results only in the active studio session; expose per-page progress and cancellation; never persist a resumable queue, page images, OCR text, or translations; cancellation/close must release the active bitmap and discard all session results.
 - Before implementing, reread GODHOOD.md, ARISE.md, ROADMAP.md, and this checkpoint; inspect current studio/archive APIs and add pure policy + instrumentation coverage for ordering, cancellation, and page-result cleanup. Then commit one logical batch and require real CI results.
 - Physical-device picker/navigation, large-archive cancellation, memory/performance, TalkBack, and OEM lifecycle checks remain unverified.
+
+
+## ARISE checkpoint — verified archive APK and batch continuation — 2026-12-22 22:48 +08:00
+
+### Verified archive milestone APK
+- Independent milestone run #940 / ID `50999001637` on `feature/irisora-ephemeral-batch-translation`, commit `ffa9cb007334597cdcbf55ce50d44626bd8eef97`: **success** for fast unit validation, zero-retention guard, Android 14 instrumentation, debug APK assembly, checksum verification, and artifact upload.
+- Android instrumentation job `157448154301` passed; fast validation job `157447307418` passed; APK job `157451025516` passed.
+- APK artifact `irisora-debug-apk`, ID `17521089847`, ZIP size 62,725,329 bytes, expiry 2027-01-05, ZIP SHA-256 `c3d51017d3411390aa5b21a98f90dde3f6ecb81c7efb87cd97c826a244805a3f`.
+- Downloaded ZIP and verified archive integrity. Extracted `app-debug.apk`: 124,182,851 bytes; SHA-256 `f7aa92581a7c7211dd70f8ed007259fd5f3d4242268fdfe62bd89c3a9fc017e1`; matches the workflow APK checksum log. APK ZIP integrity test passed. Artifact download was independently verified in the current session.
+- Downloaded artifact is available in the current tool container at `/mnt/data/irisora-debug-run-940.apk`; ZIP at `/mnt/data/irisora-debug-apk-run-940.zip`. These are working-container verification files, not a claim of physical-device installation.
+
+### Duplicate milestone retry and checkpoint validation
+- Run #941 / ID `51084023574` on branch `feature/irisora-multi-page-ephemeral-batch`, head `ffa9cb007334597cdcbf55ce50d44626bd8eef97`, initially failed Android 14 instrumentation because Maven Central returned HTTP 429 for jspecify after five retries. Unit tests and zero-retention guard passed. The failed job was rerun as job `157744545882`, but the rerun was **cancelled** after a newer checkpoint push superseded it; this is not an instrumentation assertion failure. No APK artifact was produced by run #941.
+- This checkpoint commit was pushed to both feature/integration refs: `f60355e3a34cfe43ce8d4a22e53f65eec9203def`.
+- Run #942 / ID `51086548576` on `improve/irisora-overlay-polish`: fast validation job `157745147630` **success**; Android 14 instrumentation job `157746299552` last observed **in_progress** at 2026-12-22 22:48 +08:00.
+- Run #943 / ID `51086667145` on `feature/irisora-multi-page-ephemeral-batch`: fast validation job `157745622197` last observed **in_progress** at 2026-12-22 22:48 +08:00. Android 14 job is pending its dependency on fast validation.
+- Exact next action: inspect runs #942/#943 and their jobs until terminal; read logs for any failure. If either fails only because of Maven Central 429, rerun failed jobs after confirming the root cause; otherwise repair the actual code/configuration failure. Record both terminal outcomes before starting another integration push.
+
+### Multi-page batch implementation checkpoint
+- Intended active feature branch: `feature/irisora-ephemeral-batch-translation`; it was fast-forwarded from archive commit `ffa9cb007334597cdcbf55ce50d44626bd8eef97` to checkpoint commit `f60355e3a34cfe43ce8d4a22e53f65eec9203def` without force-pushing.
+- Multi-page batch implementation has **not yet been committed or verified**. The next code batch should add sequential archive-page OCR/translation, per-page progress and cancellation, session-only per-page text/bounds/results, and strict one-decoded-page-at-a-time bitmap ownership. Cancel must discard partial batch result metadata; close must release the active bitmap and all session results. No resumable queue or persistent content is permitted.
+- Existing single-page OCR flow should be extracted/reused rather than duplicated. Keep the existing two-slot ML Kit translation gate; process pages sequentially and retain only page result metadata, not decoded bitmaps. Add focused policy tests and Android instrumentation for batch progress/cancellation/session cleanup before PR creation.
+- No source-code changes were made in this checkpoint beyond documentation. Physical-device archive picker/navigation, large archive memory/cancellation, TalkBack, and OEM lifecycle verification remain outstanding.
+
+
+### Follow-up checkpoint — duplicate validation runs — 2026-12-22 22:49 +08:00
+- Run #942 / ID `51086548576`, integration branch, commit `f60355e3a34cfe43ce8d4a22e53f65eec9203def`: fast validation job `157745147630` **success**; Android 14 job `157746299552` remained **in_progress** at last observation.
+- Run #943 / ID `51086667145`, duplicate feature branch `feature/irisora-multi-page-ephemeral-batch`, same commit: fast validation job `157745622197` remained **in_progress** at last observation.
+- Run #944 / ID `51087068084`, active feature branch, same commit: all jobs were **cancelled** after a newer checkpoint commit superseded this run. This was supersession, not a test failure.
+- Run #945 / ID `51087321999`, active feature branch, checkpoint commit `08875556c297fe3dadbc8c5abaffb9a546cc2d4f`: fast validation job `157748056390` was **queued** at last observation. This is a documentation-only checkpoint push; it is not a product-code validation result.
+- Exact next action: poll #942 job `157746299552`, #943 job `157745622197`, and #945 job `157748056390` until terminal. Record the actual conclusions. Avoid another push to the same branch while these jobs are active; use the verified #940 APK milestone as the current archive APK evidence.
