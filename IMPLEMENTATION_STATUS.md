@@ -631,3 +631,45 @@ This is a resume checkpoint, not a handoff. Do not claim background execution af
 
 ### Older run supersession
 - Runs #952–#954 on \`feature/irisora-local-folder-browsing\` were cancelled by later pushes on the same branch and are superseded. Run #955 is the current head validation.
+
+
+## GODHOOD invariant/performance audit checkpoint — 2026-12-22
+
+### Active implementation batch
+- Working branch: `feature/irisora-invariant-proof-followup`.
+- Latest commit: `28c39edd78ba86b91ec171be32f0e2dd453d4969`.
+- Parent performance branch: `perf/irisora-invariants-and-overlay`, head before follow-up `6d9fef0695eaa44d4400674555857ebeb5b0ec5a`.
+- The performance branch contains earlier focused commits for diagonal overlay collision handling/cached geometry (`d141ca9a2c8267b40825f5dd39f66504a9dc2f80`), precompiled whitespace normalization (`fc4304ea8c165c050eeedfc3e134a518a85de49f`, `6fc7573c08b70c9c72b5325be643f8f406d1b4b1`), generated invariant tests (`976686a970912f732f6b1d0537fe2f0e7f760937`), and bounded OCR tile grids (`6d9fef0695eaa44d4400674555857ebeb5b0ec5a`).
+- Follow-up commit `0c62910efe655ce55a9af4aa48bcac9f10a6967c` repairs integer overflow in OCR tile starts/ends and reading-order center calculation.
+- Follow-up commit `28c39edd78ba86b91ec171be32f0e2dd453d4969` adds explicit large-coordinate counterexamples, generated UTF-8 byte-budget/code-point checks, and 40-page archive ordinal round-trips.
+- Detailed proof sketches, preconditions, counterexamples, performance complexity changes, and remaining obligations are in `INVARIANTS.md`.
+
+### Property/regression coverage
+- Existing generated properties cover image decode sampling, conservative OCR coordinate restoration, tile coverage/count caps, reading-order permutation and clean rows, duplicate OCR script preference, natural folder comparator laws, overlay collision avoidance, capture crop bounds, and identity-based resource retirement.
+- Added generated tests cover mixed Latin/CJK/emoji UTF-8 chunking, plus tile/read-order integer-overflow cases.
+- Added 40 generated archive page round-trips by stable entry ordinal.
+- The tests are deterministic seeded property checks. They are not a machine-checked proof; Android/ML Kit/SAF/runtime obligations remain separate.
+
+### Counterexamples and fixes
+- Tile arithmetic overflow at `Int.MAX_VALUE` dimensions with `maxEdge=1_500_000_000` and `overlap=1`: fixed using subtraction-based termination and bounded end calculation.
+- Reading-order `top + bottom` overflow near `Int.MAX_VALUE`: fixed by Double center arithmetic and Long overlap/height arithmetic.
+- High-overlap tile grids exhausted CI heap in run #970 / ID `51099291314`; bounded tile count to 4,096 before allocation. Follow-up run #975 / ID `51100356290` passed fast validation and Android 14 instrumentation; milestone APK was skipped.
+- A separate first audit branch (`feature/irisora-invariant-property-audit`, commit `fa46817c3fd1227a94975d6f287de2d0fcb68c41`) failed compilation because its duplicate generated test used unsupported `java.util.Random.nextInt(origin,bound)` overloads. It is superseded by the Kotlin-Random property suite on the active follow-up branch and is not the merge candidate.
+
+### Current CI state
+- Run #978 / ID `51101829399` on the bounded-tile parent commit was cancelled by the next push; superseded.
+- Run #979 / ID `51101898955`, head `0c62910efe655ce55a9af4aa48bcac9f10a6967c`: fast-validation job `157799054329` was in progress at last observation.
+- Run #980 / ID `51102120201`, head `28c39edd78ba86b91ec171be32f0e2dd453d4969`: queued at last observation; no jobs returned yet.
+- No APK artifact has been produced by this invariant audit. The next action is to inspect #979 and #980 to terminal, diagnose logs on any failure, and verify the PR-head checks after opening a PR to `improve/irisora-overlay-polish`.
+- Existing #975 success validates the parent performance branch commit, not the new overflow/UTF-8/archive follow-up changes.
+
+### Performance and deletion truth
+- Overlay neighbor geometry no longer rebuilds per frame: redraw is linear in item count; recomputation on item/size changes remains quadratic. Regex compilation is reused; pathological OCR tile grids are capped. No end-to-end 100× benchmark is claimed.
+- No arbitrary half-codebase deletion was made. The existing evidence-based 134-line unused-path removal is documented above; new deletion candidates remain unverified pending call-graph and Android entry-point analysis.
+
+### Exact resume action
+1. Poll workflow #979 / job `157799054329`, then #980 and all resulting jobs.
+2. If unit tests fail, use the exact test/log failure, patch only the failing invariant, commit, and rebuild.
+3. When current branch checks pass, inspect the complete diff and open PR against `improve/irisora-overlay-polish`; wait for PR fast validation and Android 14 instrumentation.
+4. Update this checkpoint with terminal results and then continue the remaining roadmap proof obligations. Physical-device verification is not complete.
+
