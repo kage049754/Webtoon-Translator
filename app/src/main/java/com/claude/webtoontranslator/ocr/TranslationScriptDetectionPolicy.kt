@@ -7,7 +7,19 @@ package com.claude.webtoontranslator.ocr
  * confidence-aware language identification resolve it instead of guessing.
  */
 internal object TranslationScriptDetectionPolicy {
+    fun hasMixedKanaAndHangul(text: String): Boolean {
+        var hasKana = false
+        var hasHangul = false
+        for (character in text) {
+            if (character in '\u3040'..'\u30FF') hasKana = true
+            if (character in '\uAC00'..'\uD7AF') hasHangul = true
+            if (hasKana && hasHangul) return true
+        }
+        return false
+    }
+
     fun detectLanguageCode(text: String): String? {
+        if (hasMixedKanaAndHangul(text)) return null
         var japanese = 0
         var korean = 0
 
