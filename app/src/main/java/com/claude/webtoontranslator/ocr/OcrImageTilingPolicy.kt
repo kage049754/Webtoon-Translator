@@ -28,14 +28,14 @@ internal object OcrImageTilingPolicy {
 
         val horizontalStarts = starts(width, maxEdge, overlap)
         val verticalStarts = starts(height, maxEdge, overlap)
-        return buildList(horizontalStarts.size * verticalStarts.size) {
+        return buildList {
             verticalStarts.forEach { top ->
                 horizontalStarts.forEach { left ->
                     add(OcrImageTileBounds(
                         left = left,
                         top = top,
-                        right = minOf(width, left + maxEdge),
-                        bottom = minOf(height, top + maxEdge)
+                        right = left + minOf(maxEdge, width - left),
+                        bottom = top + minOf(maxEdge, height - top)
                     ))
                 }
             }
@@ -49,7 +49,7 @@ internal object OcrImageTilingPolicy {
             var start = 0
             while (start < length) {
                 add(start)
-                if (start + maxEdge >= length) break
+                if (length - start <= maxEdge) break
                 start += stride
             }
         }

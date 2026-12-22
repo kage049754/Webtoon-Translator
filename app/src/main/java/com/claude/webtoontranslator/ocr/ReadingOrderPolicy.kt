@@ -13,6 +13,9 @@ internal data class ReadingOrderItem<T>(
  * then orders each row in the script's reading direction.
  */
 internal object ReadingOrderPolicy {
+    private fun center(item: ReadingOrderItem<*>): Double =
+        (item.top.toDouble() + item.bottom.toDouble()) / 2.0
+
     fun <T> sort(
         items: List<ReadingOrderItem<T>>,
         rightToLeft: Boolean
@@ -21,7 +24,7 @@ internal object ReadingOrderPolicy {
 
         val rows = mutableListOf<MutableList<ReadingOrderItem<T>>>()
 
-        for (item in items.sortedBy { (it.top + it.bottom) / 2f }) {
+        for (item in items.sortedBy(::center)) {
             var bestRowIndex = -1
             var bestOverlap = 0.35f
 
@@ -51,7 +54,7 @@ internal object ReadingOrderPolicy {
         }
 
         rows.sortBy { row ->
-            row.map { (it.top + it.bottom) / 2f }.average()
+            row.map(::center).average()
         }
 
         return rows.flatMap { row ->
