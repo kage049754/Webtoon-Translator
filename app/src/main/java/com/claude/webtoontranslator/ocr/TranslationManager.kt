@@ -99,16 +99,41 @@ class TranslationManager {
         return translator
     }
 
-    /** Detect once from the combined page text so short speech bubbles can borrow context. */
+    /**
+     * Build a page hint only when independent OCR regions agree. ML Kit's
+     * confidence distribution describes one input string as one language;
+     * combining multilingual bubbles can create false page-wide certainty.
+     */
     suspend fun detectSourceLanguage(texts: List<String>): String? {
-        val sample = LanguageIdentificationSamplePolicy.buildSample(texts)
-        if (sample.isBlank()) return null
-        val scriptLanguage = detectScriptLanguage(sample)
-        if (scriptLanguage != null) return scriptLanguage
-        return TranslationSourceLanguagePolicy.resolvePageHint(
-            sample,
-            identifyLanguageCode(sample)
-        )
+        val samples = LanguageIdentificationSamplePolicy.buildRegionSamples(texts)
+        if (samples.isEmpty()) return null
+
+        val candidates = mutableListOf<LanguageIdentificationPageConsensusPolicy.Candidate>()
+        for (sample in samples) {
+            if (TranslationScriptDetectionPolicy.hasMixedKanaAndHangul(sample)) continue
+            val detected = detectScriptLanguage(sample)
+                ?: if (TranslationScriptDetectionPolicy.isHanDominantWithoutKanaOrHangul(sample)) {
+                    null
+                } else {
+                    identifyLanguageTag(
+                        sample,
+                        minTopConfidence = LanguageIdentificationPageConsensusPolicy
+                            .minimumTopConfidenceForRegion(sample.count(Char::isLetter)),
+                        minConfidenceMargin = LanguageIdentificationPageConsensusPolicy.MIN_REGION_CONFIDENCE_MARGIN
+                    )
+                }
+                ?: continue
+
+            // Unsupported language tags must not cast a page-consensus vote.
+            val canonicalCode = normalizeDetectedLanguageCode(detected) ?: continue
+            candidates += LanguageIdentificationPageConsensusPolicy.Candidate(
+                languageCode = canonicalCode,
+                letterCount = sample.count(Char::isLetter)
+            )
+        }
+
+        return LanguageIdentificationPageConsensusPolicy.select(candidates)
+            ?.let(::normalizeDetectedLanguageCode)
     }
 
     suspend fun detectAndTranslate(
@@ -204,25 +229,31 @@ class TranslationManager {
     private fun detectScriptLanguage(text: String): String? =
         TranslationScriptDetectionPolicy.detectLanguageCode(text)
 
-    private suspend fun identifyLanguageCode(text: String): String? {
-        val detected = try {
-            languageIdentifier.withLease { identifier ->
-                LanguageIdentificationConfidencePolicy.select(
-                    identifier.identifyPossibleLanguages(text).awaitToCompletionOnCancellation()
-                        .map { candidate ->
-                            LanguageIdentificationConfidencePolicy.Candidate(
-                                languageTag = candidate.languageTag,
-                                confidence = candidate.confidence
-                            )
-                        }
-                )
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            null
+    private suspend fun identifyLanguageCode(text: String): String? =
+        normalizeDetectedLanguageCode(identifyLanguageTag(text))
+
+    private suspend fun identifyLanguageTag(
+        text: String,
+        minTopConfidence: Float = LanguageIdentificationConfidencePolicy.MIN_TOP_CONFIDENCE,
+        minConfidenceMargin: Float = LanguageIdentificationConfidencePolicy.MIN_CONFIDENCE_MARGIN
+    ): String? = try {
+        languageIdentifier.withLease { identifier ->
+            LanguageIdentificationConfidencePolicy.select(
+                identifier.identifyPossibleLanguages(text).awaitToCompletionOnCancellation()
+                    .map { candidate ->
+                        LanguageIdentificationConfidencePolicy.Candidate(
+                            languageTag = candidate.languageTag,
+                            confidence = candidate.confidence
+                        )
+                    },
+                minTopConfidence = minTopConfidence,
+                minConfidenceMargin = minConfidenceMargin
+            )
         }
-        return normalizeDetectedLanguageCode(detected)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
     }
 
     private fun normalizeDetectedLanguageCode(code: String?): String? =

@@ -5,14 +5,15 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
-import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,27 +33,58 @@ class MultilingualOcrFixtureTest {
     )
 
     @Test
-    fun identifiesSpanishFromCombinedShortDialogueBubbles() = assertLanguageIdentified(
+    fun identifiesSpanishFromIndependentDialogueRegions() = assertLanguageIdentified(
         listOf("Hola.", "¿Qué haces?", "Tenemos que salir ahora.", "No hay tiempo."),
         expected = "es"
     )
 
     @Test
-    fun identifiesFilipinoFromCombinedShortDialogueBubbles() = assertLanguageIdentified(
+    fun identifiesFilipinoFromIndependentDialogueRegions() = assertLanguageIdentified(
         listOf("Kumusta.", "Nasaan ka?", "Kailangan nating umalis ngayon.", "Wala nang oras."),
-        expected = "fil"
+        expected = "tl"
     )
 
     @Test
-    fun identifiesIndonesianFromCombinedShortDialogueBubbles() = assertLanguageIdentified(
+    fun identifiesIndonesianFromIndependentDialogueRegions() = assertLanguageIdentified(
         listOf("Halo.", "Apa yang kamu lakukan?", "Kita harus pergi sekarang.", "Tidak ada waktu lagi."),
         expected = "id"
     )
 
     @Test
-    fun identifiesFrenchFromCombinedShortDialogueBubbles() = assertLanguageIdentified(
+    fun identifiesFrenchFromIndependentDialogueRegions() = assertLanguageIdentified(
         listOf("Bonjour.", "Où vas-tu?", "Nous devons partir maintenant.", "Il ne reste plus de temps."),
         expected = "fr"
+    )
+
+    @Test
+    fun refusesPageHintWhenSeparateLatinRegionsContainDifferentLanguages() = assertNoPageLanguageHint(
+        listOf(
+            "Hola, ¿cómo estás?",
+            "Tenemos que salir ahora.",
+            "Bonjour, comment ça va?",
+            "Nous devons partir maintenant."
+        )
+    )
+
+    @Test
+    fun refusesPageHintWhenJapaneseAndSpanishRegionsAreMixed() = assertNoPageLanguageHint(
+        listOf(
+            "こんにちは",
+            "ありがとう",
+            "Hola, ¿cómo estás?",
+            "Tenemos que salir ahora."
+        )
+    )
+
+    @Test
+    fun keepsHanOnlyPageLanguageAmbiguous() = assertNoPageLanguageHint(
+        listOf("这是一个测试", "今天天气很好", "漢字文章")
+    )
+
+    @Test
+    fun identifiesJapaneseFromIndependentKanaRegions() = assertLanguageIdentified(
+        listOf("こんにちは", "ありがとう", "今日はいい天気ですね。"),
+        expected = "ja"
     )
 
     @Test
@@ -62,7 +94,7 @@ class MultilingualOcrFixtureTest {
     )
 
     @Test
-    fun identifiesHindiFromCombinedDialogueBubbles() = assertLanguageIdentified(
+    fun identifiesHindiFromIndependentDialogueRegions() = assertLanguageIdentified(
         listOf("नमस्ते।", "आप कैसे हैं?", "मुझे हिंदी में बात करनी है।"),
         expected = "hi"
     )
@@ -112,30 +144,66 @@ class MultilingualOcrFixtureTest {
         }
     }
 
+    /** Uses independent OCR regions and both managers to validate page-level language consensus. */
+    private fun assertLanguageIdentified(texts: List<String>, expected: String) = runBlocking {
+        val offline = TranslationManager()
+        val online = OnlineTranslationManager()
+        try {
+            val offlineLanguage = offline.detectSourceLanguage(texts)
+            val onlineLanguage = online.detectSourceLanguage(texts)
+            val diagnostics = if (offlineLanguage != expected || onlineLanguage != expected) {
+                " Per-region language-ID diagnostics (letter counts and top candidates only; no text): " +
+                    describeRegionCandidates(texts)
+            } else {
+                ""
+            }
+            assertEquals("Unexpected offline page language for $texts.$diagnostics", expected, offlineLanguage)
+            assertEquals("Unexpected online page language for $texts.$diagnostics", expected, onlineLanguage)
+        } finally {
+            offline.close()
+            online.close()
+        }
+    }
+
+    /** Returns confidence metadata only; never includes OCR/sample text in test output. */
+    private suspend fun describeRegionCandidates(texts: List<String>): String {
+        val identifier = LanguageIdentification.getClient()
+        return try {
+            val diagnostics = mutableListOf<String>()
+            for (region in texts) {
+                val identified = identifier.identifyPossibleLanguages(region).await()
+                val candidates = identified
+                    .sortedByDescending { it.confidence }
+                    .take(4)
+                    .joinToString(separator = ",") { candidate ->
+                        "${candidate.languageTag}=${"%.2f".format(Locale.ROOT, candidate.confidence)}"
+                    }
+                diagnostics += "letters=${region.count(Char::isLetter)}[$candidates]"
+            }
+            diagnostics.joinToString(separator = "; ")
+        } finally {
+            identifier.close()
+        }
+    }
+
+    private fun assertNoPageLanguageHint(texts: List<String>) = runBlocking {
+        val offline = TranslationManager()
+        val online = OnlineTranslationManager()
+        try {
+            assertNull("Offline manager returned a mixed-page hint for $texts", offline.detectSourceLanguage(texts))
+            assertNull("Online manager returned a mixed-page hint for $texts", online.detectSourceLanguage(texts))
+        } finally {
+            offline.close()
+            online.close()
+        }
+    }
+
     /**
      * Chinese Han-only text is ambiguous to the combined pipeline because
      * Japanese and Chinese both use Han characters. Exercise ML Kit's Chinese
      * recognizer directly so this fixture measures the Chinese model rather
      * than cross-script output from the four-recognizer fusion stage.
      */
-    private fun assertLanguageIdentified(texts: List<String>, expected: String) = runBlocking {
-        val sample = LanguageIdentificationSamplePolicy.buildSample(texts)
-        val identifier = LanguageIdentification.getClient()
-        try {
-            val detected = LanguageIdentificationConfidencePolicy.select(
-                identifier.identifyPossibleLanguages(sample).await().map { candidate ->
-                    LanguageIdentificationConfidencePolicy.Candidate(
-                        languageTag = candidate.languageTag,
-                        confidence = candidate.confidence
-                    )
-                }
-            )
-            assertEquals("Unexpected language for sample: $sample", expected, detected)
-        } finally {
-            identifier.close()
-        }
-    }
-
     private fun assertChineseModelRecognized(
         text: String,
         expected: List<String>

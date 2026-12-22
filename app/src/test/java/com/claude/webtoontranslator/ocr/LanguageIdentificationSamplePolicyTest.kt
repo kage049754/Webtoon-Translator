@@ -67,6 +67,37 @@ class LanguageIdentificationSamplePolicyTest {
         assertFalse(sample.last().isHighSurrogate())
     }
 
+    @Test fun buildsIndependentNormalizedRegionSamplesWithoutConcatenatingLanguages() {
+        assertEquals(
+            listOf("Hola mundo", "Bonjour tout le monde"),
+            LanguageIdentificationSamplePolicy.buildRegionSamples(
+                listOf("  Hola\n mundo ", "!? 123", "Bonjour\t tout le monde")
+            )
+        )
+    }
+
+    @Test fun boundsRegionRequestsAndSamplesAcrossTheWholePage() {
+        val regions = (1..10).map { "region number $it" }
+        val samples = LanguageIdentificationSamplePolicy.buildRegionSamples(regions)
+
+        assertEquals(LanguageIdentificationSamplePolicy.MAX_PAGE_CONTEXT_REGIONS, samples.size)
+        assertEquals("region number 1", samples.first())
+        assertEquals("region number 10", samples.last())
+        assertTrue(samples.contains("region number 4"))
+        assertTrue(samples.contains("region number 6"))
+    }
+
+    @Test fun truncatesEachRegionIndependentlyWithoutSplittingSurrogatePairs() {
+        val emoji = "\\uD83D\\uDE03"
+        val samples = LanguageIdentificationSamplePolicy.buildRegionSamples(
+            listOf("a".repeat(199) + emoji)
+        )
+
+        assertEquals(1, samples.size)
+        assertTrue(samples.single().length <= LanguageIdentificationSamplePolicy.MAX_REGION_CHARACTERS)
+        assertFalse(samples.single().last().isHighSurrogate())
+    }
+
     @Test fun shortLinesUsePageContextButLongLinesCanIdentifyIndependently() {
         assertTrue(LanguageIdentificationSamplePolicy.shouldUsePageHint("hola"))
         assertTrue(LanguageIdentificationSamplePolicy.shouldUsePageHint("¿Dónde estás?"))

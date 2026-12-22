@@ -19,6 +19,10 @@ internal object TranslationSourceLanguagePolicy {
     ): String? {
         sourceLanguageOverride?.takeIf { it.isNotBlank() }?.let { return it }
 
+        // A mixed Kana/Hangul region is not safely attributable to either
+        // language, so do not borrow a page hint or line guess for it.
+        if (TranslationScriptDetectionPolicy.hasMixedKanaAndHangul(text)) return null
+
         // Clear script ranges (Kana, Hangul, Han) must win over a misleading
         // statistical guess such as "en" from a short line.
         if (!scriptLanguage.isNullOrBlank()) return scriptLanguage
