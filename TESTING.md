@@ -19,6 +19,18 @@ Connect an Android device or start an emulator first. The instrumentation suite 
 
 GitHub Actions executes these fixtures on an Android 14 (API 34) Google APIs x86_64 emulator. The Compose accessibility fixture verifies that Image Translation Studio status messages are exposed as polite live-region announcements; PR #37 run #572 passed this assertion on the Android 14 emulator. The same instrumentation suite also verifies overlay grapheme wrapping for combining marks, emoji ZWJ families, regional-indicator flags, variation selectors, skin-tone modifiers, and supplementary Han characters. The workflow enables KVM when available and allows the emulator's software CPU fallback when it is not. Connected-test reports are uploaded for diagnosis. This verifies the configured emulator environment only; physical-device OCR accuracy, vendor-specific behavior, and TalkBack still require separate device testing.
 
+### Overlay scan-result accessibility (physical device)
+
+Use TalkBack on a physical Android device and trigger each no-overlay outcome without using private comic content:
+
+- No readable OCR text: focus the floating IRISORA button and verify TalkBack announces that no readable text was detected and suggests a sharper image, a larger scan area, or Full OCR mode.
+- Online translation unavailable after text was detected: verify TalkBack announces that text was detected, online translation was unavailable, and suggests checking the connection and target language.
+- Offline translation unavailable after text was detected: verify TalkBack announces that no offline translation was produced and points to the source-language model in Settings.
+- Verify each state is announced after the button's content description changes, and that activating the floating button starts a new scan.
+- Confirm the visible toast and accessible button description agree, do not expose OCR text, and do not persist the scan result.
+
+Record device model, Android version, TalkBack version, and the exact state tested. JVM policy tests and emulator OCR fixtures do not establish physical TalkBack behavior.
+
 ## Lazy language-identification lifecycle
 
 - Verify constructing the offline and online translation managers does not instantiate an ML Kit Language Identifier.
