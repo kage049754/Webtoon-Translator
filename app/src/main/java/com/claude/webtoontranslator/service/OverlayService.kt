@@ -890,7 +890,10 @@ state = State.READY
                 detectedTextCount = adjustedBlocks.size,
                 mode = mode
             )
-            setButtonLabel(statusMessage.label)
+            setButtonLabel(
+                label = statusMessage.label,
+                accessibilityDescription = statusMessage.accessibilityDescription
+            )
             Toast.makeText(this, statusMessage.explanation, Toast.LENGTH_LONG).show()
 
             state = State.READY
@@ -1386,10 +1389,14 @@ state = State.READY
             }
         }
 
-    private fun setButtonLabel(label: String) {
+    private fun setButtonLabel(
+        label: String,
+        accessibilityDescription: String? = null
+    ) {
         buttonView?.let { button ->
             button.text = label
-            button.contentDescription = buttonAccessibilityDescription(label)
+            button.contentDescription = accessibilityDescription
+                ?: buttonAccessibilityDescription(label)
             button.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
         }
     }
