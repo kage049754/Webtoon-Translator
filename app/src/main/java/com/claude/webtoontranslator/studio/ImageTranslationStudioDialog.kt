@@ -732,11 +732,23 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                             ) { Text("Next") }
                         }
                         OutlinedButton(
-                            onClick = { translateAllArchivePages() },
-                            enabled = !isBusy && currentArchive.pages.isNotEmpty(),
+                            onClick = {
+                                if (batchProgress != null) {
+                                    activeJob?.cancel()
+                                } else {
+                                    translateAllArchivePages()
+                                }
+                            },
+                            enabled = batchProgress != null || (!isBusy && currentArchive.pages.isNotEmpty()),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Translate all ${currentArchive.pages.size} pages")
+                            Text(
+                                if (batchProgress != null) {
+                                    "Cancel batch"
+                                } else {
+                                    "Translate all ${currentArchive.pages.size} pages"
+                                }
+                            )
                         }
                         batchProgress?.let { progress ->
                             Text(
