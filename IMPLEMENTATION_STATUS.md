@@ -673,3 +673,5 @@ This is a resume checkpoint, not a handoff. Do not claim background execution af
 3. When current branch checks pass, inspect the complete diff and open PR against `improve/irisora-overlay-polish`; wait for PR fast validation and Android 14 instrumentation.
 4. Update this checkpoint with terminal results and then continue the remaining roadmap proof obligations. Physical-device verification is not complete.
 
+
+- Repository inventory at this checkpoint: 67 production source files (372,369 bytes), 51 test files (137,571 bytes); 37 of 40 policy-like production modules have focused matching tests. The three Android-bound importers still need provider/bitmap ownership instrumentation and are not claimed proven.

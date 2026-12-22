@@ -195,3 +195,7 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - [ ] Complete the Android-bound invariant audit for SAF provider behavior, ML Kit task lifecycle, Compose render leases, process death, and zero-retention at runtime.
 - [ ] Inventory dead-code candidates with call-graph/resource/manifest evidence; remove only proven-unreachable code and verify the full build. Do not target a deletion percentage.
 
+
+- [ ] Add Android instrumentation around `ImageSessionImporter` ownership transfer, cancellation at the dispatcher return boundary, EXIF fallback, and bitmap recycling.
+- [ ] Add a controllable SAF test provider for `LocalFolderSessionImporter`: missing columns, null cursor, provider exception, 500/501 entries, cancellation signal, nested document URI, and no persisted grant.
+- [ ] Add archive importer instrumentation for cancellation before/after decode and verify encoded byte arrays are cleared on success, failure, and cancellation.

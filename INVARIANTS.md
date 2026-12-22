@@ -73,3 +73,10 @@ No arbitrary 50% deletion was performed. Removing half the code by line count is
 - Zero-retention source scanning cannot prove the behavior of framework/provider internals or online provider retention.
 - OCR accuracy, text layout, accessibility/TalkBack, and translation latency require real comic fixtures and device measurements.
 
+
+
+## Source/test inventory cross-check
+
+At head `d39e26cb9bef6c405f866b9e2deba73e15b4f113`, the repository tree contains 67 production files (372,369 bytes) and 51 JVM/instrumentation test files (137,571 bytes). The initial policy-like inventory contains 40 entries: 37 deterministic policy/gate/reader/resource modules have a matching focused test file; the three Android-bound importers (`ComicArchiveSessionImporter`, `ImageSessionImporter`, `LocalFolderSessionImporter`) need provider/bitmap lifecycle instrumentation rather than pretending a JVM policy test proves their framework behavior.
+
+The count is a snapshot, not a quality score. Test-file existence does not prove every branch or concurrency interleaving is covered; the remaining proof obligations above stay open.
