@@ -8,10 +8,34 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import java.io.FilterInputStream
 import java.io.IOException
+import java.io.InputStream
+import kotlin.coroutines.CoroutineContext
 
 /** Ephemeral archive index and page decoder; no URI grant is persisted and no entry is extracted. */
+/**
+ * Makes blocking ZIP reads cancellation-aware at each stream read boundary.
+ * This lets a cancelled page load stop decompressing instead of waiting for
+ * the full archive scan to finish.
+ */
+internal class CancellationAwareArchiveInputStream(
+    input: InputStream,
+    private val coroutineContext: CoroutineContext
+) : FilterInputStream(input) {
+    override fun read(): Int {
+        coroutineContext.ensureActive()
+        return super.read()
+    }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        coroutineContext.ensureActive()
+        return super.read(buffer, offset, length)
+    }
+}
+
 internal object ComicArchiveSessionImporter {
     data class IndexedArchive(
         val displayName: String,
@@ -26,8 +50,11 @@ internal object ComicArchiveSessionImporter {
             "Choose a supported CBZ or ZIP archive"
         }
 
+        val coroutineContext = currentCoroutineContext()
         val archiveIndex = resolver.openInputStream(uri)?.use { input ->
-            ComicArchiveZipReader.index(input)
+            ComicArchiveZipReader.index(
+                CancellationAwareArchiveInputStream(input, coroutineContext)
+            )
         } ?: throw IOException("Archive could not be opened")
         if (archiveIndex.pages.isEmpty()) {
             throw IOException("Archive contains no supported image pages")
@@ -42,8 +69,12 @@ internal object ComicArchiveSessionImporter {
         onDecoded: (Bitmap) -> Unit
     ): Bitmap = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
+        val coroutineContext = currentCoroutineContext()
         val encoded = resolver.openInputStream(uri)?.use { input ->
-            ComicArchiveZipReader.readPage(input, page)
+            ComicArchiveZipReader.readPage(
+                CancellationAwareArchiveInputStream(input, coroutineContext),
+                page
+            )
         } ?: throw IOException("Archive page could not be opened")
 
         var decoded: Bitmap? = null
