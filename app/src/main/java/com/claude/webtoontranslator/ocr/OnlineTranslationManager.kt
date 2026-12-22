@@ -74,11 +74,29 @@ class OnlineTranslationManager {
      */
     suspend fun detectSourceLanguage(texts: List<String>): String? =
         withContext(Dispatchers.IO) {
-            val sample = LanguageIdentificationSamplePolicy.buildSample(texts)
-            if (sample.isBlank()) return@withContext null
-            val scriptLanguage = detectScriptLanguage(sample)
-            if (scriptLanguage != null) return@withContext scriptLanguage
-            TranslationSourceLanguagePolicy.resolvePageHint(sample, identifyLanguage(sample))
+            val samples = LanguageIdentificationSamplePolicy.buildRegionSamples(texts)
+            if (samples.isEmpty()) return@withContext null
+
+            val candidates = mutableListOf<LanguageIdentificationPageConsensusPolicy.Candidate>()
+            for (sample in samples) {
+                val detected = detectScriptLanguage(sample)
+                    ?: if (TranslationScriptDetectionPolicy.isHanDominantWithoutKanaOrHangul(sample)) {
+                        null
+                    } else {
+                        identifyLanguageTag(sample)
+                    }
+                    ?: continue
+
+                val canonicalCode = normalizeLanguage(detected)
+                    ?: detected.substringBefore('-').lowercase(Locale.ROOT)
+                candidates += LanguageIdentificationPageConsensusPolicy.Candidate(
+                    languageCode = canonicalCode,
+                    letterCount = sample.count(Char::isLetter)
+                )
+            }
+
+            LanguageIdentificationPageConsensusPolicy.select(candidates)
+                ?.let(::normalizeLanguage)
         }
 
     suspend fun translate(
@@ -174,25 +192,25 @@ class OnlineTranslationManager {
     private fun normalizeLanguage(code: String?): String? =
         LanguageCodePolicy.normalizeForOnlineProvider(code)
 
-    private suspend fun identifyLanguage(text: String): String? {
-        val detected = try {
-            languageIdentifier.withLease { identifier ->
-                LanguageIdentificationConfidencePolicy.select(
-                    identifier.identifyPossibleLanguages(text).awaitToCompletionOnCancellation()
-                        .map { candidate ->
-                            LanguageIdentificationConfidencePolicy.Candidate(
-                                languageTag = candidate.languageTag,
-                                confidence = candidate.confidence
-                            )
-                        }
-                )
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            null
+    private suspend fun identifyLanguage(text: String): String? =
+        normalizeLanguage(identifyLanguageTag(text))
+
+    private suspend fun identifyLanguageTag(text: String): String? = try {
+        languageIdentifier.withLease { identifier ->
+            LanguageIdentificationConfidencePolicy.select(
+                identifier.identifyPossibleLanguages(text).awaitToCompletionOnCancellation()
+                    .map { candidate ->
+                        LanguageIdentificationConfidencePolicy.Candidate(
+                            languageTag = candidate.languageTag,
+                            confidence = candidate.confidence
+                        )
+                    }
+            )
         }
-        return normalizeLanguage(detected)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
     }
 
     /**
