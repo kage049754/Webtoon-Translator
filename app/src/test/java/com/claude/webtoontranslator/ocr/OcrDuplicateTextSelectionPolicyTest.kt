@@ -55,6 +55,15 @@ class OcrDuplicateTextSelectionPolicyTest {
         assertEquals(first, result)
     }
 
+    @Test fun confidenceDifferenceAtThresholdUsesHigherCandidate() {
+        val result = OcrDuplicateTextSelectionPolicy.choose(
+            first = OcrDuplicateTextSelectionPolicy.Candidate("This longer text is uncertain", 0.74f),
+            second = OcrDuplicateTextSelectionPolicy.Candidate("Hi", 0.80f)
+        )
+
+        assertEquals("Hi", result)
+    }
+
     @Test fun clearConfidenceDifferenceUsesHigherCandidateEvenWhenItIsShorter() {
         val result = OcrDuplicateTextSelectionPolicy.choose(
             first = OcrDuplicateTextSelectionPolicy.Candidate("This is a longer but uncertain recognition", 0.62f),
