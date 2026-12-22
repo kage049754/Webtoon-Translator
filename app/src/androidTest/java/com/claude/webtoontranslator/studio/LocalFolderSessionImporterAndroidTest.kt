@@ -1,6 +1,7 @@
 package com.claude.webtoontranslator.studio
 
 import android.net.Uri
+import android.os.Bundle
 import android.provider.DocumentsContract
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -29,7 +30,7 @@ class LocalFolderSessionImporterAndroidTest {
 
     @Before
     fun resetProvider() {
-        FakeSafDocumentsProvider.reset()
+        context.contentResolver.call(treeUri, "reset", null, null)
     }
 
     @Test
@@ -43,7 +44,7 @@ class LocalFolderSessionImporterAndroidTest {
 
     @Test
     fun nullRootAndChildCursorsBecomeReadableIoFailures() {
-        FakeSafDocumentsProvider.mode = FakeSafDocumentsProvider.Mode.NULL_CURSOR
+        configure(FakeSafDocumentsProvider.Mode.NULL_CURSOR)
         assertThrowsIOException {
             runBlocking { LocalFolderSessionImporter.rootLocation(context, treeUri) }
         }
@@ -60,7 +61,7 @@ class LocalFolderSessionImporterAndroidTest {
 
     @Test
     fun providerExceptionsPropagateAndMissingRequiredColumnsFailSafely() {
-        FakeSafDocumentsProvider.mode = FakeSafDocumentsProvider.Mode.THROW
+        configure(FakeSafDocumentsProvider.Mode.THROW)
         try {
             runBlocking {
                 LocalFolderSessionImporter.listChildren(
@@ -74,7 +75,7 @@ class LocalFolderSessionImporterAndroidTest {
             assertEquals("simulated SAF provider failure", failure.message)
         }
 
-        FakeSafDocumentsProvider.mode = FakeSafDocumentsProvider.Mode.MISSING_REQUIRED_COLUMNS
+        configure(FakeSafDocumentsProvider.Mode.MISSING_REQUIRED_COLUMNS)
         assertThrowsIOException {
             runBlocking {
                 LocalFolderSessionImporter.listChildren(
@@ -88,7 +89,7 @@ class LocalFolderSessionImporterAndroidTest {
 
     @Test
     fun acceptsExactlyFiveHundredEntriesAndRejectsFiveHundredAndOne() {
-        FakeSafDocumentsProvider.rows = rows(500)
+        configure(rows = rows(500))
         val accepted = runBlocking {
             LocalFolderSessionImporter.listChildren(
                 context,
@@ -98,7 +99,7 @@ class LocalFolderSessionImporterAndroidTest {
         }
         assertEquals(500, accepted.size)
 
-        FakeSafDocumentsProvider.rows = rows(501)
+        configure(rows = rows(501))
         try {
             runBlocking {
                 LocalFolderSessionImporter.listChildren(
@@ -115,8 +116,10 @@ class LocalFolderSessionImporterAndroidTest {
 
     @Test
     fun nestedDocumentIdsArePassedToTheProviderAndNoGrantIsPersisted() = runBlocking {
-        FakeSafDocumentsProvider.rows = listOf(
-            FakeSafDocumentsProvider.Row("nested/page1", "page1.jpg", "image/jpeg", 12L)
+        configure(
+            rows = listOf(
+                FakeSafDocumentsProvider.Row("nested/page1", "page1.jpg", "image/jpeg", 12L)
+            )
         )
         val parentId = "nested/Chapter 2"
 
@@ -125,14 +128,14 @@ class LocalFolderSessionImporterAndroidTest {
         assertEquals("page1.jpg", result.single().displayName)
         assertEquals(
             DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId),
-            FakeSafDocumentsProvider.lastQueryUri
+            lastQueryUri()
         )
         assertNoPersistedGrant()
     }
 
     @Test
     fun cancellingFolderEnumerationCancelsTheProviderQuery() = runBlocking {
-        FakeSafDocumentsProvider.mode = FakeSafDocumentsProvider.Mode.BLOCK_UNTIL_CANCELLED
+        configure(FakeSafDocumentsProvider.Mode.BLOCK_UNTIL_CANCELLED)
         val query = async(Dispatchers.IO) {
             LocalFolderSessionImporter.listChildren(
                 context,
@@ -140,22 +143,44 @@ class LocalFolderSessionImporterAndroidTest {
                 FakeSafDocumentsProvider.ROOT_ID
             )
         }
-        val started = withContext(Dispatchers.IO) {
-            FakeSafDocumentsProvider.queryStarted.await(5, TimeUnit.SECONDS)
-        }
+        val started = awaitProviderLatch("await_query_started")
         assertTrue("Provider query did not start", started)
 
         query.cancelAndJoin()
 
-        val observed = withContext(Dispatchers.IO) {
-            FakeSafDocumentsProvider.cancellationObserved.await(5, TimeUnit.SECONDS)
-        }
+        val observed = awaitProviderLatch("await_cancellation")
         assertTrue("Provider did not observe CancellationSignal.cancel()", observed)
         assertTrue(query.isCancelled)
         assertNoPersistedGrant()
     }
 
-    private fun rows(count: Int) = (0 until count).map { index ->
+
+    private fun configure(
+        mode: FakeSafDocumentsProvider.Mode = FakeSafDocumentsProvider.Mode.NORMAL,
+        rows: List<FakeSafDocumentsProvider.Row> = emptyList()
+    ) {
+        val extras = Bundle().apply {
+            putStringArrayList("ids", ArrayList(rows.map { it.documentId }))
+            putStringArrayList("names", ArrayList(rows.map { it.displayName }))
+            putStringArrayList("mimes", ArrayList(rows.map { it.mimeType.orEmpty() }))
+            putLongArray("sizes", rows.map { it.sizeBytes ?: -1L }.toLongArray())
+        }
+        context.contentResolver.call(treeUri, "configure", mode.name, extras)
+    }
+
+    private suspend fun awaitProviderLatch(method: String): Boolean {
+        val result = withContext(Dispatchers.IO) {
+            context.contentResolver.call(treeUri, method, "5000", null)
+        }
+        return result?.getBoolean("ready") == true
+    }
+
+    private fun lastQueryUri(): Uri? {
+        val result = context.contentResolver.call(treeUri, "last_query_uri", null, null)
+        return result?.getString("uri")?.let(Uri::parse)
+    }
+
+    private fun rows(count: Int) =  (0 until count).map { index ->
         FakeSafDocumentsProvider.Row(
             documentId = "page-$index",
             displayName = "page$index.jpg",
