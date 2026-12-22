@@ -1114,7 +1114,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                     OutlinedTextField(
                                         value = item.sourceText,
                                         onValueChange = { editedText ->
-                                            translations = translations.mapIndexed { itemIndex, current ->
+                                            val updatedTranslations = translations.mapIndexed { itemIndex, current ->
                                                 if (itemIndex == index) {
                                                     current.copy(
                                                         sourceText = editedText,
@@ -1124,6 +1124,11 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                 } else {
                                                     current
                                                 }
+                                            }
+                                            translations = updatedTranslations
+                                            if (archiveIndex != null) {
+                                                archiveTranslationsByPage = archiveTranslationsByPage +
+                                                    (archivePageIndex to updatedTranslations)
                                             }
                                         },
                                         label = { Text("Recognized text (editable)") },
