@@ -443,3 +443,29 @@ Last updated: 2026-12-22
 - PR #54: Unicode-safe translation-overlay quality policy.
 - PR #55: integrated Devanagari/Hindi OCR, Unicode-safe OCR filtering, language-ID fixtures, and non-cancelling CI concurrency groups.
 
+
+
+## ARISE continuation checkpoint — 2026-12-22
+
+### Completed in this execution
+- PR #57 merged: 313622ec7bd6ead743f1bb682721aeea467f3451; balanced page-language samples across OCR regions with bounded per-region contribution and Unicode-safe truncation.
+- PR #58 merged: 3e19414acf41b26cd3fc965d1ef4b28ebf2056b8; stores and unregisters the MediaProjection callback during teardown, while preserving the system-initiated onStop cleanup path.
+- PR #58 push run 50979268649: fast validation passed; Android 14 multilingual OCR passed; APK job skipped because this was a PR validation workflow.
+- PR #58 pull-request run 50979291102: fast validation passed; Android 14 multilingual OCR passed; APK job skipped as expected.
+- Integrated source run 50979085024 for commit 313622ec7bd6ead743f1bb682721aeea467f3451: fast validation passed; Android 14 multilingual OCR passed; no APK produced by that run.
+- Physical-device MediaProjection lifecycle smoke test remains unverified; checklist added to TESTING.md. Emulator results do not replace Android 14/15 physical-device validation.
+
+### Current repository state
+- Integration branch: improve/irisora-overlay-polish
+- Current HEAD before this documentation checkpoint: 3e19414acf41b26cd3fc965d1ef4b28ebf2056b8
+- Latest merged PR: #58.
+- Milestone APK workflow triggered by the merge: run 50980634556, initially queued when inspected. Its final result and artifact have not yet been verified.
+
+### Exact next execution
+1. Inspect run 50980634556 until it completes; inspect job steps and logs if it fails.
+2. If the APK job succeeds, inspect artifact name, ID, size, expiry, download and verify the extracted APK package, ZIP integrity, and SHA-256; record the exact evidence here. If it fails, diagnose logs, fix the root cause, and rebuild.
+3. Continue the Phase 1 MediaProjection/foreground-service audit. PR #58 only hardens callback cleanup; it does not complete Android-version matrix or physical-device validation. Add tests for the next concrete lifecycle gap and preserve manual verification as outstanding.
+4. Then proceed through the highest-priority unfinished roadmap task; do not ask the user to initiate the next task.
+
+### Response-boundary rule
+This checkpoint is an execution resume point, not a request for user input. Never say the next steps are as a handoff or ask whether to continue. Resume automatically when execution is available. Do not claim a background process is running after the current tool runtime ends.

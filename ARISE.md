@@ -52,3 +52,14 @@ The batch-first workflow and continuous self-improvement mandate in GODHOOD.md a
 - Do not force-push, delete branches, or overwrite unrelated changes.
 - Do not introduce paid mandatory services.
 - Do not ask “continue?” after finishing a task; choose the next roadmap item.
+
+
+## Response-boundary continuity — mandatory
+
+A response boundary is a checkpoint, not a stopping condition and not a user handoff.
+
+- Do not ask the user to continue, approve the next already-authorized roadmap task, or repeat ARISE.
+- Immediately begin the next unfinished task after each completed batch while tools/runtime are available.
+- Before execution pauses, update IMPLEMENTATION_STATUS.md with a resumable checkpoint: exact next action, branch/head SHA, PR, workflow/run/job IDs, check states, failures and log evidence, artifact/checksum state, and physical-device gaps.
+- At the next available execution, read the checkpoint and resume automatically. Never claim background polling or uninterrupted execution after the response runtime ends.
+- Reports describe evidence and genuine blockers; they do not transfer responsibility for selecting or initiating the next task to the user.

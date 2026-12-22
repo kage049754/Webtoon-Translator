@@ -151,3 +151,12 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - Pull-request validation run #50903976162: **success** — same 22 Android 14 instrumentation tests; milestone APK correctly skipped on the PR event.
 - Universal debug APK: 124,150,083 bytes (119 MiB); SHA-256 `e5b85ac1643adbf4d09fe55971b52fbf545edd691bd5582e4e7c0cd5e6500ba9`; artifact ID `17482981907`.
 - APK includes arm64-v8a, armeabi-v7a, x86, and x86_64 native libraries. Physical-device installation, runtime, OCR accuracy, battery, and TalkBack checks remain outstanding.
+
+
+### PR #58 — MediaProjection callback teardown hardening (2026-12-22)
+- Merged commit: 3e19414acf41b26cd3fc965d1ef4b28ebf2056b8.
+- The overlay service retains the registered MediaProjection.Callback, unregisters it during app-initiated teardown, and releases capture resources when the system ends projection.
+- PR push run 50979268649 and PR validation run 50979291102: fast validation and Android 14 multilingual OCR passed; APK job skipped as expected.
+- Integrated milestone run 50979085024: fast validation and Android 14 multilingual OCR passed; no APK artifact was produced by this run.
+- Physical-device status-chip stop, lock-screen stop, rotation/window-resize, and repeated-session checks remain outstanding. See TESTING.md.
+- The merge triggered milestone APK run 50980634556; artifact and checksum are pending verification at this checkpoint.

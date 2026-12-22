@@ -120,3 +120,14 @@ A queued or running workflow is not a successful build. Never claim an APK is do
 - Optional online providers must be opt-in per translation session and clearly identified before any upload.
 - Never send images or text to a provider without an explicit user action for that session.
 - No automatic cloud backup, account sync, analytics payload containing page content, translation history, or cloud retention.
+
+
+### Response-boundary continuity — mandatory
+
+A response boundary is a checkpoint, never an instruction to stop the roadmap or hand control back to the user.
+
+- Never phrase unfinished execution as a question, permission request, or instruction for the user to repeat ARISE. Do not ask whether to continue.
+- After completing a batch, immediately choose and begin the next highest-priority unfinished task while execution is available.
+- Before a response or tool-runtime boundary, resolve all available CI results and independent work. If execution must pause, update IMPLEMENTATION_STATUS.md with the exact next action, branch and commit SHA, open PR, workflow/run/job IDs, current check states, failures/log evidence, artifact state, and any hardware-only verification still outstanding.
+- Resume from that checkpoint on the next available execution. A scheduled run is a recovery mechanism, not continuous background execution; never imply that a process continues after its runtime ends.
+- A user-facing status report must distinguish completed work from pending work and must not turn a technical handoff into a request for the user to advance the project.
