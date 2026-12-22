@@ -150,30 +150,19 @@ class TranslationOverlayView(context: Context) : View(context) {
             return
         }
 
-        replacementRects = items.mapIndexed { index, item ->
-            val box = item.box
-            val neighbors = items.asSequence()
-                .filterIndexed { otherIndex, _ -> otherIndex != index }
-                .map { other ->
-                    OverlayReplacementBoundsPolicy.Bounds(
-                        other.box.left.toFloat(),
-                        other.box.top.toFloat(),
-                        other.box.right.toFloat(),
-                        other.box.bottom.toFloat()
-                    )
-                }
-                .toList()
-            val bounds = OverlayReplacementBoundsPolicy.expand(
-                box = OverlayReplacementBoundsPolicy.Bounds(
-                    box.left.toFloat(),
-                    box.top.toFloat(),
-                    box.right.toFloat(),
-                    box.bottom.toFloat()
-                ),
-                neighbors = neighbors,
-                viewWidth = width.toFloat(),
-                viewHeight = height.toFloat()
+        val sourceBounds = items.map { item ->
+            OverlayReplacementBoundsPolicy.Bounds(
+                item.box.left.toFloat(),
+                item.box.top.toFloat(),
+                item.box.right.toFloat(),
+                item.box.bottom.toFloat()
             )
+        }
+        replacementRects = OverlayReplacementBoundsPolicy.expandAll(
+            boxes = sourceBounds,
+            viewWidth = width.toFloat(),
+            viewHeight = height.toFloat()
+        ).map { bounds ->
             RectF(bounds.left, bounds.top, bounds.right, bounds.bottom)
         }
     }
