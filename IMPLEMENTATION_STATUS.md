@@ -572,3 +572,33 @@ This is a resume checkpoint, not a handoff. Do not claim background execution af
 - Run #944 / ID `51087068084`, active feature branch, same commit: all jobs were **cancelled** after a newer checkpoint commit superseded this run. This was supersession, not a test failure.
 - Run #945 / ID `51087321999`, active feature branch, checkpoint commit `08875556c297fe3dadbc8c5abaffb9a546cc2d4f`: fast validation job `157748056390` was **queued** at last observation. This is a documentation-only checkpoint push; it is not a product-code validation result.
 - Exact next action: poll #942 job `157746299552`, #943 job `157745622197`, and #945 job `157748056390` until terminal. Record the actual conclusions. Avoid another push to the same branch while these jobs are active; use the verified #940 APK milestone as the current archive APK evidence.
+
+
+## ARISE execution checkpoint — PR #67 merged and milestone APK validation — 2026-12-22
+
+### Multi-page batch translation implementation
+- PR #67 merged into \`improve/irisora-overlay-polish\` as \`390dab63b3959fcfb293c5a8132f198f4943707e\` with merge title \`[build-apk] Add ephemeral multi-page archive batch translation\`.
+- Feature head before merge: \`d0fa3000a2957fdd032e683167f8b237ac98e832\`; base: \`f60355e3a34cfe43ce8d4a22e53f65eec9203def\`.
+- Implementation: sequentially decode and translate all CBZ/ZIP pages with the existing offline OCR and TranslationManager path; show page progress and expose cancellation; retain OCR/translation/bounds in a session-only page-index map; preserve manual OCR edits, bubble retranslation, and preferred terminology across page navigation; clear the current preview and wait for Compose to release its render lease before decoding the next page; release each session bitmap after use; discard partial results and release the active bitmap on cancellation, out-of-memory, or processing failure. No extraction, persistent queue, cloud upload, or page-content persistence.
+- Added \`EphemeralBatchProgressPolicy\` and three JVM tests for empty archives, progress clamping, and completion state.
+- Push validation run #949 / ID \`51089552634\`, head \`d0fa3000a2957fdd032e683167f8b237ac98e832\`: **success**. Fast validation job \`157755886403\` passed unit tests and zero-retention guard; Android 14 instrumentation job \`157756999537\` passed.
+- PR validation run #950 / ID \`51090050068\`, same head: **success**. Fast validation job \`157757387510\` passed; Android 14 instrumentation job \`157758293938\` passed.
+- Downloaded and inspected report artifacts: push artifact \`17559268713\` (ZIP SHA-256 \`568cb765ae37c5bb8a8957be2f54dcf6ecc65110b322aa8d2adef9f91e853343\`), PR artifact \`17560936161\` (ZIP SHA-256 \`1019a5af28e6e5d1dc186ecd510485d5696b46c02abb49e93d80a84d05a318b1\`). Both reports show Android 14 emulator tests: **27 passed, 0 failed, 0 errors, 0 skipped**. ZIP integrity passed for both downloaded report archives.
+- Batch-specific runtime behavior (large-archive throughput/memory, user cancellation during OCR/model work, page-result navigation on physical devices, and OEM lifecycle) remains unverified. Do not mark the whole feature release-verified based solely on the existing OCR instrumentation suite.
+
+### Post-merge milestone APK workflow
+- Workflow run #951 / ID \`51091356936\`, URL https://github.com/kage049754/Webtoon-Translator/actions/runs/51091356936.
+- Head branch \`improve/irisora-overlay-polish\`, product commit \`390dab63b3959fcfb293c5a8132f198f4943707e\`.
+- Fast validation job \`157761936820\`: **success** (unit tests and zero-retention guard passed).
+- Android 14 instrumentation job \`157763229687\`: **in_progress** at the last observation on 2026-12-22; APK build job is gated on this job and has not yet been reported as started. No post-batch APK artifact or checksum is available yet.
+- Exact next action: poll run #951 and job \`157763229687\` to terminal. If it fails, inspect logs and reports; distinguish transient Maven Central 429 from actual test/build failure, then rerun failed jobs or repair the code. If Android instrumentation passes, wait for the milestone APK job; verify the artifact ID, ZIP integrity, extracted APK size and SHA-256 against the CI checksum log. Do not reuse the older run #940 APK as evidence for the batch feature.
+
+### Prior CI outcomes resolved
+- Run #942 / ID \`51086548576\`: **success**, including Android 14 instrumentation.
+- Run #943 / ID \`51086667145\`: **failure** in fast validation due Maven Central HTTP 429 for \`org/jspecify/jspecify/1.0.0\`; not an application test assertion failure. Logs showed the configured five-attempt retry budget exhausted. Superseded by later successful validation.
+- Runs #944, #946–#948 were cancelled by newer commits on the same branch and are superseded, not product test failures.
+- Run #945 / ID \`51087321999\`: **success** for documentation checkpoint validation.
+- Run #949 and #950 supersede the earlier branch validation attempts for the batch feature.
+
+### Next roadmap item
+- After the batch APK is verified, start session-only local-folder browsing in Image Translation Studio using the Storage Access Framework. No broad storage permission or persisted URI grant; enumerate only supported image files, natural-sort display names, decode one selected page at a time, and keep tree URI/page metadata in the active session only. Add tests for provider errors, cancellation, ordering, and cleanup.
