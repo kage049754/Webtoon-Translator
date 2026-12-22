@@ -738,3 +738,16 @@ This is a resume checkpoint, not a handoff. Do not claim background execution af
 - Android 14 instrumentation has executed successfully for this batch. Physical-device behavior, real-world OCR accuracy, low-memory recovery, TalkBack, frame-time, and battery remain unverified.
 - The overlay geometry change proves O(n log n) recomputation and O(n) result allocation versus the prior O(n²) scan/list construction; it does not establish a 100× wall-clock speedup.
 - No arbitrary 50% code deletion was performed. Continue removing only code shown unreachable by call-site/resource/manifest evidence and verified by tests.
+
+
+## Merged invariant/performance milestone — APK build requested (2026-12-23)
+
+- PR #72 merged: https://github.com/kage049754/Webtoon-Translator/pull/72
+- Merge commit: `bbce594fd141f46c87d70759e6118f1c7a3b4a52`.
+- Source PR validation: run #987 / ID `51105005670` and PR run #988 / ID `51105025930` both **success**; JVM tests, zero-retention guard, and Android 14 instrumentation passed.
+- Android report artifact from #988: `irisora-android-test-results`, ID `17568515746`.
+- Roadmap checkpoint commit: `f5d891698a63e0cb3adef3f63af21d00969ac778`.
+- This status commit is intentionally tagged `[build-apk]` to trigger the post-merge milestone APK workflow.
+- APK workflow state at checkpoint creation: awaiting GitHub Actions run discovery. Do not report an APK until the workflow succeeds, the artifact is downloaded/inspected, and APK SHA-256 matches the CI checksum.
+- Next implementation after APK verification: resume `feature/irisora-local-folder-browsing`; run #955 / ID `51092913102` is now confirmed **success** for both fast validation and Android 14 instrumentation (the earlier status note showing Android instrumentation in progress is superseded). Add the missing controllable SAF provider instrumentation, inspect/rebase against the merged base, open a PR, and validate it.
+- Remaining invariant work: HTTP response boundary generation, archive limit combinations, OCR language consensus and cancellation interleavings, archive encoded-byte clearing, physical-device memory/frame-time/battery benchmarks, TalkBack, and runtime zero-retention verification.
