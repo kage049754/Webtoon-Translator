@@ -203,3 +203,12 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - [x] Replace per-box O(n) neighbor scans and O(n²) temporary neighbor lists with four sorted edge indexes and O(log n) nearest-neighbor lookups per OCR box; verify exact equivalence against the reference scan with generated inputs.
 
 - [x] Recycle the already-decoded source bitmap when EXIF orientation allocation throws `OutOfMemoryError`; add Android instrumentation for the failure path.
+
+
+## Invariant/performance milestone merged — 2026-12-23
+
+- PR #72 merged into `improve/irisora-overlay-polish` as `bbce594fd141f46c87d70759e6118f1c7a3b4a52`.
+- Source PR checks passed: push run #987 / ID `51105005670` and PR run #988 / ID `51105025930`; both passed JVM unit tests, the zero-retention guard, and Android 14 instrumentation.
+- The PR Android report artifact is `irisora-android-test-results`, ID `17568515746`. The milestone APK job was skipped in PR validation and must be run from the merged branch.
+- Generated invariant coverage, tile-count bounds, integer-overflow repairs, OOM bitmap ownership cleanup, and O(n log n) overlay-neighbor indexing are merged.
+- Remaining verification: physical-device memory/frame-time/TalkBack and runtime zero-retention; further SAF provider and archive cancellation instrumentation; additional HTTP/archive boundary and coroutine interleaving properties.
