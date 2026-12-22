@@ -521,3 +521,23 @@ This checkpoint is a resume point, not a user handoff. Reread GODHOOD.md, ARISE.
 
 ### Response-boundary rule
 This is a resume checkpoint, not a handoff. Do not claim background execution after a response ends. On the next ARISE action, reread GODHOOD.md, ARISE.md, ROADMAP.md, and this checkpoint before continuing.
+
+
+## ARISE execution checkpoint — 2026-12-22 22:46 +08:00
+
+### Integrated archive milestone
+- PR #66 merged into `improve/irisora-overlay-polish`; integration HEAD is `ffa9cb007334597cdcbf55ce50d44626bd8eef97` (signed merge commit), titled `[build-apk] Add ephemeral CBZ/ZIP page navigation to Image Translation Studio`.
+- CBZ/ZIP picker and session-only Previous/Next navigation are integrated. Archive entries are not extracted; one selected page is decoded on demand; encoded page bytes are cleared; archive URI/index/translation state remain dialog-session-only.
+
+### Milestone workflow state
+- Workflow: Validate and Build Milestone APK; run #941 / ID `51084023574`; URL https://github.com/kage049754/Webtoon-Translator/actions/runs/51084023574.
+- Head branch: `feature/irisora-multi-page-ephemeral-batch`; head SHA: `ffa9cb007334597cdcbf55ce50d44626bd8eef97`.
+- Initial attempt: Fast validation job `157736305545` **success** (unit tests and zero-retention guard). Android 14 instrumentation job `157737127045` **failed** before test execution because Maven Central returned HTTP 429 for `org/jspecify/jspecify/1.0.0` after the configured five-attempt retry budget. No Android test report or APK artifact was produced. This is an external dependency rate-limit failure, not a test assertion failure.
+- Recovery: reran failed jobs only. Current retry job ID `157744545882` was last observed **in_progress** at 2026-12-22 22:46 +08:00; setup completed and the Android 14 instrumentation step is running. Fast validation retry job `157744548612` completed **success**. No final workflow conclusion or APK artifact is claimed yet.
+- Exact next action: poll run `51084023574` and job `157744545882` for terminal status. If it fails, inspect the new job log and distinguish another Maven 429 from an actual test/build failure; rerun failed jobs only for transient repository throttling, otherwise fix the root cause and push a focused repair. If successful, verify the milestone APK artifact, download/extract when tooling permits, check ZIP integrity and APK SHA-256 against CI, and record artifact ID/size/checksum.
+
+### Next roadmap batch
+- Highest-priority next feature after the archive milestone is **ephemeral multi-page batch translation**. The new branch `feature/irisora-multi-page-ephemeral-batch` currently points at the integrated archive commit `ffa9cb007334597cdcbf55ce50d44626bd8eef97`; no batch implementation is yet present on that branch.
+- Acceptance criteria: process archive pages sequentially with a strict one-decoded-page-at-a-time memory bound; use existing OCR and offline translation flows; keep page OCR/translation results only in the active studio session; expose per-page progress and cancellation; never persist a resumable queue, page images, OCR text, or translations; cancellation/close must release the active bitmap and discard all session results.
+- Before implementing, reread GODHOOD.md, ARISE.md, ROADMAP.md, and this checkpoint; inspect current studio/archive APIs and add pure policy + instrumentation coverage for ordering, cancellation, and page-result cleanup. Then commit one logical batch and require real CI results.
+- Physical-device picker/navigation, large-archive cancellation, memory/performance, TalkBack, and OEM lifecycle checks remain unverified.
