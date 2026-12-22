@@ -71,7 +71,7 @@ class LanguageIdentificationSamplePolicyTest {
         assertEquals(
             listOf("Hola mundo", "Bonjour tout le monde"),
             LanguageIdentificationSamplePolicy.buildRegionSamples(
-                listOf("  Hola\\n mundo ", "!? 123", "Bonjour\\t tout le monde")
+                listOf("  Hola\n mundo ", "!? 123", "Bonjour\t tout le monde")
             )
         )
     }
