@@ -16,9 +16,6 @@ internal object ReadingOrderPolicy {
     private fun center(item: ReadingOrderItem<*>): Double =
         (item.top.toDouble() + item.bottom.toDouble()) / 2.0
 
-    private fun center(item: ReadingOrderItem<*>): Double =
-        (item.top.toDouble() + item.bottom.toDouble()) / 2.0
-
     fun <T> sort(
         items: List<ReadingOrderItem<T>>,
         rightToLeft: Boolean
@@ -29,7 +26,7 @@ internal object ReadingOrderPolicy {
 
         for (item in items.sortedBy(::center)) {
             var bestRowIndex = -1
-            var bestOverlap = 0.35f
+            var bestOverlap = 0.35
 
             rows.forEachIndexed { index, row ->
                 val rowTop = row.minOf { it.top }
