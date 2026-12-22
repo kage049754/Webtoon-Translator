@@ -140,6 +140,11 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     var archiveIndex by remember { mutableStateOf<ComicArchiveIndex?>(null) }
     var archiveDisplayName by remember { mutableStateOf<String?>(null) }
     var archivePageIndex by remember { mutableStateOf(0) }
+    // SAF tree URI, folder path, and child metadata are session-only; no URI grant is persisted.
+    var localFolderTreeUri by remember { mutableStateOf<Uri?>(null) }
+    var localFolderLocations by remember { mutableStateOf<List<LocalFolderLocation>>(emptyList()) }
+    var localFolderEntries by remember { mutableStateOf<List<LocalFolderEntry>>(emptyList()) }
+    var localFolderVisibleCount by remember { mutableStateOf(50) }
     var previewTransform by remember(image) {
         mutableStateOf(ImagePreviewTransformPolicy.reset())
     }
@@ -212,6 +217,96 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
             image = bitmap
             previous?.let(::retireOwnedBitmap)
             true
+        }
+    }
+
+
+    fun closeLocalFolder() {
+        localFolderTreeUri = null
+        localFolderLocations = emptyList()
+        localFolderEntries = emptyList()
+        localFolderVisibleCount = 50
+        statusMessage = "Folder browsing closed. No folder access was retained."
+    }
+
+    fun loadLocalFolder(location: LocalFolderLocation, nextPath: List<LocalFolderLocation>) {
+        val treeUri = localFolderTreeUri ?: return
+        if (isBusy) return
+        activeJob?.cancel()
+        activeJob = scope.launch {
+            isBusy = true
+            statusMessage = "Reading folder contents in memory…"
+            try {
+                val entries = LocalFolderSessionImporter.listChildren(
+                    context = context,
+                    treeUri = treeUri,
+                    parentDocumentId = location.documentId
+                )
+                localFolderLocations = nextPath
+                localFolderEntries = entries
+                localFolderVisibleCount = 50
+                statusMessage = "Folder opened: ${entries.count { !it.isDirectory }} supported images and ${entries.count { it.isDirectory }} subfolders. Nothing was copied."
+            } catch (cancelled: CancellationException) {
+                if (!sessionClosed.get()) statusMessage = "Folder listing cancelled."
+                throw cancelled
+            } catch (failure: LocalFolderLimitExceededException) {
+                statusMessage = failure.message ?: "This folder contains too many entries. Open a smaller subfolder."
+            } catch (_: Exception) {
+                statusMessage = "This folder could not be read. Choose another folder or subfolder."
+            } finally {
+                isBusy = false
+                activeJob = null
+            }
+        }
+    }
+
+    fun openLocalFolderEntry(entry: LocalFolderEntry) {
+        val treeUri = localFolderTreeUri ?: return
+        if (isBusy) return
+        if (entry.isDirectory) {
+            val nextLocation = LocalFolderLocation(entry.documentId, entry.displayName)
+            loadLocalFolder(nextLocation, localFolderLocations + nextLocation)
+            return
+        }
+
+        activeJob?.cancel()
+        activeJob = scope.launch {
+            isBusy = true
+            statusMessage = "Opening ${entry.displayName} in memory…"
+            try {
+                val documentUri = LocalFolderSessionImporter.documentUri(treeUri, entry)
+                val decoded = ImageSessionImporter.decode(
+                    context = context,
+                    uri = documentUri,
+                    onDecoded = ::registerPendingBitmap,
+                    allowGenericMimeType = true
+                )
+                currentCoroutineContext().ensureActive()
+                if (!acceptPendingBitmap(decoded)) return@launch
+                archiveUri = null
+                archiveIndex = null
+                archiveDisplayName = null
+                archivePageIndex = 0
+                archiveTranslationsByPage = emptyMap()
+                translations = emptyList()
+                cropMode = false
+                cropStart = null
+                cropEnd = null
+                statusMessage = "Folder page opened. The original file was not copied or changed."
+            } catch (cancelled: CancellationException) {
+                discardPendingImport()
+                if (!sessionClosed.get()) statusMessage = "Folder page opening cancelled."
+                throw cancelled
+            } catch (_: OutOfMemoryError) {
+                discardPendingImport()
+                statusMessage = "This folder image is too large for available memory."
+            } catch (_: Exception) {
+                discardPendingImport()
+                statusMessage = "This folder image could not be opened."
+            } finally {
+                isBusy = false
+                activeJob = null
+            }
         }
     }
 
@@ -575,6 +670,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                     archivePageIndex = 0
                     translations = emptyList()
                     archiveTranslationsByPage = emptyMap()
+                    closeLocalFolder()
                     statusMessage = "Image ready. Nothing has been saved."
                 } catch (cancelled: CancellationException) {
                     discardPendingImport()
@@ -616,6 +712,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                     archivePageIndex = 0
                     translations = emptyList()
                     archiveTranslationsByPage = emptyMap()
+                    closeLocalFolder()
                     cropMode = false
                     cropStart = null
                     cropEnd = null
@@ -630,6 +727,51 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                 } catch (_: Exception) {
                     discardPendingImport()
                     statusMessage = "The archive could not be opened. Choose a valid CBZ/ZIP with supported image pages."
+                } finally {
+                    isBusy = false
+                    activeJob = null
+                }
+            }
+        }
+    }
+
+
+    val folderPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null && !isBusy) {
+            activeJob?.cancel()
+            activeJob = scope.launch {
+                isBusy = true
+                statusMessage = "Opening selected folder without retaining storage access…"
+                try {
+                    val root = LocalFolderSessionImporter.rootLocation(context, uri)
+                    val entries = LocalFolderSessionImporter.listChildren(
+                        context = context,
+                        treeUri = uri,
+                        parentDocumentId = root.documentId
+                    )
+                    localFolderTreeUri = uri
+                    localFolderLocations = listOf(root)
+                    localFolderEntries = entries
+                    localFolderVisibleCount = 50
+                    archiveUri = null
+                    archiveIndex = null
+                    archiveDisplayName = null
+                    archivePageIndex = 0
+                    archiveTranslationsByPage = emptyMap()
+                    translations = emptyList()
+                    cropMode = false
+                    cropStart = null
+                    cropEnd = null
+                    statusMessage = "Folder opened: ${entries.count { !it.isDirectory }} supported images and ${entries.count { it.isDirectory }} subfolders. Access lasts only while this studio is open."
+                } catch (cancelled: CancellationException) {
+                    if (!sessionClosed.get()) statusMessage = "Folder selection cancelled."
+                    throw cancelled
+                } catch (failure: LocalFolderLimitExceededException) {
+                    statusMessage = failure.message ?: "This folder contains too many entries."
+                } catch (_: Exception) {
+                    statusMessage = "The selected folder could not be opened. Choose another folder."
                 } finally {
                     isBusy = false
                     activeJob = null
@@ -700,6 +842,87 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+
+
+                    val currentFolder = localFolderLocations.lastOrNull()
+                    if (currentFolder != null) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    MaterialTheme.colorScheme.surfaceVariant,
+                                    RoundedCornerShape(14.dp)
+                                )
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    currentFolder.displayName,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1
+                                )
+                                if (localFolderLocations.size > 1) {
+                                    TextButton(
+                                        onClick = {
+                                            val parentPath = localFolderLocations.dropLast(1)
+                                            loadLocalFolder(parentPath.last(), parentPath)
+                                        },
+                                        enabled = !isBusy
+                                    ) { Text("Up") }
+                                }
+                                TextButton(
+                                    onClick = ::closeLocalFolder,
+                                    enabled = !isBusy
+                                ) { Text("Close") }
+                            }
+                            Text(
+                                "${localFolderEntries.size} supported items · no files copied",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (localFolderEntries.isEmpty()) {
+                                Text(
+                                    "No supported images or subfolders here.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            } else {
+                                localFolderEntries.take(localFolderVisibleCount).forEach { entry ->
+                                    TextButton(
+                                        onClick = { openLocalFolderEntry(entry) },
+                                        enabled = !isBusy,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            (if (entry.isDirectory) "Folder  ·  " else "Image  ·  ") + entry.displayName,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            textAlign = TextAlign.Start,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                                if (localFolderVisibleCount < localFolderEntries.size) {
+                                    TextButton(
+                                        onClick = {
+                                            localFolderVisibleCount = (
+                                                localFolderVisibleCount + 50
+                                            ).coerceAtMost(localFolderEntries.size)
+                                        },
+                                        enabled = !isBusy,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text("Show more")
+                                    }
+                                }
+                            }
+                        }
+                    }
 
                     val currentArchive = archiveIndex
                     if (currentArchive != null) {
@@ -1248,6 +1471,14 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                             Text("Cancel")
                         }
                     }
+                }
+
+                OutlinedButton(
+                    onClick = { folderPicker.launch(null) },
+                    enabled = !isBusy,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Browse Local Folder")
                 }
 
                 Row(
