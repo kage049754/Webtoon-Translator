@@ -748,6 +748,23 @@ This is a resume checkpoint, not a handoff. Do not claim background execution af
 - Android report artifact from #988: `irisora-android-test-results`, ID `17568515746`.
 - Roadmap checkpoint commit: `f5d891698a63e0cb3adef3f63af21d00969ac778`.
 - This status commit is intentionally tagged `[build-apk]` to trigger the post-merge milestone APK workflow.
-- APK workflow state at checkpoint creation: awaiting GitHub Actions run discovery. Do not report an APK until the workflow succeeds, the artifact is downloaded/inspected, and APK SHA-256 matches the CI checksum.
+- Milestone APK workflow run #995 / ID `51108601182`: **success**.
+- Fast validation job `157822601452`: success; unit tests and zero-retention guard passed.
+- Android 14 instrumentation job `157823896025`: success.
+- Milestone APK job `157827353927`: success; assemble, checksum verification, and artifact upload passed.
+- Artifact `irisora-debug-apk`, ID `17568349816`, ZIP size 62,758,519 bytes, ZIP SHA-256 `e40741890bb9912f7c312bb5dc74dd96b9109aa2e068e4f69ad08687ff48a7f6`, expiry 2027-01-05.
+- Extracted `app-debug.apk`: 124,215,619 bytes; SHA-256 `870cca44a55850908c259eef0d0759f6a367650db5930f904ec134edca6c81e0`. Downloaded ZIP integrity and extracted APK archive integrity passed; APK hash exactly matches CI checksum log.
+- Download: https://github.com/kage049754/Webtoon-Translator/actions/runs/51108601182/artifacts/17568349816
+- Verified runtime status: APK assembled and integrity-checked; physical-device installation/interaction is not yet verified.
 - Next implementation after APK verification: resume `feature/irisora-local-folder-browsing`; run #955 / ID `51092913102` is now confirmed **success** for both fast validation and Android 14 instrumentation (the earlier status note showing Android instrumentation in progress is superseded). Add the missing controllable SAF provider instrumentation, inspect/rebase against the merged base, open a PR, and validate it.
 - Remaining invariant work: HTTP response boundary generation, archive limit combinations, OCR language consensus and cancellation interleavings, archive encoded-byte clearing, physical-device memory/frame-time/battery benchmarks, TalkBack, and runtime zero-retention verification.
+
+
+### SAF provider instrumentation follow-up — active
+- Branch: `test/irisora-saf-provider-instrumentation`.
+- Latest source/test commit: `8dc15b5c869249830bd6fbcfbe901991d6717a3b`.
+- Added a test-only exported ContentProvider fixture in the androidTest manifest; fixture configuration and observation use ContentResolver IPC so test control does not depend on static state being shared across the instrumentation and provider processes.
+- Added Android instrumentation for root/child null cursors, provider exceptions, missing required columns, 500/501 entry boundary, nested document IDs, cancellation-signal propagation, and absence of persisted URI grants.
+- Push run #1004 / ID `51109784143`: fast validation job `157826772911` **success**; Android 14 instrumentation job `157828144998` **in_progress** at this checkpoint.
+- Superseded run #999 / ID `51109086828` and run #1000 / ID `51109165615` were cancelled by later branch pushes; they are not failures of the final source head.
+- Exact next action: poll Android job `157828144998`; inspect instrumentation logs on failure, fix the test/provider boundary, and rebuild. If it passes, inspect the complete branch diff and open a PR against `improve/irisora-overlay-polish`; wait for PR fast validation and Android 14 instrumentation before merge.
