@@ -79,6 +79,7 @@ class OnlineTranslationManager {
 
             val candidates = mutableListOf<LanguageIdentificationPageConsensusPolicy.Candidate>()
             for (sample in samples) {
+                if (TranslationScriptDetectionPolicy.hasMixedKanaAndHangul(sample)) continue
                 val detected = detectScriptLanguage(sample)
                     ?: if (TranslationScriptDetectionPolicy.isHanDominantWithoutKanaOrHangul(sample)) {
                         null
