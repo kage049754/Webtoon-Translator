@@ -366,11 +366,11 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
             results.any { it.translatedText != null } ->
                 "Translated using installed on-device models. No content was uploaded."
             selectedSourceLanguageOverride != null ->
-                "Source language set to \${languageDisplayName(selectedSourceLanguageOverride) ?: selectedSourceLanguageOverride}, but its offline model is not installed. Install it in Settings."
+                "Source language set to ${languageDisplayName(selectedSourceLanguageOverride) ?: selectedSourceLanguageOverride}, but its offline model is not installed. Install it in Settings."
             pageLanguageHint == "en" ->
                 "The page appears to be English already. Review the recognized text below if that detection looks wrong."
             pageLanguageHint != null ->
-                "Detected \${languageDisplayName(pageLanguageHint) ?: pageLanguageHint}, but no installed offline model translated the text. Install that source-language model in Settings."
+                "Detected ${languageDisplayName(pageLanguageHint) ?: pageLanguageHint}, but no installed offline model translated the text. Install that source-language model in Settings."
             else ->
                 "Text was detected, but its source language could not be identified confidently. Review the OCR text below; short lines use page context."
         }
@@ -399,7 +399,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                 withFrameNanos { }
                 for ((pageIndex, page) in pages.withIndex()) {
                     currentCoroutineContext().ensureActive()
-                    statusMessage = "Translating archive page \${pageIndex + 1} of \${pages.size}…"
+                    statusMessage = "Translating archive page ${pageIndex + 1} of ${pages.size}…"
                     val decoded = ComicArchiveSessionImporter.decodePage(
                         context = context,
                         uri = uri,
@@ -416,14 +416,14 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                     archiveTranslationsByPage = archiveTranslationsByPage + (pageIndex to pageResults)
                     translations = pageResults
                     batchProgress = EphemeralBatchProgressPolicy.create(pageIndex + 1, pages.size)
-                    statusMessage = "Page \${pageIndex + 1} of \${pages.size}: $pageMessage"
+                    statusMessage = "Page ${pageIndex + 1} of ${pages.size}: $pageMessage"
                     if (pageIndex < pages.lastIndex) {
                         clearBatchPageBitmap()
                         // The previous preview lease is released before the next page is decoded.
                         withFrameNanos { }
                     }
                 }
-                statusMessage = "Batch complete: \${pages.size} pages translated. Results remain only in this open session."
+                statusMessage = "Batch complete: ${pages.size} pages translated. Results remain only in this open session."
             } catch (cancelled: CancellationException) {
                 discardPendingImport()
                 clearBatchPageBitmap()
