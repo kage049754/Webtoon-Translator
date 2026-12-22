@@ -94,7 +94,7 @@ Fixtures are generated in memory. Do not add real user comic pages, OCR text, or
 - Verify short Latin regions use page context while longer lines may use independent detection.
 - Verify Kana/Hangul/Han evidence overrides an incorrect statistical `en` result; Han-only remains ambiguous and follows the current Chinese fallback.
 - Verify Filipino `fil` and regional tags normalize to provider code `tl`; `und` and script-only tags are rejected.
-- Verify line confidence is preserved and higher-confidence text can win duplicate overlaps without losing script-consistent output.
+- JVM policy tests verify target-script text wins over Latin noise across Kana/Hangul/Han/Devanagari, a confidence margin of at least 0.06 selects the stronger same-script candidate, and close/missing-confidence cases fall back to longer compact text with stable first-candidate ties. Verify line confidence is preserved and selected text does not lose script consistency.
 - Verify replacement patches expand only modestly, do not cross neighboring OCR boxes, stay within view bounds, and clip translated text inside the replacement region.
 - Run Android 14 OCR fixtures plus real manga/webtoon samples that cover small fonts, vertical Japanese text, curved/rotated text, gradients, speech-bubble outlines, and multiple adjacent bubbles. Physical-device accuracy remains a release gate.
 
