@@ -31,6 +31,42 @@ class LanguageIdentificationSamplePolicyTest {
         assertEquals(LanguageIdentificationSamplePolicy.MAX_SAMPLE_CHARACTERS, sample.length)
     }
 
+    @Test fun samplesMultipleRegionsInsteadOfLettingFirstLongBlockDominate() {
+        val first = "A".repeat(180)
+        val second = "Bonjour, comment allez-vous?"
+        val third = "¿Cómo estás hoy?"
+
+        val sample = LanguageIdentificationSamplePolicy.buildSample(
+            listOf(first, second, third)
+        )
+
+        assertTrue(sample.contains("A".repeat(60)))
+        assertTrue(sample.contains("Bonjour"))
+        assertTrue(sample.contains("¿Cómo"))
+        assertTrue(sample.length <= LanguageIdentificationSamplePolicy.MAX_SAMPLE_CHARACTERS)
+    }
+
+    @Test fun ignoresRegionsAfterTheBoundedSampleBlockCount() {
+        val sample = LanguageIdentificationSamplePolicy.buildSample(
+            (1..20).map { "region$it" }
+        )
+
+        assertTrue(sample.contains("region1"))
+        assertTrue(sample.contains("region12"))
+        assertFalse(sample.contains("region13"))
+        assertTrue(sample.length <= LanguageIdentificationSamplePolicy.MAX_SAMPLE_CHARACTERS)
+    }
+
+    @Test fun doesNotSplitSupplementaryUnicodeCharactersAtSampleBoundary() {
+        val emoji = "\uD83D\uDE03"
+        val sample = LanguageIdentificationSamplePolicy.buildSample(
+            listOf("a".repeat(198) + emoji)
+        )
+
+        assertTrue(sample.length <= LanguageIdentificationSamplePolicy.MAX_SAMPLE_CHARACTERS)
+        assertFalse(sample.last().isHighSurrogate())
+    }
+
     @Test fun shortLinesUsePageContextButLongLinesCanIdentifyIndependently() {
         assertTrue(LanguageIdentificationSamplePolicy.shouldUsePageHint("hola"))
         assertTrue(LanguageIdentificationSamplePolicy.shouldUsePageHint("¿Dónde estás?"))
