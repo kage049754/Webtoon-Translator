@@ -32,25 +32,25 @@ class MultilingualOcrFixtureTest {
     )
 
     @Test
-    fun identifiesSpanishFromCombinedShortDialogueBubbles() = assertLanguageIdentified(
+    fun identifiesSpanishFromIndependentDialogueRegions() = assertLanguageIdentified(
         listOf("Hola.", "¿Qué haces?", "Tenemos que salir ahora.", "No hay tiempo."),
         expected = "es"
     )
 
     @Test
-    fun identifiesFilipinoFromCombinedShortDialogueBubbles() = assertLanguageIdentified(
+    fun identifiesFilipinoFromIndependentDialogueRegions() = assertLanguageIdentified(
         listOf("Kumusta.", "Nasaan ka?", "Kailangan nating umalis ngayon.", "Wala nang oras."),
-        expected = "fil"
+        expected = "tl"
     )
 
     @Test
-    fun identifiesIndonesianFromCombinedShortDialogueBubbles() = assertLanguageIdentified(
+    fun identifiesIndonesianFromIndependentDialogueRegions() = assertLanguageIdentified(
         listOf("Halo.", "Apa yang kamu lakukan?", "Kita harus pergi sekarang.", "Tidak ada waktu lagi."),
         expected = "id"
     )
 
     @Test
-    fun identifiesFrenchFromCombinedShortDialogueBubbles() = assertLanguageIdentified(
+    fun identifiesFrenchFromIndependentDialogueRegions() = assertLanguageIdentified(
         listOf("Bonjour.", "Où vas-tu?", "Nous devons partir maintenant.", "Il ne reste plus de temps."),
         expected = "fr"
     )
@@ -93,7 +93,7 @@ class MultilingualOcrFixtureTest {
     )
 
     @Test
-    fun identifiesHindiFromCombinedDialogueBubbles() = assertLanguageIdentified(
+    fun identifiesHindiFromIndependentDialogueRegions() = assertLanguageIdentified(
         listOf("नमस्ते।", "आप कैसे हैं?", "मुझे हिंदी में बात करनी है।"),
         expected = "hi"
     )
