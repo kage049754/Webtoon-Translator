@@ -2,8 +2,12 @@ package com.claude.webtoontranslator.studio
 
 import android.content.Context
 import android.net.Uri
+import android.os.CancellationSignal
 import android.provider.DocumentsContract
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.InternalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -20,12 +24,10 @@ internal object LocalFolderSessionImporter {
         withContext(Dispatchers.IO) {
             val rootId = DocumentsContract.getTreeDocumentId(treeUri)
             val rootUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, rootId)
-            val displayName = context.contentResolver.query(
-                rootUri,
-                arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
-                null,
-                null,
-                null
+            val displayName = queryCancellable(
+                context = context,
+                uri = rootUri,
+                projection = arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
             )?.use { cursor ->
                 if (cursor.moveToFirst()) {
                     val index = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
@@ -54,8 +56,11 @@ internal object LocalFolderSessionImporter {
         )
         val entries = mutableListOf<LocalFolderEntry>()
         val resolver = context.contentResolver
-        val cursor = resolver.query(childrenUri, columns, null, null, null)
-            ?: throw IOException("Folder contents could not be listed")
+        val cursor = queryCancellable(
+            context = context,
+            uri = childrenUri,
+            projection = columns
+        ) ?: throw IOException("Folder contents could not be listed")
         cursor.use {
             val idColumn = it.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
             val nameColumn = it.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
@@ -94,6 +99,41 @@ internal object LocalFolderSessionImporter {
             }
         }
         LocalFolderEntryPolicy.sort(entries)
+    }
+
+
+    /**
+     * Propagates coroutine cancellation into the SAF provider query. Some
+     * providers perform remote or removable-volume I/O while enumerating a
+     * folder; cancelling the studio must not leave that query running.
+     */
+    @OptIn(InternalCoroutinesApi::class)
+    private suspend fun queryCancellable(
+        context: Context,
+        uri: Uri,
+        projection: Array<String>
+    ) = withContext(Dispatchers.IO) {
+        val signal = CancellationSignal()
+        val job = currentCoroutineContext()[Job]
+        val cancellationHandle = job?.invokeOnCompletion(
+            onCancelling = true,
+            invokeImmediately = true
+        ) { cause ->
+            if (cause is CancellationException) signal.cancel()
+        }
+        try {
+            currentCoroutineContext().ensureActive()
+            context.contentResolver.query(
+                uri,
+                projection,
+                null,
+                null,
+                null,
+                signal
+            )
+        } finally {
+            cancellationHandle?.dispose()
+        }
     }
 
     fun documentUri(treeUri: Uri, entry: LocalFolderEntry): Uri =
