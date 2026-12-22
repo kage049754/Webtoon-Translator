@@ -37,8 +37,8 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [ ] Advanced background restoration/inpainting with a safe fallback.
 
 ## Phase 4 — Reader and batch workflows
-- [ ] Built-in comic reader for local folders and supported archives (bounded streaming ZIP/CBZ indexing and on-demand JPEG/PNG/WebP page reads are implemented as backend groundwork on `feature/irisora-archive-import-core-v2`; picker, navigation UI, session integration, and physical memory profiling remain).
-- [ ] Batch translation only as an ephemeral active session; cancellation or exit must purge all intermediate page data (no resumable persistent queue). Archive import groundwork streams pages on demand with no extraction; batch/session integration remains.
+- [ ] Built-in comic reader for local folders and supported archives (bounded streaming ZIP/CBZ indexing, on-demand JPEG/PNG/WebP page reads, and an ephemeral CBZ/ZIP picker with Previous/Next page navigation in Image Translation Studio are implemented on `feature/irisora-cbz-archive-session`; local-folder browsing, a dedicated reader experience, physical memory profiling, and picker/navigation device checks remain).
+- [ ] Batch translation only as an ephemeral active session; cancellation or exit must purge all intermediate page data (no resumable persistent queue). The current archive flow navigates and translates one page at a time; it does not batch or queue pages. Multi-page ephemeral batch orchestration and cancellation remain.
 - [x] No translation export, save-to-gallery, library copy, or history feature in the default product; translated output exists only on-screen during the active session.
 - [ ] Session-only series context; no persisted page text, glossary content, bookmarks, reading history, or per-series content metadata.
 
@@ -171,3 +171,13 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - System-initiated MediaProjection stop now cancels child scan jobs before retiring capture resources, clears overlays and area selection, resets per-session online consent, and stops the service through ordered best-effort teardown.
 - JVM tests verify the required teardown order and confirm one cleanup exception cannot skip the remaining steps.
 - Android status-chip/lock-screen stop during an active OCR or translation job remains a physical-device verification item.
+
+
+### Ephemeral CBZ/ZIP import and page navigation (2026-12-22)
+
+- The Image Translation Studio now offers a system document picker for ZIP/CBZ archives and an in-memory ordered page index with Previous/Next navigation.
+- Only the selected page is read from the archive and decoded into the existing bounded image session. Archive entries are never extracted to disk; encoded page bytes are zeroed after decode; the archive URI and metadata exist only while the studio remains open; no persistent URI permission is taken.
+- Archive indexing and on-demand page reads check coroutine cancellation at stream read boundaries. The active session still owns one decoded page bitmap at a time.
+- Push run #933 / ID `50994116303` passed JVM tests, the zero-retention guard, and Android 14 instrumentation (23 cases, 0 failures/errors/skips); test artifact ID `17519453322`.
+- Push run #936 / ID `50995606281` on corrected branch head `9305df21f8fc98a360754f65d7c0c4ba3f27b93e`: **success** — JVM unit tests, zero-retention guard, and Android 14 instrumentation passed. The Android report artifact ID `17521200668` was downloaded and verified: 23 cases across five test classes, 0 failures, 0 errors, 0 skipped. The JVM unit-test log reports `BUILD SUCCESSFUL`; the source guard scanned 55 Kotlin files and 21 reviewed settings keys.
+- This is archive import/navigation groundwork, not a completed reader: local-folder browsing, automated picker/navigation integration coverage, multi-page batch translation, physical memory profiling, and real-device validation remain.

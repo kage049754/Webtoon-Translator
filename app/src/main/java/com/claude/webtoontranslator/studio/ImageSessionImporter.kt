@@ -13,6 +13,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.io.ByteArrayInputStream
 
 /**
  * Decodes one user-selected image directly from its picker URI into memory.
@@ -66,6 +67,38 @@ internal object ImageSessionImporter {
             throw failure
         }
         oriented
+    }
+
+    /**
+     * Decodes one bounded archive-entry byte array without creating a file or retaining
+     * the encoded bytes. The caller owns and should clear the input array after return.
+     */
+    internal fun decodeEncodedBytes(encoded: ByteArray): Bitmap {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(encoded, 0, encoded.size, bounds)
+
+        val width = bounds.outWidth
+        val height = bounds.outHeight
+        require(width > 0 && height > 0) { "Archive page dimensions could not be read" }
+
+        val orientation = try {
+            ByteArrayInputStream(encoded).use { stream ->
+                ExifInterface(stream).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL
+                )
+            }
+        } catch (_: Exception) {
+            ExifInterface.ORIENTATION_NORMAL
+        }
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = ImageImportDecodePolicy.inSampleSize(width, height)
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+            inMutable = false
+        }
+        val bitmap = BitmapFactory.decodeByteArray(encoded, 0, encoded.size, options)
+            ?: throw IOException("Archive page could not be decoded")
+        return applyOrientation(bitmap, orientation)
     }
 
     private fun openInput(resolver: ContentResolver, uri: Uri) =

@@ -82,7 +82,11 @@ JVM tests cover incremental UTF-8 chunk splitting (including CJK text and supple
 - JVM fixtures build ZIP archives in memory and test ordered page metadata, JPEG/PNG/WebP signature matching, directory/metadata filtering, duplicate entry names, invalid MIME/extension combinations, and page extraction by entry ordinal.
 - Resource-limit tests cover compressed archive size (including central directory and trailing data), total entry count, image page count, entry-name length, per-entry expanded bytes, and total expanded bytes. Limits are applied to entries both before and after the selected page.
 - Page indexing must not retain image byte arrays or write extracted paths. Reading a page may allocate only one bounded byte array for that selected page.
-- This does not validate the Android picker, large decoded bitmaps, multi-page session behavior, or low-end device memory. These require separate integration and physical-device tests before release.
+- Archive indexing and on-demand page reads wrap the provider stream in a coroutine-cancellation-aware reader. Canceling the active session must stop subsequent compressed/expanded stream reads at the next read boundary; JVM tests cover both single-byte and buffered reads.
+- Android 14 run #933 / ID `50994116303` on archive commit `77f6e6b75d32cef62c3170c68c5658e6491ffaee`: **success** — 23 instrumentation cases passed across OCR, overlay text, studio, and home UI; 0 failures, 0 errors, 0 skipped. `ComicArchiveInMemoryDecodeTest` passed its bounded in-memory PNG decode case.
+- Android 14 run #936 / ID `50995606281` on archive head `9305df21f8fc98a360754f65d7c0c4ba3f27b93e`: **success** — all 23 instrumentation cases passed again, including the bounded in-memory archive decode case; 0 failures, 0 errors, 0 skipped. Fast JVM tests include `ComicArchiveCancellationInputStreamTest`, covering cancellation before single-byte and buffered reads.
+- Manual picker, previous/next navigation, cancellation during a large real archive, large-bitmap memory, and low-end physical-device profiling remain release checks.
+- The Android 14 in-memory decode test verifies bounded encoded-page-to-Bitmap decoding. It does not exercise the document picker, URI lifecycle, Previous/Next navigation, cancellation during a large provider read, or low-end device memory; those require separate integration and physical-device tests before release.
 
 ## Privacy boundary
 

@@ -493,3 +493,31 @@ This checkpoint is an execution resume point, not a request for user input. Neve
 
 ### Response-boundary rule
 This checkpoint is a resume point, not a user handoff. Reread GODHOOD.md, ARISE.md, ROADMAP.md, and this status before the next action. Track every active run/job and resume automatically when execution is available.
+
+
+## ARISE checkpoint — 2026-12-22 (current execution)
+
+### Completed and verified
+- PR #65 merged into `improve/irisora-overlay-polish` as `185699c635599f9446ed4ef1ff5e80b7a60acb34`: system-initiated MediaProjection stop cancels child scan work before capture teardown, followed by best-effort resource and UI cleanup. Push run #925 / ID `50991605836` and PR run #926 / ID `50991804349` passed. Android 14 instrumentation: 22 cases, 0 failures/errors/skips; report artifact ID `17518914381`. Physical status-chip, lock-screen, rotation, and OEM checks remain outstanding.
+- PR #64 merged as `a49a3e8e94bc9084fedee4663fdf32e7bd3a0cd9`: offline and online page-language consensus now uses independent OCR regions, stricter confidence for short regions, and skips unsupported tags. Push run #930 / ID `50993520440` and PR run #931 / ID `50993529930` passed. Android 14 report artifact ID `17519168192`: 26 tests, 0 failures, 0 errors, 0 skipped; Filipino and Indonesian fixtures passed.
+- Milestone run #934 / ID `50994553115` on integration commit `a49a3e8e94bc9084fedee4663fdf32e7bd3a0cd9`: **success** — unit tests, zero-retention guard, Android 14 instrumentation, APK assembly, checksum verification, and artifact upload. Android report artifact `17520672276`: 26 tests, 0 failures, 0 errors, 0 skipped.
+- Verified milestone artifact: `irisora-debug-apk`, ID `17520312085`, ZIP size 62,712,092 bytes, artifact digest `eae19daf0ee42bd6c9354d0993482ff91af090bf967f4b32e054b5113f1b4b20`, expires 2027-01-05. Downloaded and ZIP-integrity-checked `app-debug.apk`: 124,166,467 bytes; SHA-256 `816a0d4aad75d058d23d4d7d7e5894280568676e88fbd8a5aafe3742db663fb4`, exactly matching the CI build log. APK contains arm64-v8a, armeabi-v7a, x86, and x86_64 libraries. The application ID/version are configured as `com.claude.webtoontranslator`, `1.0` (version code 1). Android 14 instrumentation installed and exercised the app; no physical-device installation has been performed. No standalone `apksigner` tool is installed in this environment, so separate certificate inspection is not claimed.
+- Archive session branch `feature/irisora-cbz-archive-session`, current HEAD `9305df21f8fc98a360754f65d7c0c4ba3f27b93e`. The UI offers a CBZ/ZIP document picker, ephemeral ordered metadata, on-demand page decoding, and Previous/Next navigation. Archive entries are never extracted; one decoded page is active at a time; encoded page bytes are cleared after decode; no persistent URI permission is acquired.
+- Archive push run #933 / ID `50994116303` passed on initial UI commit `77f6e6b75d32cef62c3170c68c5658e6491ffaee`; Android report artifact `17519453322`: 23 cases, 0 failures/errors/skips, including in-memory archive bitmap decode.
+- Archive follow-up commit `3aad0aad744c0720d871ed5d9bc3e651f2533790` added cancellation-aware stream reads and JVM tests; import cleanup commit `9305df21f8fc98a360754f65d7c0c4ba3f27b93e` removed a duplicate import. Push run #936 / ID `50995606281` passed on the current head: unit tests, zero-retention guard, and Android 14 instrumentation. Report artifact `17521200668`: 23 cases, 0 failures/errors/skips. The guard scanned 55 Kotlin files and 21 reviewed settings keys. Run #935 was cancelled by the newer commit and is not a failure.
+
+### Current branch and workflow state
+- Integration branch: `improve/irisora-overlay-polish`, HEAD `a49a3e8e94bc9084fedee4663fdf32e7bd3a0cd9`.
+- Latest integrated APK is run #934 / artifact `17520312085`; it contains PRs #64/#65 but does not yet contain the CBZ/ZIP studio changes from the feature branch.
+- Archive feature branch: `feature/irisora-cbz-archive-session`, HEAD `9305df21f8fc98a360754f65d7c0c4ba3f27b93e`, based on `185699c635599f9446ed4ef1ff5e80b7a60acb34`.
+- Archive PR has not been opened yet. Current feature code and cancellation hardening both have successful push validation; open the PR against `improve/irisora-overlay-polish`, then require the PR-event run to pass before merge.
+
+### Exact next execution
+1. Open the archive PR and inspect its mergeability/diff. If the updated integration base conflicts, merge/rebase the integration head into the feature branch and rerun CI.
+2. Inspect PR-event unit tests, zero-retention guard, and Android 14 report; fix failures from logs and rebuild until green.
+3. Merge only after both push and PR workflows pass. Use a merge title containing `[build-apk]` to trigger the next milestone APK build that includes the archive UI.
+4. Download the new milestone artifact; verify ZIP integrity, APK size and SHA-256 against CI, package metadata/signing behavior as available, and retain the exact artifact reference.
+5. Continue Phase 4 with ephemeral multi-page batch translation, then local-folder browsing. Physical picker/navigation, cancellation during a large real archive, low-end memory/performance, OEM lifecycle, and TalkBack checks remain release tasks.
+
+### Response-boundary rule
+This is a resume checkpoint, not a handoff. Do not claim background execution after a response ends. On the next ARISE action, reread GODHOOD.md, ARISE.md, ROADMAP.md, and this checkpoint before continuing.
