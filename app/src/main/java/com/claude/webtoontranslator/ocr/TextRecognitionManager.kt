@@ -19,7 +19,6 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlin.math.abs
 
 /** A merged OCR region ready for translation and overlay rendering. */
 data class TextBlockResult(
@@ -227,23 +226,11 @@ class TextRecognitionManager {
         return result
     }
 
-    private fun chooseBetterText(a: TextBlockResult, b: TextBlockResult): String {
-        val aa = a.text.replace("\\s".toRegex(), "")
-        val bb = b.text.replace("\\s".toRegex(), "")
-        val aHasTargetScript = OcrTextSanitizer.containsTargetScript(aa)
-        val bHasTargetScript = OcrTextSanitizer.containsTargetScript(bb)
-        if (aHasTargetScript != bHasTargetScript) return if (aHasTargetScript) a.text else b.text
-
-        if (a.confidence > 0f && b.confidence > 0f && abs(a.confidence - b.confidence) >= 0.06f) {
-            return if (a.confidence >= b.confidence) a.text else b.text
-        }
-
-        return when {
-            bb.length > aa.length -> b.text
-            aa.length > bb.length -> a.text
-            else -> a.text
-        }
-    }
+    private fun chooseBetterText(a: TextBlockResult, b: TextBlockResult): String =
+        OcrDuplicateTextSelectionPolicy.choose(
+            first = OcrDuplicateTextSelectionPolicy.Candidate(a.text, a.confidence),
+            second = OcrDuplicateTextSelectionPolicy.Candidate(b.text, b.confidence)
+        )
 
     private fun selectRecognizers(performanceMode: String): List<String> =
         OcrRecognizerSelectionPolicy.selectRecognizerNames(
