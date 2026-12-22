@@ -173,18 +173,8 @@ class OverlayService : Service() {
             return START_NOT_STICKY
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                NOTIFICATION_ID,
-                buildNotification(),
-                foregroundServiceType()
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            startForeground(
-                NOTIFICATION_ID,
-                buildNotification()
-            )
+        if (!promoteToForeground(startId)) {
+            return START_NOT_STICKY
         }
 
         allowOnlineTranslationForSession =
@@ -365,6 +355,40 @@ class OverlayService : Service() {
 state = State.READY
 
         return START_NOT_STICKY
+    }
+
+    /**
+     * Promote the service before obtaining the MediaProjection token. Android 14+
+     * requires this ordering and can reject promotion when the runtime permission,
+     * user consent, or foreground-start eligibility is no longer valid.
+     */
+    private fun promoteToForeground(startId: Int): Boolean {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    NOTIFICATION_ID,
+                    buildNotification(),
+                    foregroundServiceType()
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                startForeground(
+                    NOTIFICATION_ID,
+                    buildNotification()
+                )
+            }
+            true
+        } catch (_: Exception) {
+            allowOnlineTranslationForSession = false
+            Toast.makeText(
+                this,
+                "IRISORA couldn't start screen capture. Return to the app and try again.",
+                Toast.LENGTH_LONG
+            ).show()
+            // Avoid stopping a newer start request if the service was restarted.
+            stopSelfResult(startId)
+            false
+        }
     }
 
     /**
