@@ -67,7 +67,8 @@ internal object ComicArchiveSessionImporter {
         context: Context,
         uri: Uri,
         page: ComicArchivePage,
-        onDecoded: (Bitmap) -> Unit
+        onDecoded: (Bitmap) -> Unit,
+        onEncodedBytesRead: (ByteArray) -> Unit = {}
     ): Bitmap = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val coroutineContext = currentCoroutineContext()
@@ -80,6 +81,9 @@ internal object ComicArchiveSessionImporter {
 
         var decoded: Bitmap? = null
         try {
+            currentCoroutineContext().ensureActive()
+            onEncodedBytesRead(encoded)
+            currentCoroutineContext().ensureActive()
             decoded = ImageSessionImporter.decodeEncodedBytes(encoded)
             currentCoroutineContext().ensureActive()
             onDecoded(decoded)
