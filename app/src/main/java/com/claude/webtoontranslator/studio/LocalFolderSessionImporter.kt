@@ -3,6 +3,7 @@ package com.claude.webtoontranslator.studio
 import android.content.Context
 import android.net.Uri
 import android.os.CancellationSignal
+import android.os.OperationCanceledException as PlatformOperationCanceledException
 import android.provider.DocumentsContract
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -125,14 +126,22 @@ internal object LocalFolderSessionImporter {
         }
         try {
             currentCoroutineContext().ensureActive()
-            context.contentResolver.query(
-                uri,
-                projection,
-                null,
-                null,
-                null,
-                signal
-            )
+            try {
+                context.contentResolver.query(
+                    uri,
+                    projection,
+                    null,
+                    null,
+                    null,
+                    signal
+                )
+            } catch (providerCancelled: PlatformOperationCanceledException) {
+                // Binder can surface CancellationSignal cancellation as Android's
+                // unchecked exception before withContext observes the cancelled Job.
+                // Preserve structured cancellation instead of failing the parent scope.
+                currentCoroutineContext().ensureActive()
+                throw IOException("Folder provider cancelled the query", providerCancelled)
+            }
         } finally {
             cancellationHandle?.dispose()
         }
