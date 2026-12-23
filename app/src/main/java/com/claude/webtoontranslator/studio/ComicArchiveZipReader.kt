@@ -305,6 +305,8 @@ internal object ComicArchiveZipReader {
             // If reading, validation, or cancellation fails, erase the partially or fully
             // accumulated page bytes before the temporary buffer becomes unreachable.
             selectedOutput?.fill(0)
+            buffer.fill(0)
+            header.fill(0)
         }
     }
 
