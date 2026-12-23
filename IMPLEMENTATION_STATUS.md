@@ -964,3 +964,12 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Implementation: add R8 code shrinking and resource shrinking to release-derived build settings; add a non-debuggable phone variant signed with the CI debug key and restricted to arm64-v8a; keep universal debug for x86_64 emulator tests; change milestone workflow to publish irisora-phone-arm64-apk and assert its ABI contents.
 - Pending: commit/push, fast validation, Android 14 instrumentation, optimized APK build, artifact download, APK integrity inspection, byte-size comparison, checksum, and physical-device installation/translation checks.
 - Do not delete OCR language dependencies/models or arbitrary source files: the APK inventory did not identify duplicate source payloads; the major size issue is four-ABI native library packaging and unshrunk code.
+
+
+### APK size optimization — pre-build checkpoint
+- Size audit and implementation are committed in this branch: `cd57fdb` (phone build variant), `91a470c` (workflow artifact), `a15af6c` (roadmap), `8b94f7c` (status).
+- Branch is 4 commits ahead of `improve/irisora-overlay-polish`, 0 behind; base SHA `6ad93a0291f25ac9f704f24b27254feed7682c8a`.
+- The next checkpoint commit message includes `[build-apk]` so the workflow runs fast validation, Android 14 instrumentation, and the optimized APK assembly.
+- Acceptance: `assemblePhone` must pass; APK must be non-empty, contain `lib/arm64-v8a/`, contain no `armeabi-v7a`, `x86`, or `x86_64` native directories, and be uploaded as `irisora-phone-arm64-apk`. Record actual size and SHA-256 from the job log, download and inspect the artifact, and compare against the 124,215,619-byte universal baseline.
+- If R8 removes required classes/resources or Gradle DSL fails, inspect the exact build logs, add only evidence-backed keep rules/fixes, and rebuild. Do not remove ML Kit OCR models or language dependencies.
+- Physical-device install and translation smoke test are unavailable in this workflow and remain explicitly unverified until a real arm64 phone is tested.
