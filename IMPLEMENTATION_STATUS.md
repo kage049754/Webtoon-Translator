@@ -839,3 +839,23 @@ This is a resume checkpoint, not a handoff. Do not claim background execution af
 3. If #1015 or PR #73 fails, inspect the actual logs, repair the code/test cause, and rebuild. If only Maven Central 429 recurs, retry the affected job after recording the external rate-limit evidence.
 4. Once PR #73 fast validation and Android 14 instrumentation both pass, close PR #71 as superseded, then merge PR #73 only after confirming current base/head and checks.
 5. Continue the roadmap's next unfinished work: provider-specific SAF behavior and physical-device folder navigation/cancellation, followed by remaining lifecycle, performance, accessibility, and zero-retention runtime audits.
+
+
+### Latest operation checkpoint — 2026-12-23 08:23 +08:00
+- Current PR #73 head: `fd471222456930bccc170e15e1189921d86afa2c` (the prior source/test implementation commit is `e7ad000b5ae9c1a475b5a8bdb5fab830485f50e6`; the latest commit adds this status checkpoint only).
+- PR #73 remains open against integration head `f14a388e4aa3b84bfc4a8c970947c5a3ef98e157`, currently reported mergeable. PR checks for the latest head are not yet terminal.
+- Push run #1017 / ID `51207430959`, latest head `fd471222456930bccc170e15e1189921d86afa2c`: **pending**, no jobs returned at last observation.
+- PR run #1018 / ID `51207439963`, same head: **queued**; fast-validation job `158165406512` was queued. No test result exists yet.
+- Earlier PR #73 run #1016 / ID `51207365186` on source commit `e7ad000b5ae9c1a475b5a8bdb5fab830485f50e6` was cancelled by the checkpoint push; it is superseded, not a code failure.
+- PR #71 rerun #974 attempt 2: fast validation passed (`158163268229`); Android 14 job `158164055730` remains **in_progress**.
+- SAF instrumentation run #1007 attempt 2: fast validation passed (`158163948307`); Android 14 job `158163945879` remains **in_progress**.
+- Attempts to fetch live logs for the two running emulator jobs returned GitHub `BlobNotFound`/404 because no downloadable log blob was exposed while the jobs were active. This is not a job result. Re-fetch logs after terminal completion.
+- Do not merge PR #71 or #73 yet. PR #73 supersedes PR #71 and includes the updated 500/501 instrumentation contract. Once #73 checks pass, close #71 as superseded and merge #73 after confirming the base/head is still current.
+- No new APK artifact exists for this work. The old verified artifact from run #995 predates SAF folder browsing and must not be represented as containing these changes.
+
+### Resume order
+1. Poll #1017 and #1018; wait for fast validation and Android 14 instrumentation to finish on the latest PR #73 head.
+2. Poll #974 job `158164055730` and #1007 job `158163945879`; retrieve logs and reports when terminal.
+3. Repair actual test failures, not transient infrastructure symptoms. Maven Central 429 is already documented as the cause of the first attempts.
+4. If #1017/#1018 are cancelled by this checkpoint push, use the newest run IDs returned by GitHub; do not reuse superseded results.
+5. Merge only after latest PR-head checks pass. Continue with physical-device SAF behavior and remaining roadmap work.
