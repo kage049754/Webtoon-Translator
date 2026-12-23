@@ -152,3 +152,12 @@ Record device model, Android version/build, stop mechanism, and observed result.
 - Han-dominant regions remain ambiguous unless Kana/Hangul identifies Japanese/Korean; a region containing both Kana and Hangul does not force either language.
 - Android 14 fixtures exercise Spanish, Filipino, Indonesian, French, Hindi, Japanese, mixed Spanish/French, mixed Japanese/Spanish, and Han-only ambiguity through both offline and online managers.
 - Physical multilingual-comic pages, OCR region ordering, low-end-device latency, and language-ID accuracy remain separate manual/benchmark work.
+
+
+## SAF folder provider instrumentation
+
+- The Android instrumentation suite registers a test-only ContentProvider fixture and exercises the real ContentResolver query/cancellation boundary used by session-only local-folder browsing.
+- Coverage includes root display-name lookup, null root/child cursors, provider exceptions, missing required columns, nested document IDs, cancellation-signal propagation, and confirmation that no persisted URI permission grant is created.
+- The listing boundary is explicit: exactly 500 provider rows returns 500 entries with `isTruncated == false`; 501 rows returns the first 500 entries with `isTruncated == true`. The studio displays this truncation state and allows users to open a listed subfolder to narrow the result.
+- Run with `gradle connectedDebugAndroidTest --no-daemon` on Android 14 or a supported device. The fake provider validates the app's provider-query contract; it does not replace testing third-party document providers, removable storage, cloud-backed folders, or OEM-specific DocumentsUI behavior on physical devices.
+- Keep test rows synthetic. Never place user comic pages, OCR text, or private folder metadata in test fixtures, logs, or uploaded reports.
