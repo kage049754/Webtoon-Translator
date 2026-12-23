@@ -41,6 +41,7 @@ class FakeSafDocumentsProvider : ContentProvider() {
         if (uri.lastPathSegment == "children") {
             when (mode) {
                 Mode.THROW -> throw IllegalStateException("simulated SAF provider failure")
+                Mode.NULL_CURSOR -> return null
                 Mode.MISSING_REQUIRED_COLUMNS -> {
                     return MatrixCursor(
                         arrayOf(
@@ -68,7 +69,7 @@ class FakeSafDocumentsProvider : ContentProvider() {
                 }
                 Mode.NORMAL -> Unit
             }
-            val columns = projection?.toTypedArray() ?: CHILD_COLUMNS
+            val columns = projection?.map { it }?.toTypedArray() ?: CHILD_COLUMNS
             return MatrixCursor(columns).apply {
                 rows.forEach { row ->
                     addRow(columns.map { column ->
@@ -84,7 +85,7 @@ class FakeSafDocumentsProvider : ContentProvider() {
             }
         }
 
-        val columns = projection?.toTypedArray()
+        val columns = projection?.map { it }?.toTypedArray()
             ?: arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
         return MatrixCursor(columns).apply {
             addRow(columns.map { column ->
