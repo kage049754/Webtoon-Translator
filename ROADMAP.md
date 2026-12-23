@@ -50,6 +50,10 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [x] Per-session disclosure and explicit opt-in before cloud text transmission; no default uploads. Provider-side retention is disclosed and remains subject to provider terms.
 - [ ] Tablet, foldable, landscape, and accessibility validation.
 - [ ] Release signing and reproducible release workflow.
+  - [x] Add environment-backed release signing and a Gradle signing preflight; no keystore material is stored in source control.
+  - [x] Add manual/tag-triggered release workflow with missing-secret handling, ARM64-only packaging checks, APK signature verification, SHA-256, and artifact upload.
+  - [ ] Configure the stable signing key as GitHub Actions secrets and produce the first signed release artifact; verify its certificate digest and update continuity.
+  - [ ] Increase versionCode/versionName for the first distributable release and publish the verified artifact.
 - [ ] Physical-device smoke tests and crash-free verification.
 
 ## Phase 6 — Continuous product and engineering improvement

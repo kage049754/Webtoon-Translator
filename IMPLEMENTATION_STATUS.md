@@ -1007,3 +1007,15 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Post-merge artifact ZIP SHA-256: `0b30f1f686f1fc38b45439fffe9118b3aaff79961ad27a62213b25e189313a60`.
 - Verified downloadable file in current runtime: `/mnt/data/IRISORA-phone-arm64.apk`.
 - Remaining: physical-device install and real translation/overlay/Studio smoke tests; production signing configuration and upgrade continuity. The current phone APK is CI debug-signed and ARM64-only.
+
+
+## Release signing implementation — active checkpoint (2026-12-24)
+
+- Integration base: `improve/irisora-overlay-polish` at `9653fa46123022a066c5342b1b5d208db5544480`; default branch `main` is divergent and remains a separate integration task (the current integration branch is 254 commits ahead and 2 commits behind main).
+- Working branch: `release/irisora-signed-arm64`.
+- This batch adds a secret-backed signing configuration to the Android `release` build type, a Gradle task that blocks release packaging unless the keystore file and all credentials are available, and ARM64-only native packaging for production release APKs. The existing `phone` test variant remains debug-signed, while `debug` remains universal for emulator CI.
+- Adds `.github/workflows/release.yml`, triggered manually or by a `v*` tag. It checks that all signing secrets exist, rejects partial configuration, materializes the keystore only in the runner temp directory, verifies the APK with `apksigner`, asserts the only packaged ABI is `arm64-v8a`, records SHA-256, uploads `irisora-release-arm64-apk`, and removes the temporary keystore.
+- Adds `RELEASE.md` with key-generation, secret setup, tagging, update-signature, and physical-device release-gate instructions.
+- No keystore, passwords, private comic content, or generated APKs are added to Git.
+- The code-side implementation is not yet end-to-end verified. Next actions: run branch fast validation, inspect results/logs, open a PR to `improve/irisora-overlay-polish`, wait for PR checks, merge only after success, and verify post-merge fast validation. A signed release artifact cannot be produced until the repository owner configures all four documented GitHub Actions secrets.
+- Physical-device installation and overlay/OCR/translation/Studio/privacy/accessibility smoke tests remain blocked on access to a real ARM64 Android phone; no device result is claimed.
