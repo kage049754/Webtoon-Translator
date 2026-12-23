@@ -987,3 +987,12 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - The size reduction comes from excluding emulator/legacy CPU-native library copies and R8/resource shrinking, not from removing OCR language support. Do not remove ML Kit assets or language dependencies.
 - Physical arm64 phone installation, update-signature behavior, OCR quality, online/offline translation, overlay and Studio smoke tests remain outstanding. This artifact uses the CI debug signing key and is not a Play Store release.
 - Next action: open PR to `improve/irisora-overlay-polish`, wait for PR fast and Android 14 checks, fix any evidence-backed failures, then merge only after checks pass. After merge, rebuild the phone APK on the integration branch and re-verify size/checksum before making it the default downloadable artifact.
+
+
+## APK size optimization — merged and post-merge verification checkpoint (2026-12-24)
+
+- PR #77 was squash-merged into `improve/irisora-overlay-polish` as `cd9da47971bd83165924d5b1526c7721a9d497cf`.
+- PR validation on head `f4cab994d1a6ca2b11729c57551587dce38972df`: fast validation passed and Android 14 instrumentation passed; PR-event APK job was skipped by workflow policy.
+- The pre-merge milestone run #1067 / ID `51380980657` built and uploaded the optimized arm64 APK successfully; artifact ID `17684550409`; size 34,798,504 bytes; SHA-256 `3a48cf6d74beebd8593a074d8d60c26705d32ef9fd57e077a9497ce3258388c0`.
+- A post-merge milestone build is now being triggered from the integration branch by this checkpoint commit. Require fast validation, Android 14 instrumentation, optimized APK build, ABI assertions, artifact upload, and downloaded ZIP/APK integrity before considering the integration artifact verified.
+- Physical-device install, update-signature continuity, OCR/translation smoke tests, overlay, and Studio remain outstanding. The phone variant is CI debug-signed, not a production release signature.
