@@ -5,5 +5,9 @@
             android:name="com.claude.webtoontranslator.studio.FakeSafDocumentsProvider"
             android:authorities="com.claude.webtoontranslator.saf-test"
             android:exported="true" />
+        <provider
+            android:name="com.claude.webtoontranslator.studio.FakeImageContentProvider"
+            android:authorities="com.claude.webtoontranslator.image-test"
+            android:exported="true" />
     </application>
 </manifest>
