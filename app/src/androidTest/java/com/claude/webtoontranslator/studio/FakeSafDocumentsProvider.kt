@@ -68,6 +68,7 @@ class FakeSafDocumentsProvider : ContentProvider() {
                     throw OperationCanceledException("Expected cancellation")
                 }
                 Mode.NORMAL -> Unit
+                else -> throw IllegalStateException("Unknown SAF test provider mode: $mode")
             }
             val columns = projection?.map { it }?.toTypedArray() ?: CHILD_COLUMNS
             return MatrixCursor(columns).apply {
@@ -101,7 +102,14 @@ class FakeSafDocumentsProvider : ContentProvider() {
                 Bundle()
             }
             "configure" -> {
-                mode = Mode.valueOf(arg ?: Mode.NORMAL.name)
+                mode = when (arg) {
+                    null, Mode.NORMAL -> Mode.NORMAL
+                    Mode.NULL_CURSOR -> Mode.NULL_CURSOR
+                    Mode.THROW -> Mode.THROW
+                    Mode.MISSING_REQUIRED_COLUMNS -> Mode.MISSING_REQUIRED_COLUMNS
+                    Mode.BLOCK_UNTIL_CANCELLED -> Mode.BLOCK_UNTIL_CANCELLED
+                    else -> throw IllegalArgumentException("Unknown SAF test provider mode: $arg")
+                }
                 val ids = extras?.getStringArrayList("ids").orEmpty()
                 val names = extras?.getStringArrayList("names").orEmpty()
                 val mimes = extras?.getStringArrayList("mimes").orEmpty()
@@ -152,12 +160,12 @@ class FakeSafDocumentsProvider : ContentProvider() {
         val sizeBytes: Long?
     )
 
-    enum class Mode {
-        NORMAL,
-        NULL_CURSOR,
-        THROW,
-        MISSING_REQUIRED_COLUMNS,
-        BLOCK_UNTIL_CANCELLED
+    object Mode {
+        const val NORMAL = "NORMAL"
+        const val NULL_CURSOR = "NULL_CURSOR"
+        const val THROW = "THROW"
+        const val MISSING_REQUIRED_COLUMNS = "MISSING_REQUIRED_COLUMNS"
+        const val BLOCK_UNTIL_CANCELLED = "BLOCK_UNTIL_CANCELLED"
     }
 
     companion object {
