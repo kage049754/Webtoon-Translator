@@ -144,6 +144,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     var localFolderTreeUri by remember { mutableStateOf<Uri?>(null) }
     var localFolderLocations by remember { mutableStateOf<List<LocalFolderLocation>>(emptyList()) }
     var localFolderEntries by remember { mutableStateOf<List<LocalFolderEntry>>(emptyList()) }
+    var localFolderIsTruncated by remember { mutableStateOf(false) }
     var localFolderVisibleCount by remember { mutableStateOf(50) }
     var previewTransform by remember(image) {
         mutableStateOf(ImagePreviewTransformPolicy.reset())
@@ -225,6 +226,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
         localFolderTreeUri = null
         localFolderLocations = emptyList()
         localFolderEntries = emptyList()
+        localFolderIsTruncated = false
         localFolderVisibleCount = 50
         statusMessage = "Folder browsing closed. No folder access was retained."
     }
@@ -235,22 +237,27 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
         activeJob?.cancel()
         activeJob = scope.launch {
             isBusy = true
+            localFolderLocations = nextPath
+            localFolderEntries = emptyList()
+            localFolderIsTruncated = false
+            localFolderVisibleCount = 50
             statusMessage = "Reading folder contents in memory…"
             try {
-                val entries = LocalFolderSessionImporter.listChildren(
+                val listing = LocalFolderSessionImporter.listChildren(
                     context = context,
                     treeUri = treeUri,
                     parentDocumentId = location.documentId
                 )
-                localFolderLocations = nextPath
-                localFolderEntries = entries
-                localFolderVisibleCount = 50
-                statusMessage = "Folder opened: ${entries.count { !it.isDirectory }} supported images and ${entries.count { it.isDirectory }} subfolders. Nothing was copied."
+                localFolderEntries = listing.entries
+                localFolderIsTruncated = listing.isTruncated
+                statusMessage = if (listing.isTruncated) {
+                    "Showing the first ${LocalFolderSessionImporter.MAX_CHILD_ENTRIES} provider entries. Open a listed subfolder to narrow the results."
+                } else {
+                    "Folder opened: ${listing.entries.count { !it.isDirectory }} supported images and ${listing.entries.count { it.isDirectory }} subfolders. Nothing was copied."
+                }
             } catch (cancelled: CancellationException) {
                 if (!sessionClosed.get()) statusMessage = "Folder listing cancelled."
                 throw cancelled
-            } catch (failure: LocalFolderLimitExceededException) {
-                statusMessage = failure.message ?: "This folder contains too many entries. Open a smaller subfolder."
             } catch (_: Exception) {
                 statusMessage = "This folder could not be read. Choose another folder or subfolder."
             } finally {
@@ -746,15 +753,18 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                 statusMessage = "Opening selected folder without retaining storage access…"
                 try {
                     val root = LocalFolderSessionImporter.rootLocation(context, uri)
-                    val entries = LocalFolderSessionImporter.listChildren(
+                    localFolderTreeUri = uri
+                    localFolderLocations = listOf(root)
+                    localFolderEntries = emptyList()
+                    localFolderIsTruncated = false
+                    localFolderVisibleCount = 50
+                    val listing = LocalFolderSessionImporter.listChildren(
                         context = context,
                         treeUri = uri,
                         parentDocumentId = root.documentId
                     )
-                    localFolderTreeUri = uri
-                    localFolderLocations = listOf(root)
-                    localFolderEntries = entries
-                    localFolderVisibleCount = 50
+                    localFolderEntries = listing.entries
+                    localFolderIsTruncated = listing.isTruncated
                     archiveUri = null
                     archiveIndex = null
                     archiveDisplayName = null
@@ -764,12 +774,14 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                     cropMode = false
                     cropStart = null
                     cropEnd = null
-                    statusMessage = "Folder opened: ${entries.count { !it.isDirectory }} supported images and ${entries.count { it.isDirectory }} subfolders. Access lasts only while this studio is open."
+                    statusMessage = if (listing.isTruncated) {
+                        "Showing the first ${LocalFolderSessionImporter.MAX_CHILD_ENTRIES} provider entries. Open a listed subfolder to narrow the results."
+                    } else {
+                        "Folder opened: ${listing.entries.count { !it.isDirectory }} supported images and ${listing.entries.count { it.isDirectory }} subfolders. Access lasts only while this studio is open."
+                    }
                 } catch (cancelled: CancellationException) {
                     if (!sessionClosed.get()) statusMessage = "Folder selection cancelled."
                     throw cancelled
-                } catch (failure: LocalFolderLimitExceededException) {
-                    statusMessage = failure.message ?: "This folder contains too many entries."
                 } catch (_: Exception) {
                     statusMessage = "The selected folder could not be opened. Choose another folder."
                 } finally {
@@ -882,7 +894,11 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                 ) { Text("Close") }
                             }
                             Text(
-                                "${localFolderEntries.size} supported items · no files copied",
+                                if (localFolderIsTruncated) {
+                                    "First ${LocalFolderSessionImporter.MAX_CHILD_ENTRIES} provider entries · open a subfolder to narrow"
+                                } else {
+                                    "${localFolderEntries.size} supported items · no files copied"
+                                },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

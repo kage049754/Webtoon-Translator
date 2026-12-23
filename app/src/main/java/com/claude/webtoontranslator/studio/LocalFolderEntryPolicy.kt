@@ -15,6 +15,11 @@ internal data class LocalFolderLocation(
     val displayName: String
 )
 
+internal data class LocalFolderListing(
+    val entries: List<LocalFolderEntry>,
+    val isTruncated: Boolean
+)
+
 /** Pure filtering and natural ordering for session-only SAF folder entries. */
 internal object LocalFolderEntryPolicy {
     private val supportedExtensions = setOf("jpg", "jpeg", "png", "webp")
