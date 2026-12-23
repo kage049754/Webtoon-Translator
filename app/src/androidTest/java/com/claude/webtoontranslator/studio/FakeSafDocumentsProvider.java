@@ -8,6 +8,11 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.OperationCanceledException;
+import android.os.ParcelFileDescriptor;
+
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import android.provider.DocumentsContract;
 
 import java.util.ArrayList;
@@ -55,6 +60,8 @@ public final class FakeSafDocumentsProvider extends ContentProvider {
     private static volatile String mode = Mode.NORMAL;
     private static volatile List<Row> rows = Collections.emptyList();
     private static volatile Uri lastQueryUri;
+    private static volatile byte[] imageBytes = new byte[0];
+    private static volatile String imageMimeType = "image/png";
     private static volatile CountDownLatch queryStarted = new CountDownLatch(1);
     private static volatile CountDownLatch cancellationObserved = new CountDownLatch(1);
 
@@ -155,6 +162,12 @@ public final class FakeSafDocumentsProvider extends ContentProvider {
 
     @Override
     public Bundle call(String method, String arg, Bundle extras) {
+        if ("configure_image".equals(method)) {
+            byte[] incoming = extras == null ? null : extras.getByteArray("image_bytes");
+            imageBytes = incoming == null ? new byte[0] : incoming.clone();
+            imageMimeType = arg == null ? "image/png" : arg;
+            return new Bundle();
+        }
         if ("reset".equals(method)) {
             resetState();
             return new Bundle();
@@ -219,6 +232,9 @@ public final class FakeSafDocumentsProvider extends ContentProvider {
     }
 
     private static void resetState() {
+        java.util.Arrays.fill(imageBytes, (byte) 0);
+        imageBytes = new byte[0];
+        imageMimeType = "image/png";
         mode = Mode.NORMAL;
         rows = Collections.emptyList();
         lastQueryUri = null;
@@ -228,7 +244,32 @@ public final class FakeSafDocumentsProvider extends ContentProvider {
 
     @Override
     public String getType(Uri uri) {
+        if ("image".equals(uri.getLastPathSegment())) return imageMimeType;
         return "vnd.android.document/directory";
+    }
+
+    @Override
+    public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
+        if (!"image".equals(uri.getLastPathSegment()) || !"r".equals(mode)) {
+            throw new FileNotFoundException("Unknown read-only test document");
+        }
+        final byte[] snapshot = imageBytes.clone();
+        try {
+            ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
+            Thread writer = new Thread(() -> {
+                try (FileOutputStream output = new FileOutputStream(pipe[1].getFileDescriptor())) {
+                    output.write(snapshot);
+                } catch (IOException ignored) {
+                    // The reader may close early when decoding fails or is cancelled.
+                } finally {
+                    java.util.Arrays.fill(snapshot, (byte) 0);
+                }
+            }, "fake-saf-image-writer");
+            writer.start();
+            return pipe[0];
+        } catch (IOException failure) {
+            throw new FileNotFoundException(failure.getMessage());
+        }
     }
 
     @Override

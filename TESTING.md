@@ -161,3 +161,12 @@ Record device model, Android version/build, stop mechanism, and observed result.
 - The listing boundary is explicit: exactly 500 provider rows returns 500 entries with `isTruncated == false`; 501 rows returns the first 500 entries with `isTruncated == true`. The studio displays this truncation state and allows users to open a listed subfolder to narrow the result.
 - Run with `gradle connectedDebugAndroidTest --no-daemon` on Android 14 or a supported device. The fake provider validates the app's provider-query contract; it does not replace testing third-party document providers, removable storage, cloud-backed folders, or OEM-specific DocumentsUI behavior on physical devices.
 - Keep test rows synthetic. Never place user comic pages, OCR text, or private folder metadata in test fixtures, logs, or uploaded reports.
+
+## Image-session importer ownership and cancellation
+
+- Android 14 instrumentation uses a Java-only test ContentProvider that streams generated PNG bytes through a pipe; fixture bytes are transferred over provider IPC and cleared after configuration.
+- Verify successful decode invokes the ownership callback with the exact live bitmap returned to the caller; the test owner recycles it after use.
+- Verify a PNG without EXIF orientation metadata falls back to normal orientation, non-image MIME types are rejected before ownership transfer, and an exception thrown by the ownership callback recycles the decoded bitmap.
+- Verify cancellation after the callback registers the bitmap but before the withContext dispatcher result is delivered leaves the registered pending owner responsible for retiring the undelivered bitmap.
+- These fixtures are generated in memory. They do not use a real user image, persist a URI grant, write a file, or retain image bytes after provider configuration.
+- This emulator coverage verifies the importer boundary and pending-owner cleanup pattern; real picker behavior and OEM content providers still require physical-device testing.
