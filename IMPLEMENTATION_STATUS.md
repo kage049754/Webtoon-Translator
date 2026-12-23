@@ -769,3 +769,30 @@ This is a resume checkpoint, not a handoff. Do not claim background execution af
 - Latest push run #1007 / ID `51110863629`: fast validation job `157830602603` **in_progress**, currently running `Run unit tests`; Android 14 job is gated behind fast validation and has not yet been created.
 - Superseded runs #999 / ID `51109086828`, #1000 / ID `51109165615`, and #1004 / ID `51109784143` are not failures of the final source head.
 - Exact next action: poll run #1007/job `157830602603`; inspect fast-validation and Android instrumentation logs on failure, fix the provider/test boundary, and rebuild. If both pass, inspect the complete branch diff and open a PR against `improve/irisora-overlay-polish`; wait for PR fast validation and Android 14 instrumentation before merge.
+
+
+## ARISE automation checkpoint — SAF overflow PR verification (2026-12-23)
+
+### Governance and repository inspection
+- Read the complete canonical `GODHOOD.md` and `ARISE.md` on `improve/irisora-overlay-polish`, plus the current `ROADMAP.md`, this status file, and relevant repository architecture/testing material.
+- The canonical governance filename is `GODHOOD.md`; there is no `GODHOOD_MODE.md` or root `AGENTS.md` on this branch.
+- Integration branch head at inspection: `38a414bdb28205646965cd1f05c6e204468d7241`.
+- Latest integration push run #1011 / ID `51111271325`, same head: **success**. Fast validation job `157832097910` passed JVM tests and zero-retention guard; Android 14 emulator job `157833344835` passed. Milestone APK job `157836319754` was **skipped**; no APK was produced by this run.
+- Current open PR #71: https://github.com/kage049754/Webtoon-Translator/pull/71, head `c65a8c0ae281470826a714eb7e4e1f8d9e36d39d`, base `improve/irisora-overlay-polish`. It makes a 500-child SAF listing return a visible truncation state rather than throwing, and retains root/path in session state while listing is in progress.
+- PR #71 push run #973 / ID `51100267659`: **success**. Fast validation job `157793263423` passed; Android 14 emulator job `157794535531` passed.
+- PR #71 run #974 / ID `51100283014` initially failed fast validation job `157793314340`. Retrieved logs identify Maven Central HTTP 429 for `org/jspecify/jspecify/1.0.0`; the Gradle retry budget was exhausted. This is an external dependency-rate-limit failure, not an application assertion. Android and APK jobs were skipped due to the fast-job failure.
+- Rerun of failed job was accepted. Run #974 attempt 2 is **in_progress**; replacement fast-validation job `158163268229` was observed in progress at Gradle setup. It has not yet produced a terminal result.
+- PR #71 source diff currently touches `ImageTranslationStudioDialog.kt`, `LocalFolderEntryPolicy.kt`, and `LocalFolderSessionImporter.kt`. Existing folder-policy tests are present, but this PR does not add a dedicated unit test for the new `LocalFolderListing.isTruncated` result; the separate SAF provider instrumentation branch includes a 500/501 boundary test and must be checked against this exact implementation before relying on it.
+
+### Next exact actions
+1. Poll run #974 / job `158163268229` to terminal. If Maven Central 429 recurs, inspect the new log and retry only after confirming the transient cause; if a code/test failure appears, repair it.
+2. Re-read PR #71 checks and mergeability after the rerun. Merge only after both fast validation and Android 14 instrumentation on the PR head are successful.
+3. Rebase/compare the SAF provider instrumentation work on `test/irisora-saf-provider-instrumentation` (source head `0b1dd4fa4c320f25fc53f0624bbe46e3a8cfe0d6`) against the latest integration base. Its prior checkpoint reported run #1007 / ID `51110863629`, fast job `157830602603` in progress; re-check remote state before proceeding.
+4. Add/retain provider instrumentation for null cursors, provider exceptions, missing columns, 500/501 truncation, nested IDs, cancellation-signal propagation, and absence of persisted URI grants. Open/validate a PR only after full diff review.
+5. Preserve zero-retention: tree URI and folder metadata stay in active Compose session memory; never call `takePersistableUriPermission`, copy/extract source pages, or persist page metadata.
+6. No new APK is claimed for run #1011 or PR #71. The last separately verified milestone APK remains run #995 / artifact `17568349816`; it predates later SAF and invariant changes. Physical-device SAF/provider behavior remains unverified.
+
+### Current operation state
+- Completed: repository/governance inspection, current CI/PR inspection, failed-run log diagnosis, failed-job rerun request.
+- Running: PR #71 rerun, workflow #974 attempt 2, job `158163268229`.
+- Pending: PR #71 merge decision; SAF provider instrumentation rebase/PR validation; subsequent roadmap work.
