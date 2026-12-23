@@ -996,3 +996,14 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - The pre-merge milestone run #1067 / ID `51380980657` built and uploaded the optimized arm64 APK successfully; artifact ID `17684550409`; size 34,798,504 bytes; SHA-256 `3a48cf6d74beebd8593a074d8d60c26705d32ef9fd57e077a9497ce3258388c0`.
 - A post-merge milestone build is now being triggered from the integration branch by this checkpoint commit. Require fast validation, Android 14 instrumentation, optimized APK build, ABI assertions, artifact upload, and downloaded ZIP/APK integrity before considering the integration artifact verified.
 - Physical-device install, update-signature continuity, OCR/translation smoke tests, overlay, and Studio remain outstanding. The phone variant is CI debug-signed, not a production release signature.
+
+
+### Post-merge optimized APK verified — 2026-12-24
+- Integration branch post-merge checkpoint commit: `fb2a55ac05d96b56e6bac6bfd2fda4c10e5fdef3`.
+- Workflow #1072 / ID `51384977793`: terminal **success**. Fast validation job `158764312092` passed; Android 14 instrumentation job `158765192704` passed; milestone APK job `158768408759` passed, including optimized build, arm64-only ABI assertion, SHA-256, and artifact upload.
+- Post-merge artifact `irisora-phone-arm64-apk`, ID `17685677486`; downloaded and inspected. ZIP integrity passed; APK integrity passed; native ABI inventory exactly `arm64-v8a`.
+- Post-merge APK size 34,798,504 bytes (33.19 MiB), compared with baseline 124,215,619 bytes (118.46 MiB): 71.99% smaller.
+- Post-merge APK SHA-256: `8d975487e99a442cc8f1b0708d16146a5ab43d64705690b897648b82aefac2a7`.
+- Post-merge artifact ZIP SHA-256: `0b30f1f686f1fc38b45439fffe9118b3aaff79961ad27a62213b25e189313a60`.
+- Verified downloadable file in current runtime: `/mnt/data/IRISORA-phone-arm64.apk`.
+- Remaining: physical-device install and real translation/overlay/Studio smoke tests; production signing configuration and upgrade continuity. The current phone APK is CI debug-signed and ARM64-only.
