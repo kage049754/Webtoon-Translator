@@ -99,8 +99,7 @@ internal object ComicArchiveZipReader {
         var entryOrdinal = 0
         var totalUncompressedBytes = 0L
 
-        try {
-            MaxBytesInputStream(input, limits.maxArchiveBytes).use { boundedInput ->
+        MaxBytesInputStream(input, limits.maxArchiveBytes).use { boundedInput ->
                 ZipInputStream(NonClosingInputStream(boundedInput)).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
