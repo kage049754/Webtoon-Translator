@@ -127,17 +127,29 @@ jobs:
       - name: Assemble debug APK
         run: bash scripts/gradle_retry.sh gradle assembleDebug --no-daemon --stacktrace
 
-      - name: Verify APK and record checksum
+      - name: Assemble optimized arm64 phone APK
+        run: bash scripts/gradle_retry.sh gradle assemblePhone --no-daemon --stacktrace
+
+      - name: Verify optimized APK size, ABI contents, and checksum
         shell: bash
         run: |
-          test -s app/build/outputs/apk/debug/app-debug.apk
-          ls -lh app/build/outputs/apk/debug/app-debug.apk
-          sha256sum app/build/outputs/apk/debug/app-debug.apk
+          APK="app/build/outputs/apk/phone/app-phone.apk"
+          test -s "$APK"
+          echo "Optimized arm64 APK:"
+          ls -lh "$APK"
+          echo "Packaged native ABIs:"
+          unzip -Z1 "$APK" | grep "^lib/" | cut -d/ -f2 | sort -u
+          unzip -Z1 "$APK" | grep -q "^lib/arm64-v8a/"
+          if unzip -Z1 "$APK" | grep -Eq "^lib/(armeabi-v7a|x86|x86_64)/"; then
+            echo "Unexpected non-arm64 native libraries found in phone APK" >&2
+            exit 1
+          fi
+          sha256sum "$APK"
 
-      - name: Upload APK artifact
+      - name: Upload optimized phone APK
         uses: actions/upload-artifact@v4
         with:
-          name: irisora-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: irisora-phone-arm64-apk
+          path: app/build/outputs/apk/phone/app-phone.apk
           if-no-files-found: error
           retention-days: 14
