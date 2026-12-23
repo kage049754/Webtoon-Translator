@@ -18,10 +18,19 @@ internal object BoundedHttpResponseReader {
         var totalBytes = 0
 
         while (true) {
-            val count = input.read(buffer)
+            // Request at most the remaining budget plus one byte. The extra
+            // byte distinguishes an exact-limit response from an oversized
+            // response without draining an additional buffer from the socket.
+            val remainingBytes = maxBytes - totalBytes
+            val requestedBytes = if (remainingBytes >= buffer.size) {
+                buffer.size
+            } else {
+                remainingBytes + 1
+            }
+            val count = input.read(buffer, 0, requestedBytes)
             if (count < 0) break
             if (count == 0) continue
-            if (totalBytes > maxBytes - count) {
+            if (count > remainingBytes) {
                 throw TranslationResponseTooLargeException()
             }
             output.write(buffer, 0, count)
