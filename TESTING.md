@@ -161,3 +161,10 @@ Record device model, Android version/build, stop mechanism, and observed result.
 - The listing boundary is explicit: exactly 500 provider rows returns 500 entries with `isTruncated == false`; 501 rows returns the first 500 entries with `isTruncated == true`. The studio displays this truncation state and allows users to open a listed subfolder to narrow the result.
 - Run with `gradle connectedDebugAndroidTest --no-daemon` on Android 14 or a supported device. The fake provider validates the app's provider-query contract; it does not replace testing third-party document providers, removable storage, cloud-backed folders, or OEM-specific DocumentsUI behavior on physical devices.
 - Keep test rows synthetic. Never place user comic pages, OCR text, or private folder metadata in test fixtures, logs, or uploaded reports.
+
+## Image importer lifecycle instrumentation
+
+- The test-only `FakeImageContentProvider` streams generated PNG/JPEG fixtures from memory through a pipe. It clears its stored fixture bytes on reset and does not create files or persist URI grants.
+- `ImageSessionImporterAndroidTest` covers callback ownership transfer, cancellation at the cancellable dispatcher-return boundary followed by pending-owner cleanup, callback failure recycling, absent/unsupported EXIF fallback, and valid EXIF 90-degree rotation.
+- The tests use synthetic solid-color bitmaps and a small generated EXIF APP1 segment; no user images or OCR content are used.
+- Run with `gradle connectedDebugAndroidTest --no-daemon` on Android 14 or a supported device.

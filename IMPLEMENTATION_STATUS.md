@@ -940,3 +940,12 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Verified local artifact path in this execution: `/mnt/data/IRISORA-debug.apk`. Physical-device install/smoke tests remain outstanding.
 - Next implementation priority: Android instrumentation for `ImageSessionImporter` ownership transfer, cancellation at the dispatcher return boundary, EXIF fallback, and bitmap recycling; then archive-import cancellation before/after decode and proof that encoded byte arrays are cleared on success, failure, and cancellation. Preserve zero-retention behavior throughout.
 
+
+
+### ImageSessionImporter lifecycle instrumentation — validation pending (2026-12-23)
+- Candidate branch: `test/irisora-image-importer-lifecycle`; current source head before validation checkpoint: `41a07011e3bc932455a2de3a672d60e28054d14f`.
+- Added a Java-only instrumentation ContentProvider that stores generated image bytes in memory and exposes them through a pipe. Provider reset clears its retained byte array; the writer clears its private stream copy after use.
+- Added five Android instrumentation cases: callback receives the same live bitmap that decode returns; absent/unsupported EXIF metadata falls back to normal orientation; valid EXIF rotation changes dimensions as expected; callback registration failure recycles the bitmap; and cancellation initiated after callback registration is observed at the dispatcher return boundary while the pending owner's resource lease allows explicit cleanup.
+- The cancellation test uses the production `InFlightResourceRetainer` and mirrors the pending-import owner's retire/release cleanup. No production importer or Compose ownership code has been modified in this batch.
+- Test manifest registers only the synthetic provider. No app data, user image, OCR text, persisted permission, gallery entry, cache file, or cloud transfer is introduced.
+- Exact next action: inspect fast and Android 14 results on the validation commit. On failure, read terminal logs and instrumentation report, repair the evidenced test fixture or ownership issue, and rerun until passed. After merge/post-merge CI, prioritize archive importer cancellation and encoded-byte clearing.
