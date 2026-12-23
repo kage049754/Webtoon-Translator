@@ -796,3 +796,19 @@ This is a resume checkpoint, not a handoff. Do not claim background execution af
 - Completed: repository/governance inspection, current CI/PR inspection, failed-run log diagnosis, failed-job rerun request.
 - Running: PR #71 rerun, workflow #974 attempt 2, job `158163268229`.
 - Pending: PR #71 merge decision; SAF provider instrumentation rebase/PR validation; subsequent roadmap work.
+
+
+### Follow-up — retry results and stale-branch reconciliation (2026-12-23)
+- PR #71 run #974 attempt 2: fast-validation job `158163268229` **success**; unit tests and zero-retention guard passed. Android 14 emulator job `158164055730` was **queued** at the last observation and is not yet verified.
+- SAF provider instrumentation push run #1007 / ID `51110863629`, attempt 2: fast validation job `158163948307` **success**; Android 14 emulator job `158163945879` is **in_progress**. Its first attempt failed because Maven Central returned HTTP 429 for `org/jspecify/jspecify/1.0.0`; retrieved logs show dependency resolution failure, not a test assertion.
+- Branch comparison against the latest integration checkpoint `1fa5c9dcdf1d4c80ac9ce2e10dfdc3e9897e0b0a`: PR #71 head `c65a8c0ae281470826a714eb7e4e1f8d9e36d39d` is **2 commits ahead / 9 behind** (diverged; merge base `5feae33a561b4374826bc5c0b6265f01c9cd366f`). Do not assume it is current merely because the earlier PR metadata reported mergeable.
+- The SAF provider instrumentation branch head `0b1dd4fa4c320f25fc53f0624bbe46e3a8cfe0d6` is **9 commits ahead / 7 behind** integration (merge base `741b00faf83e52d9d983d1b6550ceb146fd619c1`); its source diff is confined to the test manifest and two new androidTest files, so it can be transplanted onto the latest integration base without overwriting production changes.
+- Important compatibility finding: `LocalFolderSessionImporterAndroidTest.acceptsExactlyFiveHundredEntriesAndRejectsFiveHundredAndOne` on the provider-instrumentation branch asserts that 501 entries throw `LocalFolderLimitExceededException`. PR #71 intentionally changes the API to `LocalFolderListing(entries, isTruncated)`; after integrating PR #71, update this test to assert 500 retained entries and `isTruncated == true` for 501 provider rows. Keep the exactly-500 case `isTruncated == false`. This is required to avoid preserving obsolete test expectations.
+- No source merge has been performed. Do not merge PR #71 until its Android 14 PR-head job succeeds and the stale-base reconciliation is resolved. Rebase/transplant the provider instrumentation onto the current integration head and update its boundary assertions before opening its PR.
+
+### Exact resume state
+1. Poll PR #71 run #974 / Android job `158164055730` to terminal.
+2. Poll provider-instrumentation run #1007 attempt 2 / Android job `158163945879` to terminal; inspect logs on any failure.
+3. Reconcile PR #71's 9-commit base divergence without force-pushing. Preserve current integration changes and the 500/501 truncation contract; validate the final merged candidate.
+4. Rebase/transplant the provider instrumentation test-only changes onto the resulting integration head and update the 500/501 test to the new listing result contract.
+5. Re-run fast validation and Android 14 instrumentation for the final PR head before merge. No new APK is produced by these ordinary validation runs.
