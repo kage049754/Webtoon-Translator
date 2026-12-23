@@ -928,3 +928,15 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Physical third-party DocumentsUI, OEM providers, removable media, cloud-backed folders, and physical-device UX remain unverified.
 - Next validation: poll the workflow on this checkpoint commit. Require fast JVM/zero-retention checks, Android 14 instrumentation, APK assembly, checksum verification, and uploaded APK artifact before marking the SAF roadmap item complete or sharing an APK.
 
+
+
+## Post-merge validation and verified APK — 2026-12-23
+
+- Integration branch head after PR #75 is merge commit `365fcafccb1d88ff49cfe7effe4d13091f7ab93f`; checkpoint/build trigger commit is `dd5b117faf42c7b3a58d1a9ef79c28c8e2c1642d`.
+- Post-merge workflow #1044 / ID `51284214795` on the integration branch: **success**. Fast validation job `158419051717` passed (retry-helper tests, JVM unit tests, zero-retention guard); Android 14 job `158420116014` passed; milestone APK job `158422519340` passed.
+- Post-merge Android artifact `irisora-android-test-results`, ID `17642327559`, ZIP SHA-256 `8a8c06e6bd56ed4bd7afba1457ad46f63cb9fa81732c0317a0e68b20b0dfa9e2`; downloaded ZIP integrity passed. JUnit: **34 tests, 0 failures, 0 errors, 0 skipped**; all six `LocalFolderSessionImporterAndroidTest` cases passed.
+- APK artifact `irisora-debug-apk`, ID `17642506154`; artifact ZIP SHA-256 `42ac67c5820eb39ab06b1f76ae79bf13ea736772f29bfb6af2d80f5cf1edfa7f`. Downloaded ZIP integrity passed; it contains `app-debug.apk`.
+- APK size: **124,215,619 bytes**. APK SHA-256: `011f4e505059fa796fc2154332dbdbefaf6e6ebafefcb58f52ca2f0eda919b6a`. APK ZIP/archive integrity passed independently; the workflow log independently recorded the same APK SHA-256 before upload.
+- Verified local artifact path in this execution: `/mnt/data/IRISORA-debug.apk`. Physical-device install/smoke tests remain outstanding.
+- Next implementation priority: Android instrumentation for `ImageSessionImporter` ownership transfer, cancellation at the dispatcher return boundary, EXIF fallback, and bitmap recycling; then archive-import cancellation before/after decode and proof that encoded byte arrays are cleared on success, failure, and cancellation. Preserve zero-retention behavior throughout.
+

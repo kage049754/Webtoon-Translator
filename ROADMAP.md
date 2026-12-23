@@ -197,7 +197,7 @@ Always fix regressions and security/lifecycle issues before adding major feature
 
 
 - [ ] Add Android instrumentation around `ImageSessionImporter` ownership transfer, cancellation at the dispatcher return boundary, EXIF fallback, and bitmap recycling.
-- [ ] Add a controllable SAF test provider for `LocalFolderSessionImporter`: missing columns, null cursor, provider exception, 500/501 entries, cancellation signal, nested document URI, and no persisted grant.
+- [x] Add a controllable SAF test provider for `LocalFolderSessionImporter`: missing columns, null cursor, provider exception, 500/501 entries, cancellation signal, nested document URI, and no persisted grant.
 - [ ] Add archive importer instrumentation for cancellation before/after decode and verify encoded byte arrays are cleared on success, failure, and cancellation.
 
 - [x] Replace per-box O(n) neighbor scans and O(n²) temporary neighbor lists with four sorted edge indexes and O(log n) nearest-neighbor lookups per OCR box; verify exact equivalence against the reference scan with generated inputs.
@@ -220,7 +220,8 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - Downloaded ZIP SHA-256 `e40741890bb9912f7c312bb5dc74dd96b9109aa2e068e4f69ad08687ff48a7f6`; ZIP and APK archive integrity checks passed.
 - Physical-device installation, UI interaction, low-memory behavior, and TalkBack remain unverified.
 
-### SAF provider integration coverage — in progress
-- Branch `test/irisora-saf-provider-instrumentation` adds a test-only provider and instrumentation coverage for cursor/provider failures, the 500/501 entry cap, nested IDs, cancellation propagation, and non-persistence of URI grants.
-- Run #1004 / ID `51109784143`: fast validation passed; Android instrumentation was superseded while running by a bounded-wait safety fix in the test provider (not a test failure).
-- Latest run #1007 / ID `51110863629`: fast validation job `157830602603` is running unit tests; Android instrumentation is gated behind it. Do not mark this item complete until Android instrumentation and PR checks pass.
+### SAF provider integration coverage — verified and merged — 2026-12-23
+- PR #75 was squash-merged into `improve/irisora-overlay-polish` as `365fcafccb1d88ff49cfe7effe4d13091f7ab93f`.
+- PR run #1043 / ID `51280565333` and post-merge run #1044 / ID `51284214795` both passed fast validation and Android 14 instrumentation.
+- Post-merge Android report artifact ID `17642327559`; JUnit: 34 tests, 0 failures, 0 errors, 0 skipped. All six SAF provider cases passed, including cancellation-signal propagation, 500/501 truncation, nested IDs, provider failures, and no persistent URI grant.
+- Physical third-party DocumentsUI, OEM-specific providers, removable media, cloud-backed folders, and physical-device behavior remain unverified.
