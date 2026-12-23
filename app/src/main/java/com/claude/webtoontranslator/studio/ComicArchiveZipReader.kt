@@ -99,8 +99,9 @@ internal object ComicArchiveZipReader {
         var entryOrdinal = 0
         var totalUncompressedBytes = 0L
 
-        MaxBytesInputStream(input, limits.maxArchiveBytes).use { boundedInput ->
-            ZipInputStream(NonClosingInputStream(boundedInput)).use { zip ->
+        try {
+            MaxBytesInputStream(input, limits.maxArchiveBytes).use { boundedInput ->
+                ZipInputStream(NonClosingInputStream(boundedInput)).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     if (entryOrdinal >= limits.maxEntries) {
@@ -181,7 +182,8 @@ internal object ComicArchiveZipReader {
     fun readPage(
         input: InputStream,
         page: ComicArchivePage,
-        limits: ComicArchiveLimits = ComicArchiveLimits()
+        limits: ComicArchiveLimits = ComicArchiveLimits(),
+        onPageBufferAllocated: (ByteArray) -> Unit = {}
     ): ByteArray {
         require(page.entryOrdinal >= 0) { "Page ordinal must not be negative" }
         if (page.entryOrdinal >= limits.maxEntries) {
@@ -197,6 +199,7 @@ internal object ComicArchiveZipReader {
         var entryOrdinal = 0
         var pageCount = 0
         var selectedBytes: ByteArray? = null
+        var selectedOutput: ByteArray? = null
         val buffer = ByteArray(BUFFER_SIZE)
         val header = ByteArray(12)
 
@@ -226,7 +229,14 @@ internal object ComicArchiveZipReader {
                     java.util.Arrays.fill(header, 0)
                     var headerBytes = 0
                     var entrySize = 0L
-                    val output = if (selected) ByteArray(page.sizeBytes.toInt()) else null
+                    val output = if (selected) {
+                        ByteArray(page.sizeBytes.toInt()).also { allocated ->
+                            selectedOutput = allocated
+                            onPageBufferAllocated(allocated)
+                        }
+                    } else {
+                        null
+                    }
                     var outputOffset = 0
 
                     while (true) {
@@ -282,12 +292,19 @@ internal object ComicArchiveZipReader {
                     }
                 }
             }
-            // Validate the complete source length after the ZIP stream ends.
-            drainRemainingBytes(boundedInput)
-        }
+                // Validate the complete source length after the ZIP stream ends.
+                drainRemainingBytes(boundedInput)
+            }
 
-        return selectedBytes
-            ?: throw IOException("Selected comic page was not found in the archive")
+            val result = selectedBytes
+                ?: throw IOException("Selected comic page was not found in the archive")
+            selectedOutput = null // Ownership transfers to the caller only after full validation.
+            return result
+        } finally {
+            // If reading, validation, or cancellation fails, erase the partially or fully
+            // accumulated page bytes before the temporary buffer becomes unreachable.
+            selectedOutput?.fill(0)
+        }
     }
 
     private fun drainRemainingBytes(input: InputStream) {
