@@ -180,10 +180,10 @@ class LocalFolderSessionImporterAndroidTest {
 
     private fun rows(count: Int) =  (0 until count).map { index ->
         FakeSafDocumentsProvider.Row(
-            documentId = "page-$index",
-            displayName = "page$index.jpg",
-            mimeType = "image/jpeg",
-            sizeBytes = index.toLong()
+            "page-$index",
+            "page$index.jpg",
+            "image/jpeg",
+            index.toLong()
         )
     }
 
