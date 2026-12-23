@@ -1007,3 +1007,27 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Post-merge artifact ZIP SHA-256: `0b30f1f686f1fc38b45439fffe9118b3aaff79961ad27a62213b25e189313a60`.
 - Verified downloadable file in current runtime: `/mnt/data/IRISORA-phone-arm64.apk`.
 - Remaining: physical-device install and real translation/overlay/Studio smoke tests; production signing configuration and upgrade continuity. The current phone APK is CI debug-signed and ARM64-only.
+
+
+## Release signing implementation — active checkpoint (2026-12-24)
+
+- Integration base: `improve/irisora-overlay-polish` at `9653fa46123022a066c5342b1b5d208db5544480`; default branch `main` is divergent and remains a separate integration task (the current integration branch is 254 commits ahead and 2 commits behind main).
+- Working branch: `release/irisora-signed-arm64`.
+- This batch adds a secret-backed signing configuration to the Android `release` build type, a Gradle task that blocks release packaging unless the keystore file and all credentials are available, and ARM64-only native packaging for production release APKs. The existing `phone` test variant remains debug-signed, while `debug` remains universal for emulator CI.
+- Adds `.github/workflows/release.yml`, triggered manually or by a `v*` tag. It checks that all signing secrets exist, rejects partial configuration, materializes the keystore only in the runner temp directory, verifies the APK with `apksigner`, asserts the only packaged ABI is `arm64-v8a`, records SHA-256, uploads `irisora-release-arm64-apk`, and removes the temporary keystore.
+- Adds `RELEASE.md` with key-generation, secret setup, tagging, update-signature, and physical-device release-gate instructions.
+- No keystore, passwords, private comic content, or generated APKs are added to Git.
+- The code-side implementation is not yet end-to-end verified. Next actions: run branch fast validation, inspect results/logs, open a PR to `improve/irisora-overlay-polish`, wait for PR checks, merge only after success, and verify post-merge fast validation. A signed release artifact cannot be produced until the repository owner configures all four documented GitHub Actions secrets.
+- Physical-device installation and overlay/OCR/translation/Studio/privacy/accessibility smoke tests remain blocked on access to a real ARM64 Android phone; no device result is claimed.
+
+
+### Release signing PR validation and reproducible build smoke test — 2026-12-24
+
+- Release-signing source commit: `741ec68f61d370ea96c76942b96d50d9dcc63b80`; PR #78 from `release/irisora-signed-arm64` to `improve/irisora-overlay-polish`.
+- Push workflow #1078 / run ID `51403016331`: **success**. Fast validation job `158827199092` passed; Android 14 multilingual OCR job `158828261415` passed (39 tests, 0 failures, 0 skips). The milestone APK job was skipped because this commit did not request an APK build.
+- PR workflow #1079 / run ID `51403615697`: **success**. Fast validation job `158829167678` passed; Android 14 multilingual OCR job `158830338211` passed; no failed checks.
+- PR #78 is open and mergeable at the last check; it has not been merged. Its current base is the integration branch head `9653fa46123022a066c5342b1b5d208db5544480`.
+- Added milestone-only release-build verification to `.github/workflows/build.yml`: create a disposable JKS key in runner temp, export its path/credentials only through the job environment, run `verifyReleaseSigning assembleRelease`, verify APK signature with `apksigner`, assert ARM64-only native contents, record a SHA-256, and delete the temporary key. The disposable test-signed APK is not uploaded or treated as a distributable release.
+- Corrected macOS Base64 newline command and documented that GitHub's manual workflow-dispatch option is unavailable until `.github/workflows/release.yml` is present on the repository default branch; a version-tag push remains the available trigger on a non-default integration branch.
+- Next: the commit containing these workflow/doc changes uses `[build-apk]`; wait for terminal fast validation, Android 14 tests, debug/phone assembly, disposable-key release assembly/signature/ABI checks, and phone artifact upload. Then wait for PR #78 checks on the updated head and merge only when both are successful.
+- A production-signed APK still requires the repository owner to add all four `IRISORA_RELEASE_*` Actions secrets. Physical-phone smoke tests and production update-signature continuity remain release gates.

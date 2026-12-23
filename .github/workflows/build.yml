@@ -130,6 +130,57 @@ jobs:
       - name: Assemble optimized arm64 phone APK
         run: bash scripts/gradle_retry.sh gradle assemblePhone --no-daemon --stacktrace
 
+      - name: Create disposable CI-only release signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE="$RUNNER_TEMP/irisora-release-validation.jks"
+          STORE_PASSWORD="ci-only-store-password"
+          KEY_PASSWORD="ci-only-key-password"
+          keytool -genkeypair -noprompt \
+            -keystore "$KEYSTORE" \
+            -storetype JKS \
+            -storepass "$STORE_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            -alias "irisora-validation" \
+            -keyalg RSA -keysize 2048 \
+            -validity 10 \
+            -dname "CN=IRISORA CI Release Validation"
+          chmod 600 "$KEYSTORE"
+          {
+            echo "IRISORA_RELEASE_KEYSTORE_PATH=$KEYSTORE"
+            echo "IRISORA_RELEASE_STORE_PASSWORD=$STORE_PASSWORD"
+            echo "IRISORA_RELEASE_KEY_ALIAS=irisora-validation"
+            echo "IRISORA_RELEASE_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Build signed release variant with disposable key
+        run: bash scripts/gradle_retry.sh gradle verifyReleaseSigning assembleRelease --no-daemon --stacktrace
+
+      - name: Verify disposable release signature and ARM64 contents
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          ABIS="$(unzip -Z1 "$APK" | awk -F/ '$1 == "lib" { print $2 }' | sort -u)"
+          if [[ "$ABIS" != "arm64-v8a" ]]; then
+            echo "Expected only arm64-v8a native libraries; found: ${ABIS:-none}" >&2
+            exit 1
+          fi
+          echo "Disposable signed release APK:"
+          ls -lh "$APK"
+          echo "Packaged native ABIs: $ABIS"
+          sha256sum "$APK"
+
+      - name: Remove disposable release validation keystore
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/irisora-release-validation.jks"
+
       - name: Verify optimized APK size, ABI contents, and checksum
         shell: bash
         run: |
