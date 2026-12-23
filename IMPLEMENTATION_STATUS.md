@@ -1029,3 +1029,10 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Extend the synthetic SAF test provider with an in-memory CBZ document and add Android 14 instrumentation for archive indexing/decoding, owner callback transfer, invalid page decode, and cancellation after owner registration before the dispatcher result is delivered.
 - Update TESTING.md and the archive roadmap item. No real user comic pages, page text, translated text, or keystore material is included.
 - Targeted validation and full CI have not yet run on this branch. Next: inspect the diff; run JVM tests and zero-retention guard; wait for Android 14 instrumentation; fix failures using logs; open a PR against `improve/irisora-overlay-polish` only after terminal checks. Also verify the parallel release-signing PR #78 checks before merging either batch.
+
+
+### Archive importer compile failure and correction (2026-12-24)
+- First push workflow #1081 / ID `51404193705`, fast validation job `158831210405`: **failure** during Kotlin compilation.
+- Exact compiler error: `ComicArchiveSessionImporter.kt:85:17 Suspension functions can be called only within coroutine body`. The new cleanup helper accepts a normal callback, and the callback incorrectly called suspend `currentCoroutineContext()`.
+- Correction: reuse the `CoroutineContext` captured at the start of the suspending `decodePage` block and call its non-suspending `ensureActive()` extension inside the callback. This preserves cancellation semantics without making the byte-cleanup helper suspend.
+- Retry commit and workflow are next; do not count the archive batch as validated until JVM tests, zero-retention guard, and Android 14 instrumentation all pass.

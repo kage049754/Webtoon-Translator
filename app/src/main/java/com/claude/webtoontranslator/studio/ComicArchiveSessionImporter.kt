@@ -82,7 +82,7 @@ internal object ComicArchiveSessionImporter {
             var decoded: Bitmap? = null
             try {
                 decoded = ImageSessionImporter.decodeEncodedBytes(pageBytes)
-                currentCoroutineContext().ensureActive()
+                coroutineContext.ensureActive()
                 onDecoded(decoded)
                 decoded
             } catch (cancelled: CancellationException) {
