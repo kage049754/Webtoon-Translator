@@ -85,10 +85,5 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
-    // The test APK hosts its own Android components (including the fake SAF provider).
-    // Package the Kotlin runtime explicitly; app implementation dependencies are not
-    // automatically present in the separate instrumentation APK.
-    androidTestImplementation("org.jetbrains.kotlin:kotlin-stdlib:1.9.24")
-    androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
