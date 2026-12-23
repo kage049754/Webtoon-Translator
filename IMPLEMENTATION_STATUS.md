@@ -973,3 +973,17 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Acceptance: `assemblePhone` must pass; APK must be non-empty, contain `lib/arm64-v8a/`, contain no `armeabi-v7a`, `x86`, or `x86_64` native directories, and be uploaded as `irisora-phone-arm64-apk`. Record actual size and SHA-256 from the job log, download and inspect the artifact, and compare against the 124,215,619-byte universal baseline.
 - If R8 removes required classes/resources or Gradle DSL fails, inspect the exact build logs, add only evidence-backed keep rules/fixes, and rebuild. Do not remove ML Kit OCR models or language dependencies.
 - Physical-device install and translation smoke test are unavailable in this workflow and remain explicitly unverified until a real arm64 phone is tested.
+
+
+## APK size optimization — build and artifact verified (2026-12-24)
+
+- Working branch: `perf/irisora-smaller-phone-apk`; source build commit `6af99788445aeef1d22923c5e82a3b1f827dc7de`.
+- Workflow #1067 / run ID `51380980657`: terminal **success**. Fast validation job `158750408239` passed (retry-helper tests, JVM unit tests, zero-retention guard). Android 14 instrumentation job `158751679994` passed. Milestone APK job `158755180469` passed: universal debug assembly, optimized phone assembly, ABI assertions, checksum, and upload.
+- Optimized artifact: `irisora-phone-arm64-apk`, artifact ID `17684550409`, downloaded from GitHub Actions and verified locally at `/mnt/data/irisora-phone-arm64-apk.zip`.
+- Extracted APK: 34,798,504 bytes (33.19 MiB), versus the universal baseline 124,215,619 bytes (118.46 MiB). Reduction: 89,417,115 bytes (85.28 MiB), 71.99%.
+- APK SHA-256: `3a48cf6d74beebd8593a074d8d60c26705d32ef9fd57e077a9497ce3258388c0`.
+- Artifact ZIP SHA-256: `3465dfbeb386a2de833a7b578e2dfc9ee5552e3462cd6a2adb5e576d141dc50a`.
+- Local verification: artifact ZIP passed `unzip -t`; extracted APK passed `unzip -t`; packaged native ABI inventory is exactly `arm64-v8a`; APK contains 473 entries. Workflow independently checked for and rejected x86/x86_64/armeabi-v7a libraries.
+- The size reduction comes from excluding emulator/legacy CPU-native library copies and R8/resource shrinking, not from removing OCR language support. Do not remove ML Kit assets or language dependencies.
+- Physical arm64 phone installation, update-signature behavior, OCR quality, online/offline translation, overlay and Studio smoke tests remain outstanding. This artifact uses the CI debug signing key and is not a Play Store release.
+- Next action: open PR to `improve/irisora-overlay-polish`, wait for PR fast and Android 14 checks, fix any evidence-backed failures, then merge only after checks pass. After merge, rebuild the phone APK on the integration branch and re-verify size/checksum before making it the default downloadable artifact.
