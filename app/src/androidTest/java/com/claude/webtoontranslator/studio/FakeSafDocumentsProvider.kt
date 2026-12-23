@@ -179,7 +179,7 @@ class FakeSafDocumentsProvider : ContentProvider() {
             DocumentsContract.Document.COLUMN_SIZE
         )
 
-        @Volatile var mode: Mode = Mode.NORMAL
+        @Volatile var mode: String = Mode.NORMAL
         @Volatile var rows: List<Row> = emptyList()
         @Volatile var lastQueryUri: Uri? = null
         @Volatile var queryStarted = CountDownLatch(1)
