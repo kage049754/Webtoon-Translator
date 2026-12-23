@@ -12,6 +12,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -114,7 +115,7 @@ class ImageSessionImporterAndroidTest {
         val releaseCallback = CountDownLatch(1)
         val pendingBitmap = AtomicReference<Bitmap?>(null)
 
-        val decode = async {
+        val decode = async(Dispatchers.Default) {
             ImageSessionImporter.decode(
                 context = context,
                 uri = imageUri,
