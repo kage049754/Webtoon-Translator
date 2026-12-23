@@ -19,6 +19,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -28,6 +30,12 @@ class ImageSessionImporterAndroidTest {
     private val imageUri = Uri.parse(
         "content://com.claude.webtoontranslator.saf-test/image"
     )
+
+    @Before
+    @After
+    fun clearProviderFixtureBytes() {
+        context.contentResolver.call(imageUri, "reset", null, null)
+    }
 
     @Test
     fun successfulDecodeTransfersTheSameLiveBitmapToTheOwner() = runBlocking {
