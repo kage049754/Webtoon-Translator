@@ -940,3 +940,15 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Verified local artifact path in this execution: `/mnt/data/IRISORA-debug.apk`. Physical-device install/smoke tests remain outstanding.
 - Next implementation priority: Android instrumentation for `ImageSessionImporter` ownership transfer, cancellation at the dispatcher return boundary, EXIF fallback, and bitmap recycling; then archive-import cancellation before/after decode and proof that encoded byte arrays are cleared on success, failure, and cancellation. Preserve zero-retention behavior throughout.
 
+
+
+## Image-session importer ownership coverage merged — 2026-12-23
+
+- PR #76, [Add Android coverage for image-session bitmap ownership](https://github.com/kage049754/Webtoon-Translator/pull/76), was squash-merged into `improve/irisora-overlay-polish` as `7a54398cf73d248acdb48869692f05705740f0f5`.
+- Source branch: `test/irisora-image-importer-ownership`; final source head `f9dcade68bcf106d7379a7c178c2f075fd1ec395`.
+- Push run #1050 / ID `51324170265`: fast validation and Android 14 instrumentation both **success**. Android report artifact `17659042464`; JUnit: 39 tests, 0 failures, 0 errors, 0 skipped.
+- PR run #1051 / ID `51325572243`: fast validation and Android 14 instrumentation both **success**. Android report artifact `17658599466`, downloaded and ZIP-integrity checked; JUnit: 39 tests, 0 failures, 0 errors, 0 skipped. All five `ImageSessionImporterAndroidTest` cases passed.
+- Added in-memory provider-backed PNG fixtures and tests for ownership callback identity, cancellation after registration before dispatcher delivery, normal EXIF fallback, non-image MIME rejection, and bitmap recycling when owner registration throws. Provider fixture bytes are zeroed on teardown and writer completion.
+- No production source code changed in this PR. The importer contract is now exercised on Android 14; physical picker and OEM-specific provider behavior remain unverified.
+- The milestone APK job was skipped in push and PR validation by workflow policy. A post-merge [build-apk] checkpoint commit is being created to validate the merged integration branch and produce a fresh APK.
+- Next roadmap item: add archive importer instrumentation for cancellation before/after decode and prove encoded page byte arrays are cleared on success, failure, and cancellation. Preserve the one-page in-memory limit and zero-retention contract.
