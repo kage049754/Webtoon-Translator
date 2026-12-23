@@ -87,6 +87,10 @@ JVM tests cover incremental UTF-8 chunk splitting (including CJK text and supple
 - Android 14 run #936 / ID `50995606281` on archive head `9305df21f8fc98a360754f65d7c0c4ba3f27b93e`: **success** — all 23 instrumentation cases passed again, including the bounded in-memory archive decode case; 0 failures, 0 errors, 0 skipped. Fast JVM tests include `ComicArchiveCancellationInputStreamTest`, covering cancellation before single-byte and buffered reads.
 - Manual picker, previous/next navigation, cancellation during a large real archive, large-bitmap memory, and low-end physical-device profiling remain release checks.
 - The Android 14 in-memory decode test verifies bounded encoded-page-to-Bitmap decoding. It does not exercise the document picker, URI lifecycle, Previous/Next navigation, cancellation during a large provider read, or low-end device memory; those require separate integration and physical-device tests before release.
+- `consumeAndClearArchivePageBytes` is the only production ownership boundary for a selected page's encoded byte array. JVM tests assert the same array is zeroed after success, a decoder exception, and coroutine cancellation.
+- Android 14 fake-provider tests exercise the real archive index/decode flow, verify a PNG page is decoded and ownership is transferred, reject signature-valid but undecodable page bytes without invoking the owner, and cancel after bitmap registration but before dispatcher delivery. The test owner must recycle an undelivered bitmap.
+- The provider stores only synthetic ZIP bytes, clones the stream payload into a bounded pipe writer, and zeroes its copy on reset/writer completion. Do not add real comic content to these fixtures.
+- Existing cancellation-aware ZIP stream tests cover cancellation before single-byte and buffered reads. Physical provider behavior and low-end-device large-archive memory/performance remain separate checks.
 
 ## Privacy boundary
 

@@ -202,7 +202,7 @@ Always fix regressions and security/lifecycle issues before adding major feature
 
 - [x] Add Android instrumentation around `ImageSessionImporter` ownership transfer, cancellation at the dispatcher return boundary, EXIF fallback, and bitmap recycling (PR #76 merged as `7a54398cf73d248acdb48869692f05705740f0f5`; push run #1050 and PR run #1051 passed fast validation and Android 14; PR report artifact `17658599466`: 39 tests, 0 failures/errors/skips).
 - [x] Add a controllable SAF test provider for `LocalFolderSessionImporter`: missing columns, null cursor, provider exception, 500/501 entries, cancellation signal, nested document URI, and no persisted grant.
-- [ ] Add archive importer instrumentation for cancellation before/after decode and verify encoded byte arrays are cleared on success, failure, and cancellation.
+- [x] Add archive importer instrumentation for cancellation before/after decode and verify encoded byte arrays are cleared on success, failure, and cancellation (JVM cleanup-boundary tests plus Android 14 fake-provider success, decode-failure, and post-registration cancellation tests; physical third-party providers and on-device memory remain unverified).
 
 - [x] Replace per-box O(n) neighbor scans and O(n²) temporary neighbor lists with four sorted edge indexes and O(log n) nearest-neighbor lookups per OCR box; verify exact equivalence against the reference scan with generated inputs.
 

@@ -78,24 +78,23 @@ internal object ComicArchiveSessionImporter {
             )
         } ?: throw IOException("Archive page could not be opened")
 
-        var decoded: Bitmap? = null
-        try {
-            decoded = ImageSessionImporter.decodeEncodedBytes(encoded)
-            currentCoroutineContext().ensureActive()
-            onDecoded(decoded)
-            decoded
-        } catch (cancelled: CancellationException) {
-            decoded?.let { if (!it.isRecycled) it.recycle() }
-            throw cancelled
-        } catch (failure: OutOfMemoryError) {
-            decoded?.let { if (!it.isRecycled) it.recycle() }
-            throw failure
-        } catch (failure: Exception) {
-            decoded?.let { if (!it.isRecycled) it.recycle() }
-            throw failure
-        } finally {
-            // Encoded page contents are transient and cleared immediately after decode.
-            encoded.fill(0)
+        consumeAndClearArchivePageBytes(encoded) { pageBytes ->
+            var decoded: Bitmap? = null
+            try {
+                decoded = ImageSessionImporter.decodeEncodedBytes(pageBytes)
+                currentCoroutineContext().ensureActive()
+                onDecoded(decoded)
+                decoded
+            } catch (cancelled: CancellationException) {
+                decoded?.let { if (!it.isRecycled) it.recycle() }
+                throw cancelled
+            } catch (failure: OutOfMemoryError) {
+                decoded?.let { if (!it.isRecycled) it.recycle() }
+                throw failure
+            } catch (failure: Exception) {
+                decoded?.let { if (!it.isRecycled) it.recycle() }
+                throw failure
+            }
         }
     }
 

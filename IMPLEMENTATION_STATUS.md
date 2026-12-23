@@ -1019,3 +1019,13 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - No keystore, passwords, private comic content, or generated APKs are added to Git.
 - The code-side implementation is not yet end-to-end verified. Next actions: run branch fast validation, inspect results/logs, open a PR to `improve/irisora-overlay-polish`, wait for PR checks, merge only after success, and verify post-merge fast validation. A signed release artifact cannot be produced until the repository owner configures all four documented GitHub Actions secrets.
 - Physical-device installation and overlay/OCR/translation/Studio/privacy/accessibility smoke tests remain blocked on access to a real ARM64 Android phone; no device result is claimed.
+
+
+## Archive importer encoded-byte cleanup and Android lifecycle coverage — active checkpoint (2026-12-24)
+
+- Working branch: `test/irisora-archive-byte-cleanup`; parent commit includes release-signing implementation `741ec68f61d370ea96c76942b96d50d9dcc63b80`.
+- Add a small pure Kotlin cleanup boundary, `consumeAndClearArchivePageBytes`, used by the production archive decoder. It clears the selected compressed page byte array in a `finally` block regardless of success, decode exception, or coroutine cancellation.
+- Add JVM assertions that the exact mutable byte array is overwritten with zeros for all three terminal paths.
+- Extend the synthetic SAF test provider with an in-memory CBZ document and add Android 14 instrumentation for archive indexing/decoding, owner callback transfer, invalid page decode, and cancellation after owner registration before the dispatcher result is delivered.
+- Update TESTING.md and the archive roadmap item. No real user comic pages, page text, translated text, or keystore material is included.
+- Targeted validation and full CI have not yet run on this branch. Next: inspect the diff; run JVM tests and zero-retention guard; wait for Android 14 instrumentation; fix failures using logs; open a PR against `improve/irisora-overlay-polish` only after terminal checks. Also verify the parallel release-signing PR #78 checks before merging either batch.
