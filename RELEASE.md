@@ -23,7 +23,7 @@ Keep at least two secure offline backups of the keystore and its passwords. Losi
 Convert the keystore to a single-line Base64 value:
 
 - Linux: `base64 -w0 irisora-release.jks`
-- macOS: `base64 -i irisora-release.jks | tr -d '\\n'`
+- macOS: `base64 -i irisora-release.jks | tr -d '\n'`
 - PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("irisora-release.jks"))`
 
 In GitHub, open **Settings → Secrets and variables → Actions** and add these repository secrets:
@@ -41,7 +41,7 @@ The workflow never prints secret values. It creates the temporary keystore under
 
 1. Update `versionCode` and `versionName` in `app/build.gradle.kts` before each release. `versionCode` must increase for every update intended to install over an earlier release.
 2. Merge the reviewed release commit into the selected release branch.
-3. Create and push a version tag such as `v1.0.1` from that exact commit, or run **Build signed IRISORA release APK** using **Actions → Run workflow**.
+3. Create and push a version tag such as `v1.0.1` from that exact commit, or run **Build signed IRISORA release APK** using **Actions → Run workflow**. The manual option appears only after `.github/workflows/release.yml` is present on the repository's default branch. Until then, use the version-tag trigger from a commit that contains the workflow file.
 4. Open the workflow run. A signed build is available as artifact `irisora-release-arm64-apk` only when signing preflight and signature/ABI checks pass.
 5. Record the APK SHA-256 and signing certificate digest from the workflow log with the release notes.
 
