@@ -952,3 +952,15 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - No production source code changed in this PR. The importer contract is now exercised on Android 14; physical picker and OEM-specific provider behavior remain unverified.
 - The milestone APK job was skipped in push and PR validation by workflow policy. A post-merge [build-apk] checkpoint commit is being created to validate the merged integration branch and produce a fresh APK.
 - Next roadmap item: add archive importer instrumentation for cancellation before/after decode and prove encoded page byte arrays are cleared on success, failure, and cancellation. Preserve the one-page in-memory limit and zero-retention contract.
+
+
+## APK size reduction — active implementation checkpoint (2026-12-24)
+
+- User requested reducing the 119 MB raw APK by cleaning duplicates/unimportant content.
+- Inspected the actual uploaded universal APK from artifact 17660079271; extracted APK size is 124,215,619 bytes (118.46 MiB). APK inspection found four native ABI folders: arm64-v8a, armeabi-v7a, x86, and x86_64.
+- Largest payloads are ML Kit libtranslate_jni.so (about 59.7 MiB across all four ABIs) and libmlkit_google_ocr_pipeline.so (about 39.1 MiB across all four ABIs). The two x86 ABI sets alone account for about 57.7 MiB. These are architecture-specific copies of required native code, not trash. Removing x86/x86_64 from a phone-specific artifact is safe for arm64 phones while retaining universal debug for emulator instrumentation.
+- Current integration base: improve/irisora-overlay-polish at 6ad93a0291f25ac9f704f24b27254feed7682c8a.
+- Working branch: perf/irisora-smaller-phone-apk.
+- Implementation: add R8 code shrinking and resource shrinking to release-derived build settings; add a non-debuggable phone variant signed with the CI debug key and restricted to arm64-v8a; keep universal debug for x86_64 emulator tests; change milestone workflow to publish irisora-phone-arm64-apk and assert its ABI contents.
+- Pending: commit/push, fast validation, Android 14 instrumentation, optimized APK build, artifact download, APK integrity inspection, byte-size comparison, checksum, and physical-device installation/translation checks.
+- Do not delete OCR language dependencies/models or arbitrary source files: the APK inventory did not identify duplicate source payloads; the major size issue is four-ABI native library packaging and unshrunk code.
