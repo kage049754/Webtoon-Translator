@@ -18,7 +18,22 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt")
+            )
+        }
+
+        // Small, installable arm64 build for physical Android phones.
+        // Keep the universal debug variant for x86_64 emulator instrumentation.
+        create("phone") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
+            ndk {
+                abiFilters += "arm64-v8a"
+            }
         }
     }
 
