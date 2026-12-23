@@ -812,3 +812,30 @@ This is a resume checkpoint, not a handoff. Do not claim background execution af
 3. Reconcile PR #71's 9-commit base divergence without force-pushing. Preserve current integration changes and the 500/501 truncation contract; validate the final merged candidate.
 4. Rebase/transplant the provider instrumentation test-only changes onto the resulting integration head and update the 500/501 test to the new listing result contract.
 5. Re-run fast validation and Android 14 instrumentation for the final PR head before merge. No new APK is produced by these ordinary validation runs.
+
+
+## ARISE checkpoint — SAF truncation + provider regression PR #73 (2026-12-23)
+
+- Latest integration checkpoint used as the PR base: `f14a388e4aa3b84bfc4a8c970947c5a3ef98e157`.
+- New focused branch: `feature/irisora-saf-truncation-tests`.
+- Source/test commit: `e7ad000b5ae9c1a475b5a8bdb5fab830485f50e6`.
+- PR #73: https://github.com/kage049754/Webtoon-Translator/pull/73, open against `improve/irisora-overlay-polish`.
+- The complete PR diff contains six files: the SAF listing UI/importer/policy update plus an Android test manifest, a controlled test provider, and importer instrumentation. The 500/501 test now checks the explicit truncation contract rather than expecting an exception.
+- Diff review against the exact integration parent: 1 commit ahead, 0 behind; no unrelated source files changed. Integration commits after PR #71's old merge base did not modify the three SAF production files, so the transplanted implementation does not overwrite later production changes.
+- Push workflow #1015 / ID `51207221430`, head `e7ad000b5ae9c1a475b5a8bdb5fab830485f50e6`: **pending**, with no jobs returned at last observation. Do not infer validation.
+- The PR was opened before push validation completed so PR-head validation can run; no PR check has yet been confirmed for the new head.
+- PR #71 remains open but is superseded by PR #73, which includes its production change and adds the missing provider instrumentation. Keep #71 open until #73 validation is successful, then close #71 as superseded; do not merge both.
+
+### Concurrent verification operations
+- PR #71 run #974 attempt 2: fast-validation job `158163268229` **success**; Android 14 job `158164055730` **in_progress**.
+- SAF provider instrumentation run #1007 / ID `51110863629`, attempt 2: fast-validation job `158163948307` **success**; Android 14 job `158163945879` **in_progress**. Attempt 1 failed solely on Maven Central HTTP 429 for `org/jspecify/jspecify/1.0.0`; attempt 2 has passed dependency setup and is executing emulator instrumentation.
+- Integration docs checkpoint run #1013 / ID `51207111205`, head `f14a388e4aa3b84bfc4a8c970947c5a3ef98e157`: fast-validation job `158164423428` **in_progress** at last observation. It is documentation-only and is not product-code validation.
+- Run #1014 / ID `51207151787` on the new branch's parent commit `f14a388e4aa3b84bfc4a8c970947c5a3ef98e157` was **in_progress** at last observation and is superseded by the source/test push #1015.
+- No new APK has been produced. The last verified APK remains run #995 artifact `17568349816`; it predates this SAF work. Physical-device SAF provider behavior and TalkBack remain unverified.
+
+### Exact resume actions
+1. Poll #1015 / run ID `51207221430` and the PR #73 checks for terminal results. If pending without jobs, check workflow queue state; do not claim pass.
+2. Poll PR #71 run #974 Android job `158164055730` and provider instrumentation run #1007 Android job `158163945879`; inspect logs/reports on failure.
+3. If #1015 or PR #73 fails, inspect the actual logs, repair the code/test cause, and rebuild. If only Maven Central 429 recurs, retry the affected job after recording the external rate-limit evidence.
+4. Once PR #73 fast validation and Android 14 instrumentation both pass, close PR #71 as superseded, then merge PR #73 only after confirming current base/head and checks.
+5. Continue the roadmap's next unfinished work: provider-specific SAF behavior and physical-device folder navigation/cancellation, followed by remaining lifecycle, performance, accessibility, and zero-retention runtime audits.
