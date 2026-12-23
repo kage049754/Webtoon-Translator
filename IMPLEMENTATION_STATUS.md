@@ -1046,3 +1046,15 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Newly identified hard release blocker: app configuration remains `compileSdk=34`, `targetSdk=34`, and AGP `8.5.2`. Google Play's policy effective August 31, 2026 requires API 36 for new apps and updates. Android's API 36 toolchain requires at least AGP 8.9.1; the current CI Gradle 8.7 is below the AGP 8.9.x compatible Gradle 8.11.1 floor. API 36 migration (toolchain, edge-to-edge, predictive back, adaptive layouts, and MediaProjection lifecycle) is now a top-priority release gate.
 - Archive cleanup branch: `test/irisora-archive-byte-cleanup`, head `d1191016de7d16ddaf39f195f72c2281a7838b8f`. Unit tests passed in the restarted run #1082, job `158874085740`; Android 14 instrumentation job `158874083132` remains **in_progress** at the last status check. Do not merge or mark archive instrumentation complete before terminal success and report inspection.
 - Physical-device installation, real OCR/translation, MediaProjection runtime behavior, TalkBack, zero-retention process-death checks, and production signature update continuity remain outstanding.
+
+
+## ARISE checkpoint — Android 16 / API 36 migration (2026-12-24)
+
+- Integration branch/head at implementation start: `improve/irisora-overlay-polish` / `39105e731fa4657a81ddd80af9dea719d7deb083`.
+- Active implementation branch: `platform/irisora-android16-api36`, created from the integration head above.
+- Migration batch: AGP 8.9.1; Kotlin/Compose compiler 2.2.21; Gradle 8.11.1 in build and release workflows; compileSdk/targetSdk 36; Android 16 emulator instrumentation; edge-to-edge setup, safe-drawing/IME insets, and app-theme-aware system-bar icon contrast.
+- Concurrent archive byte-cleanup run #1082 / ID `51404620545`, attempt 2, head `d1191016de7d16ddaf39f195f72c2281a7838b8f`: fast validation job `158874085740` **success**; Android 14 emulator job `158874083132` **in_progress** at last observation. Do not merge the archive branch until the emulator result and report are reviewed.
+- Integration docs-checkpoint run #1086 / ID `51417094937`, head `39105e731fa4657a81ddd80af9dea719d7deb083`: fast validation job `158875882869` **success**; Android 14 emulator job `158876789480` **in_progress** at last observation.
+- Production signing remains unconfigured: the stable production keystore secrets are not present. A disposable-key CI release smoke test is not a distributable release signature.
+- Physical-device runtime testing, including the user's Android 13 phone, remains outstanding. Android 16 emulator results will not substitute for physical-device validation.
+- Resume: poll run #1082 job `158874083132` and run #1086 job `158876789480`; review terminal logs and instrumentation XML; then validate this Android 16 branch. Repair failures from logs, rebuild, and update this checkpoint with exact commit/run/job/artifact evidence.

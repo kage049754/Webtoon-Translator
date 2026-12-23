@@ -9,6 +9,8 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
+import androidx.core.view.WindowCompat
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -127,6 +129,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(
             savedInstanceState
         )
+        enableEdgeToEdge()
 
         setContent {
             val settingsDataStore = remember { SettingsDataStore(this) }
@@ -136,6 +139,15 @@ class MainActivity : ComponentActivity() {
                 "dark" -> true
                 "light" -> false
                 else -> systemDark
+            }
+            SideEffect {
+                WindowCompat.getInsetsController(
+                    this@MainActivity.window,
+                    this@MainActivity.window.decorView
+                ).apply {
+                    isAppearanceLightStatusBars = !useDarkTheme
+                    isAppearanceLightNavigationBars = !useDarkTheme
+                }
             }
             val scheme = if (useDarkTheme) {
                 darkColorScheme(
@@ -420,7 +432,9 @@ fun MainScreen(
             modifier =
                 Modifier
                     .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
                     .padding(24.dp)
+                    .imePadding()
                     .verticalScroll(
                         rememberScrollState()
                     ),
