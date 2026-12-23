@@ -1,7 +1,6 @@
 package com.claude.webtoontranslator.studio
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -129,7 +128,7 @@ class ComicArchiveSessionImporterAndroidTest {
             // Cancellation is expected after the encoded buffer has been observed.
         }
 
-        assertEquals(null, decoded.get())
+        assertTrue(decoded.get() == null)
         assertEncodedBytesCleared(encoded.get())
     }
 
