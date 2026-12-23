@@ -14,6 +14,7 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -60,8 +61,8 @@ public final class FakeSafDocumentsProvider extends ContentProvider {
     private static volatile String mode = Mode.NORMAL;
     private static volatile List<Row> rows = Collections.emptyList();
     private static volatile Uri lastQueryUri;
-    private static volatile byte[] imageBytes = new byte[0];
-    private static volatile String imageMimeType = "image/png";
+    private static volatile byte[] documentBytes = new byte[0];
+    private static volatile String documentMimeType = "image/png";
     private static volatile CountDownLatch queryStarted = new CountDownLatch(1);
     private static volatile CountDownLatch cancellationObserved = new CountDownLatch(1);
 
@@ -86,6 +87,12 @@ public final class FakeSafDocumentsProvider extends ContentProvider {
     private Cursor respond(Uri uri, String[] projection, CancellationSignal cancellationSignal) {
         lastQueryUri = uri;
         if (Mode.NULL_CURSOR.equals(mode)) return null;
+
+        if ("archive".equals(uri.getLastPathSegment())) {
+            MatrixCursor cursor = new MatrixCursor(new String[] { OpenableColumns.DISPLAY_NAME });
+            cursor.addRow(new Object[] { "fixture.cbz" });
+            return cursor;
+        }
 
         if ("children".equals(uri.getLastPathSegment())) {
             if (Mode.THROW.equals(mode)) {
@@ -162,10 +169,11 @@ public final class FakeSafDocumentsProvider extends ContentProvider {
 
     @Override
     public Bundle call(String method, String arg, Bundle extras) {
-        if ("configure_image".equals(method)) {
-            byte[] incoming = extras == null ? null : extras.getByteArray("image_bytes");
-            imageBytes = incoming == null ? new byte[0] : incoming.clone();
-            imageMimeType = arg == null ? "image/png" : arg;
+        if ("configure_image".equals(method) || "configure_archive".equals(method)) {
+            String key = "configure_archive".equals(method) ? "archive_bytes" : "image_bytes";
+            byte[] incoming = extras == null ? null : extras.getByteArray(key);
+            documentBytes = incoming == null ? new byte[0] : incoming.clone();
+            documentMimeType = arg == null ? "image/png" : arg;
             return new Bundle();
         }
         if ("reset".equals(method)) {
@@ -232,9 +240,9 @@ public final class FakeSafDocumentsProvider extends ContentProvider {
     }
 
     private static void resetState() {
-        java.util.Arrays.fill(imageBytes, (byte) 0);
-        imageBytes = new byte[0];
-        imageMimeType = "image/png";
+        java.util.Arrays.fill(documentBytes, (byte) 0);
+        documentBytes = new byte[0];
+        documentMimeType = "image/png";
         mode = Mode.NORMAL;
         rows = Collections.emptyList();
         lastQueryUri = null;
@@ -244,16 +252,19 @@ public final class FakeSafDocumentsProvider extends ContentProvider {
 
     @Override
     public String getType(Uri uri) {
-        if ("image".equals(uri.getLastPathSegment())) return imageMimeType;
+        if ("image".equals(uri.getLastPathSegment()) || "archive".equals(uri.getLastPathSegment())) {
+            return documentMimeType;
+        }
         return "vnd.android.document/directory";
     }
 
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-        if (!"image".equals(uri.getLastPathSegment()) || !"r".equals(mode)) {
+        String document = uri.getLastPathSegment();
+        if (!("image".equals(document) || "archive".equals(document)) || !"r".equals(mode)) {
             throw new FileNotFoundException("Unknown read-only test document");
         }
-        final byte[] snapshot = imageBytes.clone();
+        final byte[] snapshot = documentBytes.clone();
         try {
             ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
             Thread writer = new Thread(() -> {
