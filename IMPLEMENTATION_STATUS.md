@@ -812,3 +812,40 @@ This is a resume checkpoint, not a handoff. Do not claim background execution af
 3. Reconcile PR #71's 9-commit base divergence without force-pushing. Preserve current integration changes and the 500/501 truncation contract; validate the final merged candidate.
 4. Rebase/transplant the provider instrumentation test-only changes onto the resulting integration head and update the 500/501 test to the new listing result contract.
 5. Re-run fast validation and Android 14 instrumentation for the final PR head before merge. No new APK is produced by these ordinary validation runs.
+
+
+## ARISE execution checkpoint — SAF instrumentation and HTTP response bounds (2026-12-23)
+
+### Completed integration change
+- PR #71 was merged into `improve/irisora-overlay-polish` as `fa3793f4a270acd3d9a4a77e4d6e457d853497a7`.
+- The 500-entry SAF folder cap now returns `LocalFolderListing(entries, isTruncated)`; oversized folders remain navigable and no more than 500 provider rows are retained.
+- Post-merge run #1021 / ID `51269512043`: fast validation job `158370673874` **success**; Android 14 instrumentation job `158371549737` **success**. The Android log confirms 28 tests completed, 0 skipped, 0 failed. Report artifact ID `17636023613`.
+- The milestone APK job for this run was skipped; this merge did not produce a new APK.
+
+### SAF provider instrumentation — corrected source head under validation
+- Branch: `test/irisora-saf-provider-instrumentation-rebased`.
+- Latest source head: `3d7a6cfdde8b723d178bbfb6c9c733ebfb1c4b85`; branch is 5 commits ahead and 0 behind the integration head used at creation (`fa3793f4a270acd3d9a4a77e4d6e457d853497a7)).
+- Four test/documentation files were added: the androidTest manifest provider registration, `FakeSafDocumentsProvider.kt`, `LocalFolderSessionImporterAndroidTest.kt`, and the SAF section in `TESTING.md`.
+- Coverage: root display-name lookup; null root/child cursors; provider exceptions and missing required columns; exactly 500 rows (`isTruncated == false`); 501 rows (500 retained, `isTruncated == true`); nested document IDs; cancellation-signal propagation; and no persisted URI grant.
+- Initial run #1026 / ID `51269885358` failed at Android-test Kotlin compilation. The log identified three test-fixture defects: a non-exhaustive `when` missing `NULL_CURSOR`, and two invalid `toTypedArray()` calls on projection arrays. These were fixed in commit `3d7a6cfdde8b723d178bbfb6c9c733ebfb1c4b85`.
+- Corrected push run #1030 / ID `51270813781`: fast validation job `158374907825` **success** (unit tests and zero-retention guard); Android 14 job `158375656379` **in_progress**, currently running `Run multilingual OCR fixtures on Android 14`. No terminal emulator result or PR validation exists yet.
+- Do not mark this item complete or open the PR until Android 14 instrumentation on the corrected source head passes. On failure, inspect job `158375656379` logs, correct the exact failure, commit, and wait for a new push run. If it passes, review the full diff and open a PR against `improve/irisora-overlay-polish`; then wait for both PR checks before squash-merging.
+
+### HTTP response byte-cap boundary — independent branch under validation
+- Branch: `fix/irisora-http-response-strict-read-cap`.
+- Latest source/test head: `ab0787467951eb31f1b49ed934374def05b3592f` (two commits ahead of `fa3793f4a270acd3d9a4a77e4d6e457d853497a7`, no base divergence).
+- `BoundedHttpResponseReader` now requests at most the remaining byte budget plus one sentinel byte before rejecting an oversized provider response, instead of consuming a full 4 KiB buffer beyond the cap.
+- Added tests for exact multibyte UTF-8 limits, short reads, rejection after exactly one sentinel byte, oversize responses, and non-positive limits.
+- Push run #1029 / ID `51270565924`: fast validation job `158374097635` **success** (JVM unit tests and zero-retention guard); Android 14 job `158374925566` **in_progress**, currently running `Run multilingual OCR fixtures on Android 14`. No terminal emulator result or PR validation exists yet.
+- After Android 14 passes, review the two-file diff and open a PR against `improve/irisora-overlay-polish`; wait for both PR checks before squash-merging. On failure, inspect the Android job logs and repair only evidenced issues.
+
+### Exact current operation state and resume sequence
+1. Poll run #1030 / Android job `158375656379` on `3d7a6cfdde8b723d178bbfb6c9c733ebfb1c4b85`. Its fast job is already **success**.
+2. Poll run #1029 / Android job `158374925566` on `ab0787467951eb31f1b49ed934374def05b3592f`. Its fast job is already **success**.
+3. For either failure, retrieve that job's logs, fix the underlying code/test issue, commit to its existing branch, and verify a new push run.
+4. For each passing branch, inspect the complete diff, open a PR to `improve/irisora-overlay-polish`, verify PR fast validation and Android 14 instrumentation, then squash-merge with the observed expected head SHA.
+5. After both merges, update `ROADMAP.md` to close only the verified tasks and add the exact PR/run/artifact evidence. Update this status with merge hashes and terminal CI states.
+6. Trigger a post-merge milestone APK with a commit subject containing `[build-apk]`. Verify Android tests, APK assembly, checksum, artifact upload, downloaded ZIP integrity, extracted APK integrity and SHA-256 before claiming a current APK.
+7. Next implementation after these batches: add Android instrumentation for `ImageSessionImporter` ownership transfer, cancellation at the `withContext` return boundary, EXIF fallback, and bitmap recycling. Keep archive cancellation/encoded-byte clearing and physical-device checks outstanding until independently tested.
+
+- No CI process is assumed to continue in the background after a response ends. These run/job IDs and statuses are the exact resume points from this checkpoint.
