@@ -49,10 +49,19 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [ ] Complete zero-retention audit across files, databases, cache, logs, backups, gallery, and process-death recovery (static source inspection has found no page-content persistence path; device/runtime and provider verification remain).
 - [x] Per-session disclosure and explicit opt-in before cloud text transmission; no default uploads. Provider-side retention is disclosed and remains subject to provider terms.
 - [ ] Tablet, foldable, landscape, and accessibility validation.
+- [ ] Android 16 / API 36 release migration — current app configuration is compileSdk/targetSdk 34 and cannot be submitted as a new Google Play app or update under the policy effective August 31, 2026.
+  - [ ] Upgrade AGP from 8.5.2 to at least 8.9.1 and align the Gradle wrapper, CI Gradle version, and SDK Build Tools to supported versions.
+  - [ ] Move compileSdk and targetSdk to 36; run lint and resolve API/manifest/dependency warnings.
+  - [ ] Migrate and test edge-to-edge insets for Compose content, dialogs, status/navigation bars, display cutouts, and gesture navigation.
+  - [ ] Migrate back handling to predictive-back-compatible APIs; test system back gesture, toolbar back, and exit flows.
+  - [ ] Test resizable activity/window-size changes, rotation, split-screen, and 600dp+ large screens under Android 16 behavior.
+  - [ ] Revalidate MediaProjection and foreground-service start/stop, notification permission, system stop chip, lock/unlock, and process death across Android 13–16.
+  - [ ] Run Android 16 emulator instrumentation and rebuild/install the signed ARM64 candidate before treating API 36 migration as complete.
+  - References: Google Play target API policy (https://support.google.com/googleplay/android-developer/answer/11926878), Android 16 behavior changes (https://developer.android.com/about/versions/16/behavior-changes-16), AGP/API compatibility (https://developer.android.com/build/releases/about-agp).
 - [ ] Release signing and reproducible release workflow.
   - [x] Add environment-backed release signing and a Gradle signing preflight; no keystore material is stored in source control.
   - [x] Add manual/tag-triggered release workflow with missing-secret handling, ARM64-only packaging checks, APK signature verification, SHA-256, and artifact upload.
-  - [ ] Add milestone CI smoke build using a disposable key to verify the release Gradle path and APK signature without the production key.
+  - [x] Add milestone CI smoke build using a disposable key to verify the release Gradle path and APK signature without the production key (workflow #1083 passed; temporary certificate was verified and the key removed).
   - [ ] Configure the stable signing key as GitHub Actions secrets and produce the first signed release artifact; verify its certificate digest and update continuity.
   - [ ] Increase versionCode/versionName for the first distributable release and publish the verified artifact.
 - [ ] Physical-device smoke tests and crash-free verification.

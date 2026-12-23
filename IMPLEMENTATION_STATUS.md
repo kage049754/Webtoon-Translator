@@ -1031,3 +1031,18 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Corrected macOS Base64 newline command and documented that GitHub's manual workflow-dispatch option is unavailable until `.github/workflows/release.yml` is present on the repository default branch; a version-tag push remains the available trigger on a non-default integration branch.
 - Next: the commit containing these workflow/doc changes uses `[build-apk]`; wait for terminal fast validation, Android 14 tests, debug/phone assembly, disposable-key release assembly/signature/ABI checks, and phone artifact upload. Then wait for PR #78 checks on the updated head and merge only when both are successful.
 - A production-signed APK still requires the repository owner to add all four `IRISORA_RELEASE_*` Actions secrets. Physical-phone smoke tests and production update-signature continuity remain release gates.
+
+
+## Release-signing workflow merged and validated — 2026-12-24
+
+- PR #78, `Add secret-backed signed ARM64 release workflow`, was squash-merged into `improve/irisora-overlay-polish` as `a2b50fee2c3513d814605e6c4471d8f88d955740`.
+- Source head: `913d0a81f4e3e29ec5565c5b9a4a7c327308d530`. The post-merge integration branch points at the merge commit.
+- Push workflow #1083 / ID `51405126106`: terminal **success**. Fast validation and zero-retention guard passed; Android 14 instrumentation passed; milestone build passed for universal debug, optimized ARM64 phone variant, and a release APK signed with a disposable CI-only JKS key. The temporary key was deleted after signature verification.
+- PR workflow #1084 / ID `51405136133`: terminal **success**. Fast validation and Android 14 instrumentation passed.
+- Disposable signed release APK certificate SHA-256: `791b3abfea8722226b7082ac92f50b5ffe7a5d13d59dfa35bae04793185b8571`. This is a CI-only throwaway certificate, not a production signing identity.
+- Optimized phone artifact: `irisora-phone-arm64-apk`, artifact ID `17694936005`, downloaded and inspected. APK size `34,798,504` bytes (`33.19 MiB`); ABI inventory exactly `arm64-v8a`; APK and artifact ZIP integrity checks passed. APK SHA-256: `09ea47a0ad5fed5d52cd2d0ed165f812c121d31b3914fedff1748eaa7c160c3d`.
+- Local verified artifact: `/mnt/data/IRISORA-phone-arm64-run1083.apk`. This `phone` variant remains CI debug-signed and is not the production release artifact.
+- The milestone CI disposable-key smoke-build roadmap item is complete. A production-signed APK still requires the owner to create and securely back up the permanent keystore, configure all four documented Actions secrets, and build with the same certificate intended for future updates.
+- Newly identified hard release blocker: app configuration remains `compileSdk=34`, `targetSdk=34`, and AGP `8.5.2`. Google Play's policy effective August 31, 2026 requires API 36 for new apps and updates. Android's API 36 toolchain requires at least AGP 8.9.1; the current CI Gradle 8.7 is below the AGP 8.9.x compatible Gradle 8.11.1 floor. API 36 migration (toolchain, edge-to-edge, predictive back, adaptive layouts, and MediaProjection lifecycle) is now a top-priority release gate.
+- Archive cleanup branch: `test/irisora-archive-byte-cleanup`, head `d1191016de7d16ddaf39f195f72c2281a7838b8f`. Unit tests passed in the restarted run #1082, job `158874085740`; Android 14 instrumentation job `158874083132` remains **in_progress** at the last status check. Do not merge or mark archive instrumentation complete before terminal success and report inspection.
+- Physical-device installation, real OCR/translation, MediaProjection runtime behavior, TalkBack, zero-retention process-death checks, and production signature update continuity remain outstanding.
