@@ -154,7 +154,7 @@ class LocalFolderSessionImporterAndroidTest {
 
 
     private fun configure(
-        mode: FakeSafDocumentsProvider.Mode = FakeSafDocumentsProvider.Mode.NORMAL,
+        mode: String = FakeSafDocumentsProvider.Mode.NORMAL,
         rows: List<FakeSafDocumentsProvider.Row> = emptyList()
     ) {
         val extras = Bundle().apply {
@@ -163,7 +163,7 @@ class LocalFolderSessionImporterAndroidTest {
             putStringArrayList("mimes", ArrayList(rows.map { it.mimeType.orEmpty() }))
             putLongArray("sizes", rows.map { it.sizeBytes ?: -1L }.toLongArray())
         }
-        context.contentResolver.call(treeUri, "configure", mode.name, extras)
+        context.contentResolver.call(treeUri, "configure", mode, extras)
     }
 
     private suspend fun awaitProviderLatch(method: String): Boolean {
