@@ -229,8 +229,17 @@ Always fix regressions and security/lifecycle issues before adding major feature
 
 ## APK size optimization — planned verification
 
-- [ ] Add an optimized, R8-minified, resource-shrunk phone build variant restricted to arm64-v8a; retain the universal debug APK variant for x86_64 emulator instrumentation.
-- [ ] Build and inspect the optimized APK; confirm it contains only arm64 native libraries and preserves multilingual ML Kit OCR and on-device translation features.
-- [ ] Record before/after APK byte size and SHA-256 from a successful milestone workflow. Do not claim a size reduction until the artifact is built and measured.
+- [x] Add an optimized, R8-minified, resource-shrunk phone build variant restricted to arm64-v8a; retain the universal debug APK variant for x86_64 emulator instrumentation.
+- [x] Build and inspect the optimized APK; confirm it contains only arm64 native libraries and preserves multilingual ML Kit OCR and on-device translation features.
+- [x] Record before/after APK byte size and SHA-256 from a successful milestone workflow. Do not claim a size reduction until the artifact is built and measured.
 - [ ] Test installation and core translation flows on a physical arm64 Android device. The optimized variant uses the CI debug signing key and is not a Play Store release-signing setup.
 - Rationale: inspection of the 124,215,619-byte universal APK found native ML Kit libraries duplicated across x86, x86_64, armeabi-v7a, and arm64-v8a. The two x86 ABI sets alone account for about 57.7 MiB. Removing x86/x86_64 from a phone-specific artifact is appropriate for arm64 phones while retaining universal debug for emulator instrumentation.
+
+
+### Verified smaller phone APK — 2026-12-24
+- Workflow #1067 / ID `51380980657` on `perf/irisora-smaller-phone-apk` commit `6af99788445aeef1d22923c5e82a3b1f827dc7de`: fast validation passed, Android 14 instrumentation passed, and optimized APK build/upload passed.
+- Artifact `irisora-phone-arm64-apk`, ID `17684550409`; APK size 34,798,504 bytes (33.19 MiB), down from 124,215,619 bytes (118.46 MiB): 89,417,115 bytes / 71.99% smaller.
+- APK SHA-256: `3a48cf6d74beebd8593a074d8d60c26705d32ef9fd57e077a9497ce3258388c0`.
+- Artifact ZIP SHA-256: `3465dfbeb386a2de833a7b578e2dfc9ee5552e3462cd6a2adb5e576d141dc50a`; downloaded ZIP integrity and APK ZIP integrity both passed.
+- Inspected APK contains only `arm64-v8a` native libraries; no `armeabi-v7a`, `x86`, or `x86_64` payloads. Existing multilingual OCR assets and translation dependencies remain packaged.
+- Physical-device install/translation smoke test remains outstanding. The `phone` variant uses CI debug signing and is not a production release-signing configuration.
