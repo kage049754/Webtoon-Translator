@@ -225,3 +225,12 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - PR run #1043 / ID `51280565333` and post-merge run #1044 / ID `51284214795` both passed fast validation and Android 14 instrumentation.
 - Post-merge Android report artifact ID `17642327559`; JUnit: 34 tests, 0 failures, 0 errors, 0 skipped. All six SAF provider cases passed, including cancellation-signal propagation, 500/501 truncation, nested IDs, provider failures, and no persistent URI grant.
 - Physical third-party DocumentsUI, OEM-specific providers, removable media, cloud-backed folders, and physical-device behavior remain unverified.
+
+
+## APK size optimization — planned verification
+
+- [ ] Add an optimized, R8-minified, resource-shrunk phone build variant restricted to arm64-v8a; retain the universal debug APK variant for x86_64 emulator instrumentation.
+- [ ] Build and inspect the optimized APK; confirm it contains only arm64 native libraries and preserves multilingual ML Kit OCR and on-device translation features.
+- [ ] Record before/after APK byte size and SHA-256 from a successful milestone workflow. Do not claim a size reduction until the artifact is built and measured.
+- [ ] Test installation and core translation flows on a physical arm64 Android device. The optimized variant uses the CI debug signing key and is not a Play Store release-signing setup.
+- Rationale: inspection of the 124,215,619-byte universal APK found native ML Kit libraries duplicated across x86, x86_64, armeabi-v7a, and arm64-v8a. The two x86 ABI sets alone account for about 57.7 MiB. Removing x86/x86_64 from a phone-specific artifact is appropriate for arm64 phones while retaining universal debug for emulator instrumentation.
