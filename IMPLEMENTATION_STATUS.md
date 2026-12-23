@@ -878,3 +878,30 @@ This is a resume checkpoint, not a handoff. Do not claim background execution af
 - The branch is currently 13 commits ahead and 4 behind `improve/irisora-overlay-polish`; latest comparison reports divergence. After run #1040 reaches a terminal state, first merge/rebase the current integration branch into the SAF feature branch (resolve any TESTING.md overlap carefully), rerun fast and Android 14 validation on that rebased head, then open a PR and wait for both PR checks before merge.
 - Previously merged PR #71 and PR #74 remain integrated. PR #74 merge commit `2889b663e096d9eca077174a24ff00721b97d693` has passed post-merge run #1035 (JVM, zero-retention, and Android 14). APK job was skipped; no new APK is verified.
 - Exact resume action: poll run #1040 / job `158394478466`. On failure retrieve the Android test log/report and fix only the evidenced error. On success inspect test count/report and cancellation signal assertion, rebase onto latest integration, rerun, then open and validate the SAF PR. Keep APK generation/checksum/artifact verification outstanding.
+
+
+
+## ARISE execution checkpoint — SAF provider retry and clean integration branch (2026-12-23)
+
+### Failure diagnosis and retry
+- Original SAF branch head `ae1a828931c4be045c06bca8c103bac19fd441b1`, push run #1040 / ID `51276503119`.
+- Fast validation job `158393566379` passed JVM tests and the zero-retention guard.
+- First Android 14 job `158394478466` failed during Gradle dependency resolution, before instrumentation assertions ran: Maven Central returned HTTP 429 for `org/jspecify/jspecify/1.0.0/jspecify-1.0.0.pom`. Gradle logged repeated HTTP 429 responses and exhausted five retries. This is an external repository rate-limit failure, not an observed test failure. No Android report artifact was uploaded.
+- Retried only the failed Android job using GitHub's failed-job retry operation. Retry job `158399299251` is **in_progress** at `Run multilingual OCR fixtures on Android 14`; fast job `158399300587` remains **success**. Workflow run #1040 / ID `51276503119` has reopened as **in_progress**. Re-check this exact job and fetch its logs only after terminal status.
+
+### Clean feature branch rebuilt from current integration
+- Created `test/irisora-saf-provider-coverage-current` directly from current integration head `dfd537b2eca7a43e96657c8d0e0df2ccd6c6b596`.
+- Latest source head: `3f407f7dbb4bf4184844a98e7e3e9a9c2abe563e`.
+- Four intended files only: test AndroidManifest provider registration, Java-only fake SAF provider, Kotlin Android instrumentation, and the append-only SAF section in TESTING.md. Compared with the integration branch: 4 commits ahead, 0 behind; four files changed, no production source changes.
+- The tests assert root display-name lookup; null root/child cursors; provider exceptions and missing columns; exactly 500 rows with `isTruncated == false`; 501 rows retaining 500 and `isTruncated == true`; nested document IDs; CancellationSignal propagation; and no persisted URI grant.
+- Push workflow run #1041 / ID `51278445429` is **in_progress**. Fast validation job `158399930897` is **in_progress** at the latest observation; Android 14 is gated behind it. Poll this run and use its final branch-head checks as the authoritative validation for the clean branch.
+
+### Exact next actions
+1. Poll retry run #1040 / job `158399299251`. If it passes, inspect the actual Android test report and count; if it fails, inspect terminal logs and classify infrastructure versus test failure.
+2. Poll clean branch run #1041 / ID `51278445429`, beginning with fast job `158399930897`, then Android 14. The clean branch is the PR candidate; do not open a PR until both checks pass.
+3. Open a PR from `test/irisora-saf-provider-coverage-current` to `improve/irisora-overlay-polish`; verify both PR checks and squash-merge using the current expected head SHA only after both pass.
+4. Update the SAF roadmap checkbox and status only after merged PR and post-merge CI pass. Keep physical third-party DocumentsUI/provider and removable/cloud-storage behavior explicitly unverified.
+5. Then implement the next unfinished privacy/lifecycle batch: Android instrumentation for ImageSessionImporter ownership transfer, cancellation at the dispatcher-return boundary, EXIF fallback, and bitmap recycling. Keep archive cancellation/encoded-byte clearing and physical-device profiling open.
+6. No APK has been produced by the current SAF runs. After the SAF merge, trigger the next meaningful milestone with a commit subject containing `[build-apk]`; verify Android tests, APK assembly, artifact download, ZIP integrity, APK integrity, and SHA-256 before sharing a download link.
+
+This checkpoint supersedes earlier stale SAF branch names and run states above. No process is assumed to continue after this response runtime ends.
