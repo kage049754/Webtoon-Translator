@@ -37,6 +37,18 @@ class TextRegionLayoutPolicyTest {
         assertTrue(long >= 7f)
     }
 
+    @Test fun veryLongDialogueShrinksBelowTheFormerSixLineClamp() {
+        val short = TextRegionLayoutPolicy.fontSizeSp(
+            "A short sentence", 90f, 60f, 1f, 1f, false
+        )
+        val long = TextRegionLayoutPolicy.fontSizeSp(
+            "This is a very long translated dialogue that must wrap into many more than six lines without being clipped or covering neighboring artwork. ".repeat(5),
+            90f, 60f, 1f, 1f, false
+        )
+        assertTrue(long < short)
+        assertTrue(long >= 4.5f)
+    }
+
     @Test fun tighterLineSpacingDoesNotReduceHorizontalFontSize() {
         val compact = TextRegionLayoutPolicy.fontSizeSp(
             "A sentence that needs wrapping", 90f, 60f, 1f, 0.8f, false
@@ -47,3 +59,4 @@ class TextRegionLayoutPolicyTest {
         assertTrue(compact >= loose)
     }
 }
+
