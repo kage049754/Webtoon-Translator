@@ -853,7 +853,8 @@ state = State.READY
                 TextBlockResult(
                     text = block.text,
                     boundingBox = adjustedRect,
-                    confidence = block.confidence
+                    confidence = block.confidence,
+                    writingMode = block.writingMode
                 )
             }
 
@@ -1142,10 +1143,12 @@ state = State.READY
                         OverlayItem(
                             block.boundingBox,
                             result.translatedText,
-                            TranslationOverlayView.sampleBackgroundColor(
+                            TranslationOverlayView.sampleBackground(bitmap, block.boundingBox).color,
+                            writingMode = block.writingMode,
+                            backgroundConfidence = TranslationOverlayView.sampleBackground(
                                 bitmap,
                                 block.boundingBox
-                            )
+                            ).confidence
                         )
                     }
                 }
@@ -1198,35 +1201,23 @@ state = State.READY
                 val byId = results.associateBy { it.id }
                 val overlayItems = mutableListOf<OverlayItem>()
 
-                // Gemini can occasionally return a partial page. Keep every
-                // OCR bubble visible and use the free translator only for
-                // missing items instead of dropping them.
+                // The selected provider is an explicit user choice. Do not silently
+                // send missing blocks to MyMemory when Gemini is selected.
+                val overlayItems = mutableListOf<OverlayItem>()
                 for ((index, block) in blocks.withIndex()) {
-                    val geminiTranslation = byId[index]?.translatedText
-                    val translation =
-                        if (isUsableTranslation(block.text, geminiTranslation)) {
-                            geminiTranslation
-                        } else {
-                            onlineTranslationManager
-                                .translate(block.text, targetLang, sourceLanguageHint, sourceLanguageOverride)
-                                ?.translatedText
-                                ?.takeIf { isUsableTranslation(block.text, it) }
-                        }
-
-                    if (translation.isNullOrBlank()) continue
-
-                    overlayItems.add(
-                        OverlayItem(
-                            block.boundingBox,
-                            translation,
-                            TranslationOverlayView.sampleBackgroundColor(bitmap, block.boundingBox)
-                        )
+                    val translation = byId[index]?.translatedText
+                        ?.takeIf { isUsableTranslation(block.text, it) }
+                        ?: continue
+                    val background = TranslationOverlayView.sampleBackground(bitmap, block.boundingBox)
+                    overlayItems += OverlayItem(
+                        box = block.boundingBox,
+                        translatedText = translation,
+                        backgroundColor = background.color,
+                        writingMode = block.writingMode,
+                        backgroundConfidence = background.confidence
                     )
                 }
-
-                if (overlayItems.isNotEmpty()) {
-                    return overlayItems
-                }
+                return overlayItems
             }
         }
 
@@ -1249,10 +1240,12 @@ state = State.READY
                         OverlayItem(
                             block.boundingBox,
                             result.translatedText,
-                            TranslationOverlayView.sampleBackgroundColor(
+                            TranslationOverlayView.sampleBackground(bitmap, block.boundingBox).color,
+                            writingMode = block.writingMode,
+                            backgroundConfidence = TranslationOverlayView.sampleBackground(
                                 bitmap,
                                 block.boundingBox
-                            )
+                            ).confidence
                         )
                     }
                 }

@@ -9,32 +9,34 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.View
+import com.claude.webtoontranslator.ocr.TextWritingMode
 import kotlin.math.max
 import kotlin.math.min
 
 data class OverlayItem(
     val box: Rect,
     val translatedText: String,
-    val backgroundColor: Int
+    val backgroundColor: Int,
+    val writingMode: TextWritingMode = TextWritingMode.HORIZONTAL,
+    val backgroundConfidence: Float = 1f
+)
+
+data class BackgroundSample(
+    val color: Int,
+    val confidence: Float
 )
 
 /**
- * Lightweight Android-side typesetter.
- *
- * This is intentionally safe for a screen overlay: it does not modify the
- * underlying app. It masks only the OCR region, chooses a readable color,
- * wraps both Latin and CJK text, and binary-searches a font size that fits.
+ * Session-only replacement renderer. Solid patches are used only when the
+ * pixels surrounding a text region are sufficiently uniform; textured artwork
+ * gets a conservative transparent fallback instead of an opaque rectangle.
  */
 class TranslationOverlayView(context: Context) : View(context) {
 
     var items: List<OverlayItem> = emptyList()
         set(value) {
-            // Snapshot mutable Rect values once. The renderer can then reuse
-            // the same geometry safely across repeated invalidation frames.
             field = value.map { it.copy(box = Rect(it.box)) }
-            contentDescription = OverlayAccessibilitySummary.from(
-                field.map { it.translatedText }
-            )
+            contentDescription = OverlayAccessibilitySummary.from(field.map { it.translatedText })
             updateReplacementRects()
             invalidate()
         }
@@ -52,15 +54,13 @@ class TranslationOverlayView(context: Context) : View(context) {
     var fontFamily: String = "default"
     var fontStyle: String = "normal"
     var backgroundStyle: String = "lens"
+    var textAlignment: String = "center"
+    var lineSpacingMultiplier: Float = 1.0f
 
     private val repeatedWhitespaceRegex = Regex("\\s{2,}")
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        isSubpixelText = true
-    }
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { isSubpixelText = true }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
         style = Paint.Style.STROKE
         strokeJoin = Paint.Join.ROUND
     }
@@ -73,8 +73,7 @@ class TranslationOverlayView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         items.forEachIndexed { index, item ->
-            val rect = replacementRects.getOrNull(index) ?: RectF(item.box)
-            drawItem(canvas, item, rect)
+            drawItem(canvas, item, replacementRects.getOrNull(index) ?: RectF(item.box))
         }
     }
 
@@ -88,58 +87,117 @@ class TranslationOverlayView(context: Context) : View(context) {
             "transparent" -> Color.TRANSPARENT
             else -> item.backgroundColor
         }
+        val patchOpacity = BackgroundPatchPolicy.opacity(item.backgroundConfidence)
         bgPaint.color = chosenBackground
-        bgPaint.alpha = (overlayOpacity.coerceIn(0f, 1f) * 255).toInt()
+        bgPaint.alpha = (
+            overlayOpacity.coerceIn(0f, 1f) *
+                patchOpacity *
+                255f
+            ).toInt()
         val corner = when (backgroundStyle) {
             "bubble" -> min(rect.width(), rect.height()) * 0.28f
             "transparent" -> 0f
-            else -> min(rect.width(), rect.height()) * 0.16f
+            else -> min(rect.width(), rect.height()) * 0.12f
         }
-        if (backgroundStyle != "transparent" && bgPaint.alpha > 0) canvas.drawRoundRect(rect, corner, corner, bgPaint)
+        if (backgroundStyle != "transparent" && bgPaint.alpha > 0) {
+            canvas.drawRoundRect(rect, corner, corner, bgPaint)
+        }
 
         val light = OverlayColorPolicy.isLight(chosenBackground)
-        val foreground = if (backgroundStyle == "transparent") Color.WHITE else if (light) Color.BLACK else Color.WHITE
+        val foreground = if (light) Color.BLACK else Color.WHITE
         textPaint.color = foreground
         textPaint.typeface = Typeface.create(
-            when (fontFamily) { "sans" -> "sans-serif"; "serif" -> "serif"; "monospace" -> "monospace"; else -> "sans-serif" },
-            when (fontStyle) { "bold" -> Typeface.BOLD; "italic" -> Typeface.ITALIC; "bold_italic" -> Typeface.BOLD_ITALIC; else -> Typeface.NORMAL }
+            when (fontFamily) {
+                "sans" -> "sans-serif"
+                "serif" -> "serif"
+                "monospace" -> "monospace"
+                else -> "sans-serif"
+            },
+            when (fontStyle) {
+                "bold" -> Typeface.BOLD
+                "italic" -> Typeface.ITALIC
+                "bold_italic" -> Typeface.BOLD_ITALIC
+                else -> Typeface.NORMAL
+            }
         )
         strokePaint.typeface = textPaint.typeface
         strokePaint.color = if (light) Color.WHITE else Color.BLACK
         strokePaint.alpha = 145
 
-        val horizontalPadding = max(8f, rect.width() * 0.06f)
-        val verticalPadding = max(5f, rect.height() * 0.08f)
-        val maxWidth = (rect.width() - horizontalPadding * 2).coerceAtLeast(20f)
-        val maxHeight = (rect.height() - verticalPadding * 2).coerceAtLeast(16f)
+        val horizontalPadding = max(4f, rect.width() * 0.06f)
+        val verticalPadding = max(4f, rect.height() * 0.06f)
+        val maxWidth = (rect.width() - horizontalPadding * 2).coerceAtLeast(12f)
+        val maxHeight = (rect.height() - verticalPadding * 2).coerceAtLeast(12f)
+        val initial = (min(rect.height(), rect.width()) * 0.72f * fontScale)
+            .coerceIn(10f, 64f)
 
-        val initial = (rect.height() * 0.42f * fontScale).coerceIn(12f, 64f)
+        val verticalClusters = if (
+            item.writingMode == TextWritingMode.VERTICAL &&
+            OverlayTextTokenPolicy.containsCjk(item.translatedText)
+        ) {
+            OverlayTextTokenPolicy.splitGraphemeClusters(item.translatedText)
+                .filter { it.isNotBlank() }
+        } else {
+            emptyList()
+        }
+
+        textPaint.textAlign = Paint.Align.CENTER
+        strokePaint.textAlign = Paint.Align.CENTER
+        if (verticalClusters.isNotEmpty()) {
+            val spacing = lineSpacingMultiplier.coerceIn(0.75f, 1.5f)
+            val fittedSize = minOf(
+                initial,
+                maxWidth * 0.88f,
+                maxHeight / (verticalClusters.size * spacing).coerceAtLeast(1f)
+            ).coerceIn(8f, initial)
+            textPaint.textSize = fittedSize
+            strokePaint.textSize = fittedSize
+            strokePaint.strokeWidth = max(1f, fittedSize * 0.045f)
+            val step = textPaint.fontSpacing * spacing
+            val totalHeight = step * verticalClusters.size
+            var baseline = rect.centerY() - totalHeight / 2f - textPaint.ascent()
+            canvas.save()
+            canvas.clipRect(rect)
+            verticalClusters.forEach { cluster ->
+                canvas.drawText(cluster, rect.centerX(), baseline, strokePaint)
+                canvas.drawText(cluster, rect.centerX(), baseline, textPaint)
+                baseline += step
+            }
+            canvas.restore()
+            return
+        }
+
         val fitted = findFittingText(item.translatedText, maxWidth, maxHeight, initial)
-
         textPaint.textSize = fitted.size
         strokePaint.textSize = fitted.size
         strokePaint.strokeWidth = max(1f, fitted.size * 0.045f)
-
-        val lineHeight = textPaint.fontSpacing
+        val lineHeight = textPaint.fontSpacing * lineSpacingMultiplier.coerceIn(0.75f, 1.5f)
         val totalHeight = lineHeight * fitted.lines.size
         var baseline = rect.centerY() - totalHeight / 2f - textPaint.ascent()
+        val alignment = when (textAlignment.lowercase()) {
+            "start", "left" -> Paint.Align.LEFT
+            "end", "right" -> Paint.Align.RIGHT
+            else -> Paint.Align.CENTER
+        }
+        textPaint.textAlign = alignment
+        strokePaint.textAlign = alignment
+        val textX = when (alignment) {
+            Paint.Align.LEFT -> rect.left + horizontalPadding
+            Paint.Align.RIGHT -> rect.right - horizontalPadding
+            else -> rect.centerX()
+        }
 
         canvas.save()
         canvas.clipRect(rect)
         for (line in fitted.lines) {
-            canvas.drawText(line, rect.centerX(), baseline, strokePaint)
-            canvas.drawText(line, rect.centerX(), baseline, textPaint)
+            canvas.drawText(line, textX, baseline, strokePaint)
+            canvas.drawText(line, textX, baseline, textPaint)
             baseline += lineHeight
         }
         canvas.restore()
     }
 
-    /**
-     * Neighbor-constrained patch geometry is independent of draw state. Build
-     * it when OCR results or view dimensions change, never once per Canvas frame.
-     * The previous implementation rebuilt an N-neighbor list for each of N
-     * items on every frame (O(N²) transient allocations per redraw).
-     */
+    /** Build neighbor-constrained patch geometry only when OCR data or size changes. */
     private fun updateReplacementRects() {
         if (items.isEmpty()) {
             replacementRects = emptyList()
@@ -149,28 +207,20 @@ class TranslationOverlayView(context: Context) : View(context) {
             replacementRects = items.map { RectF(it.box) }
             return
         }
-
         val sourceBounds = items.map { item ->
             OverlayReplacementBoundsPolicy.Bounds(
-                item.box.left.toFloat(),
-                item.box.top.toFloat(),
-                item.box.right.toFloat(),
-                item.box.bottom.toFloat()
+                item.box.left.toFloat(), item.box.top.toFloat(),
+                item.box.right.toFloat(), item.box.bottom.toFloat()
             )
         }
         replacementRects = OverlayReplacementBoundsPolicy.expandAll(
             boxes = sourceBounds,
             viewWidth = width.toFloat(),
             viewHeight = height.toFloat()
-        ).map { bounds ->
-            RectF(bounds.left, bounds.top, bounds.right, bounds.bottom)
-        }
+        ).map { RectF(it.left, it.top, it.right, it.bottom) }
     }
 
-    private data class FitResult(
-        val lines: List<String>,
-        val size: Float
-    )
+    private data class FitResult(val lines: List<String>, val size: Float)
 
     private fun findFittingText(
         text: String,
@@ -178,27 +228,21 @@ class TranslationOverlayView(context: Context) : View(context) {
         maxHeight: Float,
         initial: Float
     ): FitResult {
-        var low = 10f
+        var low = 8f
         var high = initial.coerceAtLeast(low)
-        // Keep the fallback lines and font size measured at the same size.
-        // The old fallback wrapped at 'high' but returned 'low', causing
-        // overflow when even the minimum font size could not fit vertically.
         var best = FitResult(wrapText(text, maxWidth, low), low)
-
-        repeat(8) {
+        val spacing = lineSpacingMultiplier.coerceIn(0.75f, 1.5f)
+        repeat(9) {
             val mid = (low + high) / 2f
             val lines = wrapText(text, maxWidth, mid)
-            val lineHeight = Paint(textPaint).apply { textSize = mid }.fontSpacing
-            val fits = lines.size * lineHeight <= maxHeight
-
-            if (fits) {
+            val lineHeight = Paint(textPaint).apply { textSize = mid }.fontSpacing * spacing
+            if (lines.size * lineHeight <= maxHeight) {
                 best = FitResult(lines, mid)
                 low = mid
             } else {
                 high = mid
             }
         }
-
         return best
     }
 
@@ -206,22 +250,18 @@ class TranslationOverlayView(context: Context) : View(context) {
         textPaint.textSize = size
         val normalized = text.replace(repeatedWhitespaceRegex, " ").trim()
         if (normalized.isBlank()) return emptyList()
-
         val cjkText = OverlayTextTokenPolicy.containsCjk(normalized)
         val tokens = OverlayTextTokenPolicy.tokens(normalized)
-
         val lines = mutableListOf<String>()
         var current = StringBuilder()
 
         for (token in tokens) {
-            val separator = if (cjkText) "" else if (current.isEmpty()) "" else " "
+            val separator = if (cjkText || current.isEmpty()) "" else " "
             val candidate = current.toString() + separator + token
-
             if (current.isNotEmpty() && textPaint.measureText(candidate) > maxWidth) {
                 lines += current.toString().trim()
                 current = StringBuilder(token.trim())
             } else if (current.isEmpty() && textPaint.measureText(token) > maxWidth) {
-                // Force-break an unusually long word.
                 var piece = StringBuilder()
                 for (grapheme in OverlayTextTokenPolicy.splitGraphemeClusters(token)) {
                     val next = piece.toString() + grapheme
@@ -237,48 +277,47 @@ class TranslationOverlayView(context: Context) : View(context) {
                 current.append(separator).append(token)
             }
         }
-
         if (current.isNotEmpty()) lines += current.toString().trim()
         return lines.filter { it.isNotBlank() }
     }
 
     companion object {
         /**
-         * Samples a wider ring around the OCR region and uses a robust average.
-         * This avoids a single dark pixel making a white speech bubble black.
+         * Sample a narrow outer ring. Uniform rings indicate a bubble fill that
+         * can be safely reconstructed with a flat patch; textured rings return
+         * a low confidence so the renderer preserves the underlying artwork.
          */
-        fun sampleBackgroundColor(bitmap: Bitmap, box: Rect): Int {
+        fun sampleBackground(bitmap: Bitmap, box: Rect): BackgroundSample {
             return try {
-                val left = box.left.coerceIn(0, bitmap.width - 1)
-                val top = box.top.coerceIn(0, bitmap.height - 1)
-                val right = box.right.coerceIn(0, bitmap.width - 1)
-                val bottom = box.bottom.coerceIn(0, bitmap.height - 1)
-
-                val points = listOf(
-                    left, (left + right) / 2, right
-                ).flatMap { x ->
-                    listOf(
-                        (top - 3).coerceAtLeast(0),
-                        (bottom + 3).coerceAtMost(bitmap.height - 1)
-                    ).map { y -> bitmap.getPixel(x, y) }
-                } + listOf(
-                    (left - 3).coerceAtLeast(0),
-                    (right + 3).coerceAtMost(bitmap.width - 1)
-                ).flatMap { x ->
-                    listOf(top, (top + bottom) / 2, bottom).map { y ->
-                        bitmap.getPixel(x, y)
-                    }
+                if (bitmap.width <= 0 || bitmap.height <= 0) {
+                    return BackgroundSample(Color.WHITE, 0f)
                 }
-
-                val rs = points.map { Color.red(it) }.sorted()
-                val gs = points.map { Color.green(it) }.sorted()
-                val bs = points.map { Color.blue(it) }.sorted()
-                val middle = points.size / 2
-
-                Color.rgb(rs[middle], gs[middle], bs[middle])
+                val pad = max(2, min(box.width(), box.height()).coerceAtLeast(1) / 8)
+                val left = (box.left - pad).coerceIn(0, bitmap.width - 1)
+                val right = (box.right + pad).coerceIn(0, bitmap.width - 1)
+                val top = (box.top - pad).coerceIn(0, bitmap.height - 1)
+                val bottom = (box.bottom + pad).coerceIn(0, bitmap.height - 1)
+                val samples = mutableListOf<Int>()
+                for (step in 0..4) {
+                    val x = left + ((right - left) * step / 4)
+                    val y = top + ((bottom - top) * step / 4)
+                    samples += bitmap.getPixel(x, top)
+                    samples += bitmap.getPixel(x, bottom)
+                    samples += bitmap.getPixel(left, y)
+                    samples += bitmap.getPixel(right, y)
+                }
+                val red = samples.map(Color::red).sorted()
+                val green = samples.map(Color::green).sorted()
+                val blue = samples.map(Color::blue).sorted()
+                val middle = samples.size / 2
+                val color = Color.rgb(red[middle], green[middle], blue[middle])
+                BackgroundSample(color, BackgroundPatchPolicy.confidence(samples, color))
             } catch (_: Exception) {
-                Color.WHITE
+                BackgroundSample(Color.WHITE, 0f)
             }
         }
+
+        fun sampleBackgroundColor(bitmap: Bitmap, box: Rect): Int =
+            sampleBackground(bitmap, box).color
     }
 }
