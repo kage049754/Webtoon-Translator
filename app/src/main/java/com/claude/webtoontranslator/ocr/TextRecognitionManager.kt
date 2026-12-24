@@ -185,7 +185,10 @@ class TextRecognitionManager {
                         text = line.text,
                         boundingBox = Rect(box),
                         confidence = line.confidence,
-                        writingMode = TextRegionSegmentationPolicy.detectWritingMode(line.text, box)
+                        writingMode = TextRegionSegmentationPolicy.detectWritingMode(
+                        line.text,
+                        box.toSegmentationBounds()
+                    )
                     )
                 }
             }
@@ -201,7 +204,7 @@ class TextRecognitionManager {
             text,
             bounds,
             block.confidence,
-            TextRegionSegmentationPolicy.detectWritingMode(text, bounds)
+            TextRegionSegmentationPolicy.detectWritingMode(text, bounds.toSegmentationBounds())
         )
     }
 
@@ -340,7 +343,7 @@ class TextRecognitionManager {
             lines.map { block ->
                 TextRegionSegmentationPolicy.Region(
                     text = block.text,
-                    bounds = Rect(block.boundingBox),
+                    bounds = block.boundingBox.toSegmentationBounds(),
                     confidence = block.confidence,
                     writingMode = TextRegionSegmentationPolicy.detectWritingMode(
                         block.text,
@@ -351,11 +354,19 @@ class TextRecognitionManager {
         ).map { region ->
             TextBlockResult(
                 text = region.text,
-                boundingBox = Rect(region.bounds),
+                boundingBox = Rect(
+                    region.bounds.left,
+                    region.bounds.top,
+                    region.bounds.right,
+                    region.bounds.bottom
+                ),
                 confidence = region.confidence,
                 writingMode = region.writingMode
             )
         }
+
+    private fun Rect.toSegmentationBounds(): TextRegionSegmentationPolicy.Bounds =
+        TextRegionSegmentationPolicy.Bounds(left, top, right, bottom)
 
     private fun iou(a: Rect, b: Rect): Float {
         val left = maxOf(a.left, b.left)

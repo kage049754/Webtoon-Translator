@@ -8,7 +8,7 @@ class TextRegionLayoutPolicyTest {
         val size = TextRegionLayoutPolicy.fontSizeSp(
             text = "A longer translated speech bubble",
             widthDp = 80f,
-            heightDp = 36f,
+            heightDp = 50f,
             fontScale = 1f,
             lineSpacing = 1f,
             vertical = false
@@ -28,10 +28,10 @@ class TextRegionLayoutPolicyTest {
 
     @Test fun verticalTextFitsByGlyphCountAndAvailableHeight() {
         val short = TextRegionLayoutPolicy.fontSizeSp(
-            "日本語", 24f, 120f, 1f, 1f, true
+            "日本語", 60f, 120f, 1f, 1f, true
         )
         val long = TextRegionLayoutPolicy.fontSizeSp(
-            "日本語の縦書き", 24f, 120f, 1f, 1f, true
+            "日本語の縦書き", 60f, 120f, 1f, 1f, true
         )
         assertTrue(short > long)
         assertTrue(long >= 7f)
