@@ -294,3 +294,12 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - Removes the studio preview's six-line truncation cap and uses Compose visual-overflow feedback to progressively fit long dialogue, with a bounded 4.5sp minimum. The pure layout estimator no longer clamps estimated lines to six.
 - A JVM regression test covers long dialogue in a constrained region. Push workflow #1116 / ID `51612870594` and PR workflow #1117 / ID `51612959289` were running at this checkpoint. Do not merge until both latest-head checks pass.
 - Preview behavior is session-only; no translation or layout content is persisted.
+
+
+### Artwork-safe text expansion — PR #83 (2026-12-24)
+- Implementation branch: `feature/irisora-artwork-safe-bounds`, head `b9dea908c24e27c1b05a967825a9c381b34443af`.
+- PR #83 targets `improve/irisora-overlay-polish`: https://github.com/kage049754/Webtoon-Translator/pull/83.
+- Replacement-region expansion now depends on background confidence: textured/irregular regions retain the original OCR bounds, uncertain gradients get only modest expansion, and high-confidence bubble fills keep the existing neighbor-safe expansion.
+- The same rule is applied to the floating overlay and studio preview. JVM tests cover low-, medium-, and high-confidence behavior.
+- Push run #1118 / ID `51613656504` and PR run #1119 / ID `51613701802`: fast validation passed; Android 16 emulator instrumentation was in progress at the last observation.
+- PR #82 was merged after PR #83 was opened, so PR #83's base is behind integration and its mergeability is false until the branch is synchronized. After #1118/#1119 reach terminal success, merge the latest integration head into the PR branch without overwriting its changes, then rerun push/PR validation before merging.
