@@ -1094,3 +1094,20 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Earlier push/PR workflows #1094 / ID `51586497873` and #1095 / ID `51586514425` were cancelled by workflow concurrency after the branch advanced; they are superseded, not test failures.
 - Exact resume action: poll #1097 job `159443073226` and #1096 job `159443309368` to terminal state. If Android 16 instrumentation fails, download job logs and the test-report artifact (if uploaded), identify the failing fixture/step, repair, commit, and rerun. If PR checks pass, recheck PR #80 head/base and mergeability, then merge; afterwards poll post-merge integration validation and update this file with the merge SHA and run evidence.
 - Do not infer Android 16 emulator completion from the passed fast-validation jobs. Physical-device MediaProjection, OEM rotation/lock/system-stop, TalkBack, and process-death zero-retention tests remain unverified.
+
+
+## ARISE checkpoint — gradient-aware bubble reconstruction (2026-12-24)
+
+- Integration branch: `improve/irisora-overlay-polish`.
+- Current branch head: `a7a7bd4a05005df3173151c6bbce35b442c85673`.
+- Implementation commits since previous integration head `7f2091e27783dcaf78a26ed3dcbc60ff8e5c1b42`:
+  - `7095edc7480fbaab782d1e77d3535081e4e789d9` — add pure axis-aligned RGB gradient fitting and overlay shader support.
+  - `e6d8ca27fe3cd24747df286e81e31a65be40f338` — pass gradient estimates through the floating overlay construction paths and add regression tests.
+  - `a7a7bd4a05005df3173151c6bbce35b442c85673` — render reconstructed gradients in the Image Translation Studio preview.
+- Changed files: `BackgroundPatchPolicy.kt`, `TranslationOverlayView.kt`, `OverlayService.kt`, `ImageTranslationStudioDialog.kt`, and `BackgroundPatchPolicyTest.kt`.
+- Design: sample 20 perimeter pixels around each OCR region; fit both horizontal and vertical linear RGB gradients; choose the lower-residual fit; use confidence thresholds to reduce or suppress the patch on irregular/textured artwork. No page pixels, samples, or gradient data are persisted; all remain in the active scan/studio session.
+- Targeted tests added: uniform bubble fill, vertical gradient, horizontal gradient, textured-artwork fallback, uncertain gradient, and empty sample behavior. These tests have not yet been confirmed by CI.
+- CI: workflow #1113 / ID `51612286689`, head `a7a7bd4a05005df3173151c6bbce35b442c85673`, was queued at last observation. Runs #1110 / `51611339189`, #1111 / `51612087699`, and #1112 / `51612159424` were cancelled by newer pushes before complete validation; none counts as a pass. Exact next action: poll #1113 until terminal, inspect unit-test and zero-retention results, then Android 16 instrumentation. Fix any failure from logs and rerun.
+- APK: not yet built for this batch. The next checkpoint commit will request a milestone APK via `[build-apk]`; only report an APK after downloading/inspecting the artifact and recording its checksum.
+- Remaining restoration gap: this is axis-aligned linear gradient reconstruction, not texture-aware inpainting. Complex manga screentones, gradients with non-linear shading, patterned bubbles, outlines, and artwork behind lettering require additional work and real-device visual validation.
+- Physical-device verification remains outstanding; Android emulator evidence is not a substitute. Production signing secrets remain owner-configured and unavailable.

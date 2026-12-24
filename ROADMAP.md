@@ -35,6 +35,10 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [x] Keep OCR corrections and terminology edits in active session memory only; discard them when the session ends (PRs #30 and #32; zero-retention guard passed).
 - [ ] Complete Unicode text layout: vertical writing, CJK line breaking, and mixed scripts (code-point-safe wrapping merged in PR #34; grapheme-cluster-safe wrapping for combining marks and emoji sequences merged in PR #36 and verified by runs #555/#557; vertical writing and physical-device visual verification remain).
 - [ ] Advanced background restoration/inpainting with a safe fallback.
+  - [ ] In progress: fit conservative horizontal/vertical linear gradients from a 20-point perimeter sample and render them in both the floating overlay and Image Translation Studio.
+  - [ ] Verify uniform-fill and smooth-gradient reconstruction, horizontal/vertical gradient axis selection, and textured-artwork transparent fallback through JVM tests and Android 16 instrumentation.
+  - [ ] Future: texture-aware inpainting that preserves line art and nearby artwork; do not claim this is solved by gradient reconstruction.
+
 
 ## Phase 4 — Reader and batch workflows
 - [ ] Built-in comic reader for local folders and supported archives (bounded streaming ZIP/CBZ indexing, on-demand JPEG/PNG/WebP page reads, and an ephemeral CBZ/ZIP picker with Previous/Next page navigation in Image Translation Studio are implemented on `feature/irisora-cbz-archive-session`; local-folder browsing, a dedicated reader experience, physical memory profiling, and picker/navigation device checks remain).
@@ -272,3 +276,13 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - Acceptance: race final lease release against resource retirement repeatedly; prove close executes exactly once; cancel an in-flight leased operation after retirement and prove its final lease release closes the resource.
 - Implementation branch: `test/irisora-projection-lease-races`; PR #80 targets `improve/irisora-overlay-polish`.
 - Verification is pending the current PR/push fast-validation workflows. These JVM tests exercise the lease policy used by `ScreenCaptureManager`; they do not replace Android system-stop, screen-lock, rotation, or OEM physical-device tests.
+
+
+### OCR region replacement — gradient reconstruction batch (2026-12-24)
+- Implementation branch: `improve/irisora-overlay-polish`.
+- Current source head: `a7a7bd4a05005df3173151c6bbce35b442c85673`.
+- Added a pure Kotlin least-squares RGB gradient estimator that compares horizontal and vertical fits, selects the lower-residual axis, and computes a confidence score. Low-confidence textured/irregular samples retain the transparent fallback.
+- Wired sampled gradient endpoints through all three floating-overlay construction paths and the Image Translation Studio preview; the renderer uses a linear shader/Compose gradient only for the default lens/bubble-reconstruction mode.
+- Added JVM regression cases for uniform fills, smooth vertical gradients, smooth horizontal gradients, textured-artwork fallback, uncertain gradients, and empty samples.
+- Implementation is committed but CI is not yet verified. Workflow #1113 / ID `51612286689` targets the current head and was queued at last observation. Earlier runs #1110–#1112 were cancelled by branch advancement; they are not passes or test failures.
+- Full texture-aware inpainting remains explicitly unfinished. Physical-device visual checks on gradients, line art, manga screentones, and overlapping bubbles remain outstanding.
