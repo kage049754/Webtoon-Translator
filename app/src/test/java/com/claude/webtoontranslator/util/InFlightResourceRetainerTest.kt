@@ -107,7 +107,7 @@ class InFlightResourceRetainerTest {
     }
 
     @Test
-    fun leaseIsReleasedAndRetiredResourceClosedWhenOperationIsCancelled() = runBlocking {
+    fun leaseIsReleasedAndRetiredResourceClosedWhenOperationIsCancelled() {
         val resource = Resource()
         val retainer = InFlightResourceRetainer<Resource> {
             it.closeCount.incrementAndGet()
