@@ -303,3 +303,10 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - The same rule is applied to the floating overlay and studio preview. JVM tests cover low-, medium-, and high-confidence behavior.
 - Push run #1118 / ID `51613656504` and PR run #1119 / ID `51613701802`: fast validation passed; Android 16 emulator instrumentation was in progress at the last observation.
 - PR #82 was merged after PR #83 was opened, so PR #83's base is behind integration and its mergeability is false until the branch is synchronized. After #1118/#1119 reach terminal success, merge the latest integration head into the PR branch without overwriting its changes, then rerun push/PR validation before merging.
+
+
+### HTTP request resource-retirement ordering — regression fix in verification (2026-12-24)
+- Post-merge workflow #1120 exposed a timing-sensitive failure in `CancellableHttpRequestTest.disconnectsConnectionAfterSuccessfulRequest`: the continuation could resume before `HttpURLConnection.disconnect()` ran in the worker's `finally` block.
+- The request wrapper now atomically claims and disconnects its active connection before resuming success, propagating request failure, or propagating cancellation. The existing cancellation handler and finalizer share the same compare-and-set ownership so disconnect remains exactly-once.
+- Added a regression test proving the connection is disconnected before an IOException reaches the caller.
+- Fix commit: `4655430406bcf6819577c882e0455605164999fe`. Validation run #1121 / ID `51615277114` was in progress at the last observation; do not mark the fix verified until unit tests and the zero-retention guard pass.
