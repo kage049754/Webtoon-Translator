@@ -1111,3 +1111,21 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - APK: not yet built for this batch. The next checkpoint commit will request a milestone APK via `[build-apk]`; only report an APK after downloading/inspecting the artifact and recording its checksum.
 - Remaining restoration gap: this is axis-aligned linear gradient reconstruction, not texture-aware inpainting. Complex manga screentones, gradients with non-linear shading, patterned bubbles, outlines, and artwork behind lettering require additional work and real-device visual validation.
 - Physical-device verification remains outstanding; Android emulator evidence is not a substitute. Production signing secrets remain owner-configured and unavailable.
+
+
+## ARISE wait checkpoint — gradient batch and long-dialogue fit (2026-12-24)
+
+### Integration branch: gradient-aware bubble reconstruction
+- Branch: `improve/irisora-overlay-polish`; documentation checkpoint head before this entry: `9f21112db86b7c8c4897883494b4716227c7d6d0`.
+- Gradient implementation commits: `7095edc7480fbaab782d1e77d3535081e4e789d9`, `e6d8ca27fe3cd24747df286e81e31a65be40f338`, `a7a7bd4a05005df3173151c6bbce35b442c85673`.
+- Milestone workflow #1114 / ID `51612434739`, head `9f21112db86b7c8c4897883494b4716227c7d6d0`: fast validation job `159527936817` **success**; Android 16 emulator job `159529067765` **in_progress** at last observation; APK job has not started; no artifact yet. The prior workflow #1113 / ID `51612286689` was cancelled by the next push and is not a pass.
+- Exact next action: poll #1114 job `159529067765` to terminal; inspect Android test report and logs. Then inspect the milestone APK job, download the artifact, verify APK/ZIP integrity, inspect ABI contents, and record SHA-256 before claiming an APK.
+- This batch fits smooth axis-aligned RGB gradients in the floating overlay and studio preview; full texture-aware inpainting and physical-device artwork preservation remain unimplemented/unverified.
+
+### Separate PR: long dialogue fitting in studio
+- Branch: `feature/irisora-studio-text-fit`; head `6dbe939f5120c70ff30ac2e8eb54057e584c7f81`.
+- PR #82: https://github.com/kage049754/Webtoon-Translator/pull/82, base `improve/irisora-overlay-polish` at `9f21112db86b7c8c4897883494b4716227c7d6d0`.
+- Push workflow #1116 / ID `51612870594`: fast validation job `159529382179` **in_progress** at last observation.
+- PR workflow #1117 / ID `51612959289`: fast validation job `159529525914` **in_progress** at last observation.
+- Do not merge until both latest-head workflows pass. If either fails, retrieve logs, repair, and rerun. The branch is one commit ahead of its base and changes only the studio preview/layout policy/tests.
+- No APK or physical-device evidence is claimed for PR #82.

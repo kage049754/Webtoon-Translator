@@ -286,3 +286,11 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - Added JVM regression cases for uniform fills, smooth vertical gradients, smooth horizontal gradients, textured-artwork fallback, uncertain gradients, and empty samples.
 - Implementation is committed but CI is not yet verified. Workflow #1113 / ID `51612286689` targets the current head and was queued at last observation. Earlier runs #1110–#1112 were cancelled by branch advancement; they are not passes or test failures.
 - Full texture-aware inpainting remains explicitly unfinished. Physical-device visual checks on gradients, line art, manga screentones, and overlapping bubbles remain outstanding.
+
+
+### Long translated dialogue fitting — PR #82 (2026-12-24)
+- Implementation branch: `feature/irisora-studio-text-fit`, head `6dbe939f5120c70ff30ac2e8eb54057e584c7f81`.
+- PR #82 targets `improve/irisora-overlay-polish`: https://github.com/kage049754/Webtoon-Translator/pull/82.
+- Removes the studio preview's six-line truncation cap and uses Compose visual-overflow feedback to progressively fit long dialogue, with a bounded 4.5sp minimum. The pure layout estimator no longer clamps estimated lines to six.
+- A JVM regression test covers long dialogue in a constrained region. Push workflow #1116 / ID `51612870594` and PR workflow #1117 / ID `51612959289` were running at this checkpoint. Do not merge until both latest-head checks pass.
+- Preview behavior is session-only; no translation or layout content is persisted.
