@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -66,6 +67,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -77,6 +79,10 @@ import com.claude.webtoontranslator.ocr.OcrBitmapScalePolicy
 import com.claude.webtoontranslator.ocr.TranslationManager
 import com.claude.webtoontranslator.service.TranslationOverlayView
 import com.claude.webtoontranslator.service.OverlayColorPolicy
+import com.claude.webtoontranslator.service.OverlayTextTokenPolicy
+import com.claude.webtoontranslator.service.OverlayReplacementBoundsPolicy
+import com.claude.webtoontranslator.service.BackgroundPatchPolicy
+import com.claude.webtoontranslator.ocr.TextWritingMode
 import com.claude.webtoontranslator.util.SettingsDataStore
 import com.claude.webtoontranslator.util.InFlightResourceRetainer
 import com.claude.webtoontranslator.util.withLease
@@ -93,6 +99,7 @@ import kotlinx.coroutines.ensureActive
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 internal fun StudioStatusMessage(message: String) {
@@ -110,7 +117,9 @@ private data class StudioTranslation(
     val bounds: Rect,
     val rawTranslatedText: String? = translatedText,
     val sourceLanguage: String? = null,
-    val backgroundColor: Int
+    val backgroundColor: Int,
+    val writingMode: TextWritingMode = TextWritingMode.HORIZONTAL,
+    val backgroundConfidence: Float = 1f
 )
 
 /**
@@ -154,6 +163,11 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     var cropStart by remember(image) { mutableStateOf<Offset?>(null) }
     var cropEnd by remember(image) { mutableStateOf<Offset?>(null) }
     var translations by remember { mutableStateOf<List<StudioTranslation>>(emptyList()) }
+    // Layout controls are session-only and never enter persistent settings.
+    var previewFontScale by remember { mutableStateOf(1.0f) }
+    var previewLineSpacing by remember { mutableStateOf(1.0f) }
+    var previewAlignment by remember { mutableStateOf("center") }
+    var previewWritingMode by remember { mutableStateOf("auto") }
     // OCR text, bounds, and translations are retained only while this dialog is open.
     var archiveTranslationsByPage by remember { mutableStateOf<Map<Int, List<StudioTranslation>>>(emptyMap()) }
     var batchProgress by remember { mutableStateOf<EphemeralBatchProgress?>(null) }
@@ -446,8 +460,8 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                             pageLanguageHint,
                             selectedSourceLanguageOverride
                         )
-                        val backgroundColor = bitmapRetainer.withLease(sourceImage) {
-                            TranslationOverlayView.sampleBackgroundColor(sourceImage, block.boundingBox)
+                        val background = bitmapRetainer.withLease(sourceImage) {
+                            TranslationOverlayView.sampleBackground(sourceImage, block.boundingBox)
                         }
                         StudioTranslation(
                             sourceText = block.text,
@@ -458,7 +472,9 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                             bounds = Rect(block.boundingBox),
                             rawTranslatedText = translated?.translatedText,
                             sourceLanguage = translated?.sourceLanguage ?: pageLanguageHint,
-                            backgroundColor = backgroundColor
+                            backgroundColor = background.color,
+                            writingMode = block.writingMode,
+                            backgroundConfidence = background.confidence
                         )
                     }
                 }.awaitAll()
@@ -1043,6 +1059,20 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                 availableWidthDp = maxWidth.value,
                                 availableHeightDp = maxHeight.value
                             )
+                            val replacementBounds = remember(translations, currentImage) {
+                                OverlayReplacementBoundsPolicy.expandAll(
+                                    boxes = translations.map { item ->
+                                        OverlayReplacementBoundsPolicy.Bounds(
+                                            item.bounds.left.toFloat(),
+                                            item.bounds.top.toFloat(),
+                                            item.bounds.right.toFloat(),
+                                            item.bounds.bottom.toFloat()
+                                        )
+                                    },
+                                    viewWidth = currentImage.width.toFloat(),
+                                    viewHeight = currentImage.height.toFloat()
+                                )
+                            }
                             Box(
                                 modifier = Modifier
                                     .width(fitted.widthDp.dp)
@@ -1076,14 +1106,15 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                     modifier = Modifier.fillMaxSize(),
                                     contentScale = ContentScale.FillBounds
                                 )
-                                translations.forEach { item ->
+                                translations.forEachIndexed { itemIndex, item ->
                                     val translated = item.translatedText
                                     if (!translated.isNullOrBlank()) {
+                                        val patch = replacementBounds.getOrNull(itemIndex)
                                         val overlay = ImagePreviewLayoutPolicy.mapBounds(
-                                            left = item.bounds.left,
-                                            top = item.bounds.top,
-                                            right = item.bounds.right,
-                                            bottom = item.bounds.bottom,
+                                            left = patch?.left?.roundToInt() ?: item.bounds.left,
+                                            top = patch?.top?.roundToInt() ?: item.bounds.top,
+                                            right = patch?.right?.roundToInt() ?: item.bounds.right,
+                                            bottom = patch?.bottom?.roundToInt() ?: item.bounds.bottom,
                                             imageWidthPixels = currentImage.width,
                                             imageHeightPixels = currentImage.height,
                                             dpPerPixel = fitted.dpPerPixel
@@ -1098,17 +1129,48 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                     .width(overlay.widthDp.dp)
                                                     .height(overlay.heightDp.dp)
                                                     .clip(RoundedCornerShape(3.dp))
-                                                    .background(Color(item.backgroundColor))
+                                                    .background(
+                                                        Color(item.backgroundColor).copy(
+                                                            alpha = BackgroundPatchPolicy.opacity(item.backgroundConfidence)
+                                                        )
+                                                    )
                                                     .padding(horizontal = 2.dp, vertical = 1.dp),
                                                 contentAlignment = Alignment.Center
                                             ) {
+                                                val writingMode = when (previewWritingMode) {
+                                                    "vertical" -> TextWritingMode.VERTICAL
+                                                    "horizontal" -> TextWritingMode.HORIZONTAL
+                                                    else -> item.writingMode
+                                                }
+                                                val verticalCjk = writingMode == TextWritingMode.VERTICAL &&
+                                                    OverlayTextTokenPolicy.containsCjk(translated)
+                                                val displayText = if (verticalCjk) {
+                                                    OverlayTextTokenPolicy.splitGraphemeClusters(translated)
+                                                        .joinToString("\\n")
+                                                } else {
+                                                    translated
+                                                }
+                                                val fontSize = TextRegionLayoutPolicy.fontSizeSp(
+                                                    text = translated,
+                                                    widthDp = overlay.widthDp,
+                                                    heightDp = overlay.heightDp,
+                                                    fontScale = previewFontScale,
+                                                    lineSpacing = previewLineSpacing,
+                                                    vertical = verticalCjk
+                                                )
+                                                val alignment = when (previewAlignment) {
+                                                    "start" -> TextAlign.Start
+                                                    "end" -> TextAlign.End
+                                                    else -> TextAlign.Center
+                                                }
                                                 Text(
-                                                    translated,
+                                                    displayText,
                                                     color = Color(OverlayColorPolicy.readableForegroundColor(item.backgroundColor)),
-                                                    fontSize = (overlay.heightDp * 0.48f).coerceIn(7f, 16f).sp,
-                                                    lineHeight = (overlay.heightDp * 0.56f).coerceIn(8f, 18f).sp,
-                                                    textAlign = TextAlign.Center,
-                                                    maxLines = 3
+                                                    fontSize = fontSize.sp,
+                                                    lineHeight = (fontSize * previewLineSpacing).sp,
+                                                    textAlign = alignment,
+                                                    maxLines = if (verticalCjk) 40 else 6,
+                                                    overflow = TextOverflow.Clip
                                                 )
                                             }
                                         }
@@ -1175,6 +1237,74 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 11.sp
                         )
+
+                        if (translations.any { !it.translatedText.isNullOrBlank() } && !cropMode) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(
+                                        MaterialTheme.colorScheme.surfaceVariant,
+                                        RoundedCornerShape(12.dp)
+                                    )
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text("Text appearance · this session", fontWeight = FontWeight.SemiBold)
+                                Text("Font size · ${(previewFontScale * 100).toInt()}%", fontSize = 11.sp)
+                                Slider(
+                                    value = previewFontScale,
+                                    onValueChange = { previewFontScale = it },
+                                    valueRange = 0.65f..1.6f
+                                )
+                                Text("Line spacing · ${(previewLineSpacing * 100).toInt()}%", fontSize = 11.sp)
+                                Slider(
+                                    value = previewLineSpacing,
+                                    onValueChange = { previewLineSpacing = it },
+                                    valueRange = 0.8f..1.4f
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    listOf("start", "center", "end").forEach { alignment ->
+                                        TextButton(
+                                            onClick = { previewAlignment = alignment },
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Text(
+                                                alignment.replaceFirstChar { it.uppercase() },
+                                                color = if (previewAlignment == alignment) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    listOf("auto", "horizontal", "vertical").forEach { mode ->
+                                        TextButton(
+                                            onClick = { previewWritingMode = mode },
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Text(
+                                                mode.replaceFirstChar { it.uppercase() },
+                                                color = if (previewWritingMode == mode) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                    }
+                                }
+                                Text(
+                                    "Background patches are opaque only on uniform bubble fills; textured artwork is left visible.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
 
                         if (!cropMode) {
                             Row(
