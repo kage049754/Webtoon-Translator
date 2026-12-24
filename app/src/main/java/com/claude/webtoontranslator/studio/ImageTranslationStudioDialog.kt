@@ -1178,6 +1178,10 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                     lineSpacing = previewLineSpacing,
                                                     vertical = verticalCjk
                                                 )
+                                                var fittedFontSize by remember(
+                                                    item.bounds, displayText, fontSize,
+                                                    previewFontScale, previewLineSpacing
+                                                ) { mutableStateOf(fontSize) }
                                                 val alignment = when (previewAlignment) {
                                                     "start" -> TextAlign.Start
                                                     "end" -> TextAlign.End
@@ -1187,11 +1191,16 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                     displayText,
                                                     modifier = Modifier.fillMaxSize(),
                                                     color = Color(OverlayColorPolicy.readableForegroundColor(item.backgroundColor)),
-                                                    fontSize = fontSize.sp,
-                                                    lineHeight = (fontSize * previewLineSpacing).sp,
+                                                    fontSize = fittedFontSize.sp,
+                                                    lineHeight = (fittedFontSize * previewLineSpacing).sp,
                                                     textAlign = alignment,
-                                                    maxLines = if (verticalCjk) 40 else 6,
-                                                    overflow = TextOverflow.Clip
+                                                    maxLines = Int.MAX_VALUE,
+                                                    overflow = TextOverflow.Clip,
+                                                    onTextLayout = { layout ->
+                                                        if (layout.hasVisualOverflow && fittedFontSize > 4.5f) {
+                                                            fittedFontSize = (fittedFontSize - 0.5f).coerceAtLeast(4.5f)
+                                                        }
+                                                    }
                                                 )
                                             }
                                         }

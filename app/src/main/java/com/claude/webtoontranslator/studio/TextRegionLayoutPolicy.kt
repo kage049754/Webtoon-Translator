@@ -23,12 +23,12 @@ internal object TextRegionLayoutPolicy {
         if (vertical) {
             val desired = min(18f, width * 0.78f) * scale
             val heightFit = height / (count * spacing).coerceAtLeast(1f)
-            return min(desired, heightFit).coerceIn(6f, 18f)
+            return min(desired, heightFit).coerceIn(4.5f, 18f)
         }
 
         val desired = min(18f, width * 0.34f) * scale
         val charsPerLine = max(1, (width / (desired * 0.56f)).toInt())
-        val estimatedLines = ceil(count.toFloat() / charsPerLine).toInt().coerceIn(1, 6)
+        val estimatedLines = ceil(count.toFloat() / charsPerLine).toInt().coerceAtLeast(1)
         val heightFit = height / (estimatedLines * 1.2f * spacing)
         return min(desired, heightFit).coerceIn(6f, 18f)
     }
