@@ -5,19 +5,65 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BackgroundPatchPolicyTest {
+    private fun samples(
+        horizontal: Boolean,
+        colorAt: (Float) -> Int
+    ): List<BackgroundPatchPolicy.PixelSample> = buildList {
+        for (step in 0..4) {
+            val position = step / 4f
+            val start = colorAt(position)
+            add(BackgroundPatchPolicy.PixelSample(position, 0f, start))
+            add(BackgroundPatchPolicy.PixelSample(position, 1f, start))
+            add(BackgroundPatchPolicy.PixelSample(0f, position, colorAt(position)))
+            add(BackgroundPatchPolicy.PixelSample(1f, position, colorAt(position)))
+        }
+    }
+
+    private fun gray(value: Int): Int =
+        0xFF000000.toInt() or (value shl 16) or (value shl 8) or value
+
     @Test fun uniformBubbleRingAllowsAnOpaqueReplacementPatch() {
-        val color = 0xFFFAF8F4.toInt()
-        val confidence = BackgroundPatchPolicy.confidence(List(12) { color }, color)
-        assertEquals(1f, confidence, 0.001f)
-        assertEquals(0.96f, BackgroundPatchPolicy.opacity(confidence), 0.001f)
+        val color = gray(245)
+        val estimate = BackgroundPatchPolicy.estimate(samples(false) { color })
+        assertEquals(1f, estimate.confidence, 0.001f)
+        assertEquals(color, estimate.startColor)
+        assertEquals(color, estimate.endColor)
+        assertEquals(0.96f, BackgroundPatchPolicy.opacity(estimate.confidence), 0.001f)
+    }
+
+    @Test fun reconstructsSmoothVerticalGradient() {
+        val estimate = BackgroundPatchPolicy.estimate(samples(false) { position ->
+            gray((40 + position * 160f).toInt())
+        })
+        assertTrue(estimate.confidence > 0.95f)
+        assertTrue(!estimate.horizontal)
+        assertTrue(estimate.endColor and 0xFF > estimate.startColor and 0xFF)
+    }
+
+    @Test fun reconstructsSmoothHorizontalGradient() {
+        val estimate = BackgroundPatchPolicy.estimate(samples(true) { position ->
+            gray((30 + position * 180f).toInt())
+        })
+        assertTrue(estimate.confidence > 0.95f)
+        assertTrue(estimate.horizontal)
+        assertTrue(estimate.endColor and 0xFF > estimate.startColor and 0xFF)
     }
 
     @Test fun texturedArtworkUsesTransparentFallback() {
-        val samples = listOf(
+        val colors = listOf(
             0xFF000000.toInt(), 0xFFFFFFFF.toInt(), 0xFFFF0000.toInt(), 0xFF0000FF.toInt(),
             0xFF00FF00.toInt(), 0xFFFFFF00.toInt(), 0xFF00FFFF.toInt(), 0xFFFF00FF.toInt()
         )
-        val confidence = BackgroundPatchPolicy.confidence(samples, 0xFF808080.toInt())
+        val texture = buildList {
+            for (index in 0 until 8) {
+                val position = index / 7f
+                add(BackgroundPatchPolicy.PixelSample(position, 0f, colors[index]))
+                add(BackgroundPatchPolicy.PixelSample(position, 1f, colors[7 - index]))
+                add(BackgroundPatchPolicy.PixelSample(0f, position, colors[(index + 2) % 8]))
+                add(BackgroundPatchPolicy.PixelSample(1f, position, colors[(index + 5) % 8]))
+            }
+        }
+        val confidence = BackgroundPatchPolicy.estimate(texture).confidence
         assertTrue(confidence < 0.55f)
         assertEquals(0f, BackgroundPatchPolicy.opacity(confidence), 0.001f)
     }
@@ -30,5 +76,11 @@ class BackgroundPatchPolicyTest {
         val confidence = BackgroundPatchPolicy.confidence(samples, 0xFFF0F0F0.toInt())
         assertTrue(confidence in 0.55f..0.78f)
         assertEquals(0.42f, BackgroundPatchPolicy.opacity(confidence), 0.001f)
+    }
+
+    @Test fun invalidGradientSamplesFallBackToTransparentPatch() {
+        val estimate = BackgroundPatchPolicy.estimate(emptyList())
+        assertEquals(0f, estimate.confidence, 0.001f)
+        assertEquals(0f, BackgroundPatchPolicy.opacity(estimate.confidence), 0.001f)
     }
 }

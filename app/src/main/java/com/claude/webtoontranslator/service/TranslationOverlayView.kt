@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -18,12 +20,18 @@ data class OverlayItem(
     val translatedText: String,
     val backgroundColor: Int,
     val writingMode: TextWritingMode = TextWritingMode.HORIZONTAL,
-    val backgroundConfidence: Float = 1f
+    val backgroundConfidence: Float = 1f,
+    val backgroundStartColor: Int = backgroundColor,
+    val backgroundEndColor: Int = backgroundColor,
+    val backgroundHorizontal: Boolean = false
 )
 
 data class BackgroundSample(
     val color: Int,
-    val confidence: Float
+    val confidence: Float,
+    val startColor: Int = color,
+    val endColor: Int = color,
+    val horizontal: Boolean = false
 )
 
 /**
@@ -98,6 +106,27 @@ class TranslationOverlayView(context: Context) : View(context) {
                 patchOpacity *
                 255f
             ).toInt()
+        bgPaint.shader = if (
+            backgroundStyle == "lens" &&
+            item.backgroundConfidence >= 0.55f &&
+            item.backgroundColor != Color.TRANSPARENT
+        ) {
+            val gradientStart = itemBackgroundStart(item)
+            val gradientEnd = itemBackgroundEnd(item)
+            if (itemBackgroundHorizontal(item)) {
+                LinearGradient(
+                    rect.left, rect.top, rect.right, rect.top,
+                    gradientStart, gradientEnd, Shader.TileMode.CLAMP
+                )
+            } else {
+                LinearGradient(
+                    rect.left, rect.top, rect.left, rect.bottom,
+                    gradientStart, gradientEnd, Shader.TileMode.CLAMP
+                )
+            }
+        } else {
+            null
+        }
         val corner = when (backgroundStyle) {
             "bubble" -> min(rect.width(), rect.height()) * 0.28f
             "transparent" -> 0f
@@ -106,8 +135,14 @@ class TranslationOverlayView(context: Context) : View(context) {
         if (backgroundStyle != "transparent" && bgPaint.alpha > 0) {
             canvas.drawRoundRect(rect, corner, corner, bgPaint)
         }
+        bgPaint.shader = null
 
-        val light = OverlayColorPolicy.isLight(chosenBackground)
+        val readableBackground = if (backgroundStyle == "lens") {
+            BackgroundPatchPolicy.midpoint(
+                itemBackgroundStart(item), itemBackgroundEnd(item)
+            )
+        } else chosenBackground
+        val light = OverlayColorPolicy.isLight(readableBackground)
         val foreground = if (light) Color.BLACK else Color.WHITE
         textPaint.color = foreground
         textPaint.typeface = Typeface.create(
@@ -200,6 +235,10 @@ class TranslationOverlayView(context: Context) : View(context) {
         }
         canvas.restore()
     }
+
+    private fun itemBackgroundStart(item: OverlayItem): Int = item.backgroundStartColor
+    private fun itemBackgroundEnd(item: OverlayItem): Int = item.backgroundEndColor
+    private fun itemBackgroundHorizontal(item: OverlayItem): Boolean = item.backgroundHorizontal
 
     /** Build neighbor-constrained patch geometry only when OCR data or size changes. */
     private fun updateReplacementRects() {
@@ -301,21 +340,24 @@ class TranslationOverlayView(context: Context) : View(context) {
                 val right = (box.right + pad).coerceIn(0, bitmap.width - 1)
                 val top = (box.top - pad).coerceIn(0, bitmap.height - 1)
                 val bottom = (box.bottom + pad).coerceIn(0, bitmap.height - 1)
-                val samples = mutableListOf<Int>()
+                val samples = mutableListOf<BackgroundPatchPolicy.PixelSample>()
                 for (step in 0..4) {
+                    val position = step / 4f
                     val x = left + ((right - left) * step / 4)
                     val y = top + ((bottom - top) * step / 4)
-                    samples += bitmap.getPixel(x, top)
-                    samples += bitmap.getPixel(x, bottom)
-                    samples += bitmap.getPixel(left, y)
-                    samples += bitmap.getPixel(right, y)
+                    samples += BackgroundPatchPolicy.PixelSample(position, 0f, bitmap.getPixel(x, top))
+                    samples += BackgroundPatchPolicy.PixelSample(position, 1f, bitmap.getPixel(x, bottom))
+                    samples += BackgroundPatchPolicy.PixelSample(0f, position, bitmap.getPixel(left, y))
+                    samples += BackgroundPatchPolicy.PixelSample(1f, position, bitmap.getPixel(right, y))
                 }
-                val red = samples.map { Color.red(it) }.sorted()
-                val green = samples.map { Color.green(it) }.sorted()
-                val blue = samples.map { Color.blue(it) }.sorted()
-                val middle = samples.size / 2
-                val color = Color.rgb(red[middle], green[middle], blue[middle])
-                BackgroundSample(color, BackgroundPatchPolicy.confidence(samples, color))
+                val estimate = BackgroundPatchPolicy.estimate(samples)
+                BackgroundSample(
+                    color = BackgroundPatchPolicy.midpoint(estimate.startColor, estimate.endColor),
+                    confidence = estimate.confidence,
+                    startColor = estimate.startColor,
+                    endColor = estimate.endColor,
+                    horizontal = estimate.horizontal
+                )
             } catch (_: Exception) {
                 BackgroundSample(Color.WHITE, 0f)
             }
