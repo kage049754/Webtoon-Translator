@@ -1146,7 +1146,10 @@ state = State.READY
                             translatedText = result.translatedText,
                             backgroundColor = background.color,
                             writingMode = block.writingMode,
-                            backgroundConfidence = background.confidence
+                            backgroundConfidence = background.confidence,
+                            backgroundStartColor = background.startColor,
+                            backgroundEndColor = background.endColor,
+                            backgroundHorizontal = background.horizontal
                         )
                     }
                 }
@@ -1206,7 +1209,10 @@ state = State.READY
                             translatedText = translated,
                             backgroundColor = background.color,
                             writingMode = block.writingMode,
-                            backgroundConfidence = background.confidence
+                            backgroundConfidence = background.confidence,
+                            backgroundStartColor = background.startColor,
+                            backgroundEndColor = background.endColor,
+                            backgroundHorizontal = background.horizontal
                         )
                     )
                 }
@@ -1235,7 +1241,10 @@ state = State.READY
                             translatedText = result.translatedText,
                             backgroundColor = background.color,
                             writingMode = block.writingMode,
-                            backgroundConfidence = background.confidence
+                            backgroundConfidence = background.confidence,
+                            backgroundStartColor = background.startColor,
+                            backgroundEndColor = background.endColor,
+                            backgroundHorizontal = background.horizontal
                         )
                     }
                 }

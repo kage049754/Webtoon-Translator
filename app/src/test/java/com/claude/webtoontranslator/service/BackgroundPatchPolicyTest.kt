@@ -11,11 +11,14 @@ class BackgroundPatchPolicyTest {
     ): List<BackgroundPatchPolicy.PixelSample> = buildList {
         for (step in 0..4) {
             val position = step / 4f
-            val start = colorAt(position)
+            val start = if (horizontal) colorAt(position) else colorAt(0f)
+            val end = if (horizontal) colorAt(position) else colorAt(1f)
             add(BackgroundPatchPolicy.PixelSample(position, 0f, start))
-            add(BackgroundPatchPolicy.PixelSample(position, 1f, start))
-            add(BackgroundPatchPolicy.PixelSample(0f, position, colorAt(position)))
-            add(BackgroundPatchPolicy.PixelSample(1f, position, colorAt(position)))
+            add(BackgroundPatchPolicy.PixelSample(position, 1f, end))
+            val sideColor = if (horizontal) colorAt(0f) else colorAt(position)
+            val oppositeSideColor = if (horizontal) colorAt(1f) else colorAt(position)
+            add(BackgroundPatchPolicy.PixelSample(0f, position, sideColor))
+            add(BackgroundPatchPolicy.PixelSample(1f, position, oppositeSideColor))
         }
     }
 
@@ -37,7 +40,7 @@ class BackgroundPatchPolicyTest {
         })
         assertTrue(estimate.confidence > 0.95f)
         assertTrue(!estimate.horizontal)
-        assertTrue(estimate.endColor and 0xFF > estimate.startColor and 0xFF)
+        assertTrue((estimate.endColor and 0xFF) > (estimate.startColor and 0xFF))
     }
 
     @Test fun reconstructsSmoothHorizontalGradient() {
