@@ -1146,7 +1146,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                     OverlayTextTokenPolicy.containsCjk(translated)
                                                 val displayText = if (verticalCjk) {
                                                     OverlayTextTokenPolicy.splitGraphemeClusters(translated)
-                                                        .joinToString("\\n")
+                                                        .joinToString("\n")
                                                 } else {
                                                     translated
                                                 }
@@ -1165,6 +1165,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                 }
                                                 Text(
                                                     displayText,
+                                                    modifier = Modifier.fillMaxSize(),
                                                     color = Color(OverlayColorPolicy.readableForegroundColor(item.backgroundColor)),
                                                     fontSize = fontSize.sp,
                                                     lineHeight = (fontSize * previewLineSpacing).sp,

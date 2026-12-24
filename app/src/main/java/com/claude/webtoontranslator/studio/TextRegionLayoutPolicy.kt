@@ -21,14 +21,15 @@ internal object TextRegionLayoutPolicy {
         val count = text.codePointCount(0, text.length).coerceAtLeast(1)
 
         if (vertical) {
-            val fit = min(width * 0.78f, height / (count * spacing).coerceAtLeast(1f))
-            return (fit * scale).coerceIn(7f, 18f)
+            val desired = min(18f, width * 0.78f) * scale
+            val heightFit = height / (count * spacing).coerceAtLeast(1f)
+            return min(desired, heightFit).coerceIn(6f, 18f)
         }
 
-        val initial = min(18f, min(width * 0.34f, height * 0.42f))
-        val charsPerLine = max(1, (width / (initial * 0.56f)).toInt())
+        val desired = min(18f, width * 0.34f) * scale
+        val charsPerLine = max(1, (width / (desired * 0.56f)).toInt())
         val estimatedLines = ceil(count.toFloat() / charsPerLine).toInt().coerceIn(1, 6)
         val heightFit = height / (estimatedLines * 1.2f * spacing)
-        return (min(initial, heightFit) * scale).coerceIn(7f, 18f)
+        return min(desired, heightFit).coerceIn(6f, 18f)
     }
 }
