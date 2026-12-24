@@ -63,4 +63,30 @@ class OverlayReplacementBoundsPolicyTest {
         assertTrue(result.right >= box.right)
         assertTrue(result.bottom >= box.bottom)
     }
+
+    @Test fun texturedArtworkKeepsTextInsideOriginalOcrRegion() {
+        val original = OverlayReplacementBoundsPolicy.Bounds(20f, 20f, 60f, 40f)
+        val expanded = OverlayReplacementBoundsPolicy.Bounds(12f, 16f, 68f, 44f)
+        val result = OverlayReplacementBoundsPolicy.constrainExpansion(original, expanded, 0.2f)
+        assertEquals(original, result)
+    }
+
+    @Test fun uncertainGradientAllowsOnlyModestExpansion() {
+        val original = OverlayReplacementBoundsPolicy.Bounds(20f, 20f, 60f, 40f)
+        val expanded = OverlayReplacementBoundsPolicy.Bounds(12f, 16f, 68f, 44f)
+        val result = OverlayReplacementBoundsPolicy.constrainExpansion(original, expanded, 0.66f)
+        assertTrue(result.left < original.left && result.left > expanded.left)
+        assertTrue(result.right > original.right && result.right < expanded.right)
+    }
+
+    @Test fun confidentBubbleGradientKeepsFullNeighborSafeExpansion() {
+        val original = OverlayReplacementBoundsPolicy.Bounds(20f, 20f, 60f, 40f)
+        val expanded = OverlayReplacementBoundsPolicy.Bounds(12f, 16f, 68f, 44f)
+        assertEquals(
+            expanded,
+            OverlayReplacementBoundsPolicy.constrainExpansion(original, expanded, 0.9f)
+        )
+    }
+
+
 }

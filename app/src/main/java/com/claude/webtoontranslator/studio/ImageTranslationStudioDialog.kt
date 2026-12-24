@@ -1067,18 +1067,26 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                 availableHeightDp = maxHeight.value
                             )
                             val replacementBounds = remember(translations, currentImage) {
-                                OverlayReplacementBoundsPolicy.expandAll(
-                                    boxes = translations.map { item ->
-                                        OverlayReplacementBoundsPolicy.Bounds(
-                                            item.bounds.left.toFloat(),
-                                            item.bounds.top.toFloat(),
-                                            item.bounds.right.toFloat(),
-                                            item.bounds.bottom.toFloat()
-                                        )
-                                    },
+                                val originalBounds = translations.map { item ->
+                                    OverlayReplacementBoundsPolicy.Bounds(
+                                        item.bounds.left.toFloat(),
+                                        item.bounds.top.toFloat(),
+                                        item.bounds.right.toFloat(),
+                                        item.bounds.bottom.toFloat()
+                                    )
+                                }
+                                val expandedBounds = OverlayReplacementBoundsPolicy.expandAll(
+                                    boxes = originalBounds,
                                     viewWidth = currentImage.width.toFloat(),
                                     viewHeight = currentImage.height.toFloat()
                                 )
+                                originalBounds.indices.map { index ->
+                                    OverlayReplacementBoundsPolicy.constrainExpansion(
+                                        original = originalBounds[index],
+                                        expanded = expandedBounds[index],
+                                        backgroundConfidence = translations[index].backgroundConfidence
+                                    )
+                                }
                             }
                             Box(
                                 modifier = Modifier
