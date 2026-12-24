@@ -79,4 +79,27 @@ class CancellableHttpRequestTest {
 
         assertEquals("The active connection should be disconnected exactly once", 1, connection.disconnectCount.get())
     }
+
+    @Test fun disconnectsConnectionBeforePropagatingRequestFailure() = runBlocking {
+        val url = URL("http://unit.test/translation")
+        val disconnectCount = AtomicInteger(0)
+        val connection = object : HttpURLConnection(url) {
+            override fun connect() = Unit
+            override fun disconnect() {
+                disconnectCount.incrementAndGet()
+            }
+            override fun usingProxy(): Boolean = false
+            override fun getResponseCode(): Int = throw IOException("synthetic request failure")
+        }
+        val request = CancellableHttpRequest { connection }
+
+        try {
+            request.execute(url) { responseCode }
+            throw AssertionError("Expected the synthetic request failure")
+        } catch (expected: IOException) {
+            assertEquals(1, disconnectCount.get())
+        }
+    }
+
+
 }

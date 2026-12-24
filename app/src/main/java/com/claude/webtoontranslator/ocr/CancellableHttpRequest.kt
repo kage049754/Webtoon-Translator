@@ -20,6 +20,15 @@ internal class CancellableHttpRequest(
         url.openConnection() as HttpURLConnection
     }
 ) {
+    private fun disconnectIfOwned(
+        activeConnection: AtomicReference<HttpURLConnection?>,
+        connection: HttpURLConnection
+    ) {
+        if (activeConnection.compareAndSet(connection, null)) {
+            runCatching { connection.disconnect() }
+        }
+    }
+
     suspend fun <T> execute(
         url: URL,
         request: HttpURLConnection.() -> T
@@ -42,25 +51,24 @@ internal class CancellableHttpRequest(
                 }
 
                 val result = connection.request()
+                disconnectIfOwned(activeConnection, connection)
                 if (continuation.isActive) {
                     continuation.resumeWith(Result.success(result))
                 }
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                connection?.let { disconnectIfOwned(activeConnection, it) }
                 if (continuation.isActive) {
                     continuation.cancel(cancelled)
                 }
             } catch (failure: Exception) {
+                connection?.let { disconnectIfOwned(activeConnection, it) }
                 if (continuation.isActive) {
                     continuation.resumeWith(Result.failure(failure))
                 }
             } finally {
-                connection?.let {
-                    // The cancellation handler may already have disconnected it.
-                    // Only the path that clears the active reference owns cleanup.
-                    if (activeConnection.compareAndSet(it, null)) {
-                        runCatching { it.disconnect() }
-                    }
-                }
+                // The cancellation handler may already have disconnected it.
+                // Cleanup is completed before the continuation is resumed.
+                connection?.let { disconnectIfOwned(activeConnection, it) }
             }
         }
 
