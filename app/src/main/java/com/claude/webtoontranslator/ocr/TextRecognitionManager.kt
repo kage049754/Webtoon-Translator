@@ -347,7 +347,7 @@ class TextRecognitionManager {
                     confidence = block.confidence,
                     writingMode = TextRegionSegmentationPolicy.detectWritingMode(
                         block.text,
-                        block.boundingBox
+                        block.boundingBox.toSegmentationBounds()
                     )
                 )
             }
