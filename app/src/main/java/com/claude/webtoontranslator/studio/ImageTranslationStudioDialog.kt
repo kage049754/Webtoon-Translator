@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -119,7 +120,10 @@ private data class StudioTranslation(
     val sourceLanguage: String? = null,
     val backgroundColor: Int,
     val writingMode: TextWritingMode = TextWritingMode.HORIZONTAL,
-    val backgroundConfidence: Float = 1f
+    val backgroundConfidence: Float = 1f,
+    val backgroundStartColor: Int = backgroundColor,
+    val backgroundEndColor: Int = backgroundColor,
+    val backgroundHorizontal: Boolean = false
 )
 
 /**
@@ -474,7 +478,10 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                             sourceLanguage = translated?.sourceLanguage ?: pageLanguageHint,
                             backgroundColor = background.color,
                             writingMode = block.writingMode,
-                            backgroundConfidence = background.confidence
+                            backgroundConfidence = background.confidence,
+                            backgroundStartColor = background.startColor,
+                            backgroundEndColor = background.endColor,
+                            backgroundHorizontal = background.horizontal
                         )
                     }
                 }.awaitAll()
@@ -1130,9 +1137,22 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                     .height(overlay.heightDp.dp)
                                                     .clip(RoundedCornerShape(3.dp))
                                                     .background(
-                                                        Color(item.backgroundColor).copy(
-                                                            alpha = BackgroundPatchPolicy.opacity(item.backgroundConfidence)
-                                                        )
+                                                        brush = if (item.backgroundHorizontal) {
+                                                            Brush.horizontalGradient(
+                                                                listOf(
+                                                                    Color(item.backgroundStartColor),
+                                                                    Color(item.backgroundEndColor)
+                                                                )
+                                                            )
+                                                        } else {
+                                                            Brush.verticalGradient(
+                                                                listOf(
+                                                                    Color(item.backgroundStartColor),
+                                                                    Color(item.backgroundEndColor)
+                                                                )
+                                                            )
+                                                        },
+                                                        alpha = BackgroundPatchPolicy.opacity(item.backgroundConfidence)
                                                     )
                                                     .padding(horizontal = 2.dp, vertical = 1.dp),
                                                 contentAlignment = Alignment.Center
