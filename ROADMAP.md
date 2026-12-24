@@ -49,10 +49,10 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [ ] Complete zero-retention audit across files, databases, cache, logs, backups, gallery, and process-death recovery (static source inspection has found no page-content persistence path; device/runtime and provider verification remain).
 - [x] Per-session disclosure and explicit opt-in before cloud text transmission; no default uploads. Provider-side retention is disclosed and remains subject to provider terms.
 - [ ] Tablet, foldable, landscape, and accessibility validation.
-- [ ] Android 16 / API 36 release migration — current app configuration is compileSdk/targetSdk 34 and cannot be submitted as a new Google Play app or update under the policy effective August 31, 2026.
-  - [ ] Upgrade AGP from 8.5.2 to at least 8.9.1; align Kotlin/Compose compiler plugins and CI Gradle to supported versions (selected: AGP 8.9.1, Kotlin/Compose 2.2.21, Gradle 8.11.1).
-  - [ ] Move compileSdk and targetSdk to 36; run lint and resolve API/manifest/dependency warnings.
-  - [ ] Migrate Compose content to edge-to-edge with safe-drawing and IME insets; derive status/navigation icon contrast from the app's selected theme.
+- [ ] Android 16 / API 36 release migration — toolchain, SDK 36, Android 16 emulator CI, and initial main-screen edge-to-edge implementation are merged and CI-verified; remaining inset surfaces, predictive back behavior audit, adaptive layouts, and MediaProjection/device validation are still open.
+  - [x] Upgrade AGP to 8.9.1; align Kotlin/Compose compiler plugins to 2.2.21 and CI Gradle to 8.11.1 (PR #79; post-merge validation pending).
+  - [x] Move compileSdk and targetSdk to 36; compile and Android 16 instrumentation pass in PR #79. Remaining: full lint/API/manifest/dependency audit.
+  - [x] Enable edge-to-edge for MainActivity; apply safe-drawing and IME insets to primary content and derive system-bar icon contrast from the selected theme. Remaining dialogs and secondary surfaces require audit.
   - [ ] Audit edge-to-edge behavior in dialogs, display cutouts, and gesture navigation across all app surfaces.
   - [ ] Migrate back handling to predictive-back-compatible APIs; test system back gesture, toolbar back, and exit flows.
   - [ ] Test resizable activity/window-size changes, rotation, split-screen, and 600dp+ large screens under Android 16 behavior.
