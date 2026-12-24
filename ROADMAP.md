@@ -264,3 +264,11 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - Implementation branch: `platform/irisora-android16-api36`, based on integration commit `39105e731fa4657a81ddd80af9dea719d7deb083`.
 - Source changes: AGP 8.9.1, Kotlin and Compose compiler plugin 2.2.21, Gradle CI 8.11.1, compile/target SDK 36, Android 16 emulator CI, edge-to-edge window setup, safe-drawing/IME insets, and theme-aware system-bar icon contrast.
 - Verification is pending until branch fast validation, Android 16 instrumentation, lint, and milestone APK jobs reach terminal results. No migration subtask is complete based on code changes alone.
+
+
+## MediaProjection reader-lease race coverage — 2026-12-24
+
+- [ ] Add and verify deterministic concurrency coverage for the ImageReader lease-retirement boundary and cancellation cleanup.
+- Acceptance: race final lease release against resource retirement repeatedly; prove close executes exactly once; cancel an in-flight leased operation after retirement and prove its final lease release closes the resource.
+- Implementation branch: `test/irisora-projection-lease-races`; PR #80 targets `improve/irisora-overlay-polish`.
+- Verification is pending the current PR/push fast-validation workflows. These JVM tests exercise the lease policy used by `ScreenCaptureManager`; they do not replace Android system-stop, screen-lock, rotation, or OEM physical-device tests.
