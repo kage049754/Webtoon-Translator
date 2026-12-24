@@ -1140,15 +1140,13 @@ state = State.READY
                             return@async null
                         }
 
+                        val background = TranslationOverlayView.sampleBackground(bitmap, block.boundingBox)
                         OverlayItem(
-                            block.boundingBox,
-                            result.translatedText,
-                            TranslationOverlayView.sampleBackground(bitmap, block.boundingBox).color,
+                            box = block.boundingBox,
+                            translatedText = result.translatedText,
+                            backgroundColor = background.color,
                             writingMode = block.writingMode,
-                            backgroundConfidence = TranslationOverlayView.sampleBackground(
-                                bitmap,
-                                block.boundingBox
-                            ).confidence
+                            backgroundConfidence = background.confidence
                         )
                     }
                 }
@@ -1183,41 +1181,35 @@ state = State.READY
             val apiKey = settingOrDefault("") {
                 settingsDataStore.geminiApiKey.first()
             }
+            val geminiBlocks = blocks.mapIndexed { index, block ->
+                GeminiTranslationManager.InputBlock(index, block.text)
+            }
+            val results = geminiTranslationManager.translatePage(
+                apiKey = apiKey,
+                blocks = geminiBlocks,
+                targetLanguage = targetLang,
+                sourceLanguageCode = sourceLanguageOverride
+            ) ?: return emptyList()
 
-            val geminiBlocks =
-                blocks.mapIndexed { index, block ->
-                    GeminiTranslationManager.InputBlock(index, block.text)
-                }
-
-            val results =
-                geminiTranslationManager.translatePage(
-                    apiKey = apiKey,
-                    blocks = geminiBlocks,
-                    targetLanguage = targetLang,
-                    sourceLanguageCode = sourceLanguageOverride
-                )
-
-            if (!results.isNullOrEmpty()) {
-                val byId = results.associateBy { it.id }
-                val overlayItems = mutableListOf<OverlayItem>()
-
-                // The selected provider is an explicit user choice. Do not silently
-                // send missing blocks to MyMemory when Gemini is selected.
-                val overlayItems = mutableListOf<OverlayItem>()
+            // A provider choice is explicit for this session. Do not silently
+            // forward missing Gemini blocks to a different provider.
+            val byId = results.associateBy { it.id }
+            return buildList {
                 for ((index, block) in blocks.withIndex()) {
-                    val translation = byId[index]?.translatedText
+                    val translated = byId[index]?.translatedText
                         ?.takeIf { isUsableTranslation(block.text, it) }
                         ?: continue
                     val background = TranslationOverlayView.sampleBackground(bitmap, block.boundingBox)
-                    overlayItems += OverlayItem(
-                        box = block.boundingBox,
-                        translatedText = translation,
-                        backgroundColor = background.color,
-                        writingMode = block.writingMode,
-                        backgroundConfidence = background.confidence
+                    add(
+                        OverlayItem(
+                            box = block.boundingBox,
+                            translatedText = translated,
+                            backgroundColor = background.color,
+                            writingMode = block.writingMode,
+                            backgroundConfidence = background.confidence
+                        )
                     )
                 }
-                return overlayItems
             }
         }
 
@@ -1237,15 +1229,13 @@ state = State.READY
                         if (!isUsableTranslation(block.text, result.translatedText)) {
                             return@async null
                         }
+                        val background = TranslationOverlayView.sampleBackground(bitmap, block.boundingBox)
                         OverlayItem(
-                            block.boundingBox,
-                            result.translatedText,
-                            TranslationOverlayView.sampleBackground(bitmap, block.boundingBox).color,
+                            box = block.boundingBox,
+                            translatedText = result.translatedText,
+                            backgroundColor = background.color,
                             writingMode = block.writingMode,
-                            backgroundConfidence = TranslationOverlayView.sampleBackground(
-                                bitmap,
-                                block.boundingBox
-                            ).confidence
+                            backgroundConfidence = background.confidence
                         )
                     }
                 }

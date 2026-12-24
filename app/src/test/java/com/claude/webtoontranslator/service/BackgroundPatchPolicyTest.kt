@@ -25,10 +25,10 @@ class BackgroundPatchPolicyTest {
 
     @Test fun uncertainGradientUsesReducedPatchOpacity() {
         val samples = listOf(
-            Color.rgb(235, 235, 235), Color.rgb(245, 245, 245),
-            Color.rgb(250, 250, 250), Color.rgb(240, 240, 240)
+            Color.rgb(225, 225, 225), Color.rgb(235, 235, 235),
+            Color.rgb(245, 245, 245), Color.rgb(255, 255, 255)
         )
-        val confidence = BackgroundPatchPolicy.confidence(samples, Color.rgb(245, 245, 245))
+        val confidence = BackgroundPatchPolicy.confidence(samples, Color.rgb(240, 240, 240))
         assertTrue(confidence in 0.55f..0.78f)
         assertEquals(0.42f, BackgroundPatchPolicy.opacity(confidence), 0.001f)
     }

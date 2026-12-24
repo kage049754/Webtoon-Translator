@@ -87,7 +87,11 @@ class TranslationOverlayView(context: Context) : View(context) {
             "transparent" -> Color.TRANSPARENT
             else -> item.backgroundColor
         }
-        val patchOpacity = BackgroundPatchPolicy.opacity(item.backgroundConfidence)
+        val patchOpacity = if (backgroundStyle in setOf("white", "dark", "bubble")) {
+            0.96f
+        } else {
+            BackgroundPatchPolicy.opacity(item.backgroundConfidence)
+        }
         bgPaint.color = chosenBackground
         bgPaint.alpha = (
             overlayOpacity.coerceIn(0f, 1f) *
@@ -306,9 +310,9 @@ class TranslationOverlayView(context: Context) : View(context) {
                     samples += bitmap.getPixel(left, y)
                     samples += bitmap.getPixel(right, y)
                 }
-                val red = samples.map(Color::red).sorted()
-                val green = samples.map(Color::green).sorted()
-                val blue = samples.map(Color::blue).sorted()
+                val red = samples.map { Color.red(it) }.sorted()
+                val green = samples.map { Color.green(it) }.sorted()
+                val blue = samples.map { Color.blue(it) }.sorted()
                 val middle = samples.size / 2
                 val color = Color.rgb(red[middle], green[middle], blue[middle])
                 BackgroundSample(color, BackgroundPatchPolicy.confidence(samples, color))
