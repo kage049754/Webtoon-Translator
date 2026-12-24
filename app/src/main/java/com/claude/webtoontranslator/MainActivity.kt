@@ -944,13 +944,12 @@ fun MainScreen(
 
             if (showOnlineConsent) {
                 val providerName = if (onlineProvider == "gemini") "Google Gemini" else "MyMemory"
-                val fallbackDisclosure = if (onlineProvider == "gemini") " MyMemory may also receive text if Gemini returns an unusable result." else ""
                 AlertDialog(
                     onDismissRequest = { showOnlineConsent = false },
                     title = { Text("Allow online translation for this session?") },
                     text = {
                         Text(
-                            "IRISORA will send recognized OCR text to $providerName when you scan.$fallbackDisclosure The captured screenshot itself is not sent through this text-translation path. The provider may process or retain submitted text under its own terms. IRISORA keeps results only in the active session and discards them when the session ends."
+                            "IRISORA will send recognized OCR text only to $providerName when you scan. The captured screenshot itself is not sent through this text-translation path. The provider may process or retain submitted text under its own terms. IRISORA keeps results only in the active session and discards them when the session ends."
                         )
                     },
                     confirmButton = {

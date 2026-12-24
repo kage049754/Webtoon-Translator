@@ -24,7 +24,8 @@ import kotlinx.coroutines.ensureActive
 data class TextBlockResult(
     val text: String,
     val boundingBox: Rect,
-    val confidence: Float = 0f
+    val confidence: Float = 0f,
+    val writingMode: TextWritingMode = TextWritingMode.HORIZONTAL
 )
 
 /**
@@ -85,7 +86,8 @@ class TextRecognitionManager {
                     stitched += TextBlockResult(
                         text = block.text,
                         boundingBox = sourceBounds,
-                        confidence = block.confidence
+                        confidence = block.confidence,
+                        writingMode = block.writingMode
                     )
                 }
             } finally {
@@ -179,7 +181,15 @@ class TextRecognitionManager {
             for (line in block.lines) {
                 val box = line.boundingBox ?: continue
                 if (line.text.isNotBlank()) {
-                    lines += TextBlockResult(line.text, Rect(box), line.confidence)
+                    lines += TextBlockResult(
+                        text = line.text,
+                        boundingBox = Rect(box),
+                        confidence = line.confidence,
+                        writingMode = TextRegionSegmentationPolicy.detectWritingMode(
+                        line.text,
+                        box.toSegmentationBounds()
+                    )
+                    )
                 }
             }
         }
@@ -189,7 +199,13 @@ class TextRecognitionManager {
     private fun normalize(block: TextBlockResult): TextBlockResult? {
         val text = OcrTextSanitizer.normalize(block.text)
         if (text.isBlank()) return null
-        return TextBlockResult(text, Rect(block.boundingBox), block.confidence)
+        val bounds = Rect(block.boundingBox)
+        return TextBlockResult(
+            text,
+            bounds,
+            block.confidence,
+            TextRegionSegmentationPolicy.detectWritingMode(text, bounds.toSegmentationBounds())
+        )
     }
 
     /**
@@ -322,73 +338,35 @@ class TextRecognitionManager {
         )
     }
 
-    private fun mergeNearbyLines(lines: List<TextBlockResult>): List<TextBlockResult> {
-        if (lines.isEmpty()) return emptyList()
-
-        val sorted = lines.sortedWith(compareBy({ it.boundingBox.top }, { it.boundingBox.left }))
-        val used = BooleanArray(sorted.size)
-        val merged = mutableListOf<TextBlockResult>()
-
-        for (i in sorted.indices) {
-            if (used[i]) continue
-
-            var currentBox = Rect(sorted[i].boundingBox)
-            val currentTextParts = mutableListOf(sorted[i].text)
-            val confidenceSamples = mutableListOf(sorted[i].confidence)
-            used[i] = true
-
-            var changed = true
-            while (changed) {
-                changed = false
-
-                for (j in sorted.indices) {
-                    if (used[j]) continue
-
-                    val box = sorted[j].boundingBox
-                    val gap = box.top - currentBox.bottom
-                    val lineHeight = currentBox.height().coerceAtLeast(1)
-                    val overlap = horizontalOverlapRatio(currentBox, box)
-
-                    val horizontalGap = when {
-                        box.left > currentBox.right -> box.left - currentBox.right
-                        currentBox.left > box.right -> currentBox.left - box.right
-                        else -> 0
-                    }
-                    val maxHorizontalGap = (lineHeight * 1.5f).toInt()
-
-                    // Join only lines that plausibly belong to the same bubble:
-                    // they must be vertically close, share enough horizontal span,
-                    // and must not be separated by a large side-to-side gap.
-                    val verticallyClose =
-                        gap in -lineHeight..(lineHeight * 1.1f).toInt()
-                    val horizontallyAligned =
-                        overlap >= 0.45f
-                    val sideGapAcceptable =
-                        horizontalGap <= maxHorizontalGap
-
-                    if (verticallyClose && horizontallyAligned && sideGapAcceptable) {
-                        currentBox.union(box)
-                        currentTextParts += sorted[j].text
-                        confidenceSamples += sorted[j].confidence
-                        used[j] = true
-                        changed = true
-                    }
-                }
+    private fun mergeNearbyLines(lines: List<TextBlockResult>): List<TextBlockResult> =
+        TextRegionSegmentationPolicy.mergeNearbyLines(
+            lines.map { block ->
+                TextRegionSegmentationPolicy.Region(
+                    text = block.text,
+                    bounds = block.boundingBox.toSegmentationBounds(),
+                    confidence = block.confidence,
+                    writingMode = TextRegionSegmentationPolicy.detectWritingMode(
+                        block.text,
+                        block.boundingBox.toSegmentationBounds()
+                    )
+                )
             }
-
-            merged += TextBlockResult(
-                currentTextParts
-                    .joinToString(" ")
-                    .let(OcrTextSanitizer::normalize)
-                    .trim(),
-                currentBox,
-                confidenceSamples.filter { it > 0f }.average()
-                    .takeIf { it.isFinite() }?.toFloat() ?: 0f
+        ).map { region ->
+            TextBlockResult(
+                text = region.text,
+                boundingBox = Rect(
+                    region.bounds.left,
+                    region.bounds.top,
+                    region.bounds.right,
+                    region.bounds.bottom
+                ),
+                confidence = region.confidence,
+                writingMode = region.writingMode
             )
         }
 
-        return merged
-    }
+    private fun Rect.toSegmentationBounds(): TextRegionSegmentationPolicy.Bounds =
+        TextRegionSegmentationPolicy.Bounds(left, top, right, bottom)
 
     private fun iou(a: Rect, b: Rect): Float {
         val left = maxOf(a.left, b.left)
