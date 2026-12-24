@@ -35,7 +35,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.11.1'
 
       - name: Test transient dependency retry helper
         run: bash scripts/test_gradle_retry.sh
@@ -47,7 +47,7 @@ jobs:
         run: python3 scripts/verify_zero_retention.py
 
   android-instrumentation:
-    name: Multilingual OCR (Android 14 emulator)
+    name: Multilingual OCR (Android 16 emulator)
     needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -64,7 +64,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.11.1'
 
       - name: Enable KVM or allow TCG software fallback
         shell: bash
@@ -80,10 +80,10 @@ jobs:
             echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
           fi
 
-      - name: Run multilingual OCR fixtures on Android 14
+      - name: Run multilingual OCR fixtures on Android 16
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
-          api-level: 34
+          api-level: 36
           target: google_apis
           arch: x86_64
           profile: pixel_2
@@ -122,7 +122,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.11.1'
 
       - name: Assemble debug APK
         run: bash scripts/gradle_retry.sh gradle assembleDebug --no-daemon --stacktrace

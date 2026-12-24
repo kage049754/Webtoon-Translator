@@ -50,9 +50,10 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [x] Per-session disclosure and explicit opt-in before cloud text transmission; no default uploads. Provider-side retention is disclosed and remains subject to provider terms.
 - [ ] Tablet, foldable, landscape, and accessibility validation.
 - [ ] Android 16 / API 36 release migration — current app configuration is compileSdk/targetSdk 34 and cannot be submitted as a new Google Play app or update under the policy effective August 31, 2026.
-  - [ ] Upgrade AGP from 8.5.2 to at least 8.9.1 and align the Gradle wrapper, CI Gradle version, and SDK Build Tools to supported versions.
+  - [ ] Upgrade AGP from 8.5.2 to at least 8.9.1; align Kotlin/Compose compiler plugins and CI Gradle to supported versions (selected: AGP 8.9.1, Kotlin/Compose 2.2.21, Gradle 8.11.1).
   - [ ] Move compileSdk and targetSdk to 36; run lint and resolve API/manifest/dependency warnings.
-  - [ ] Migrate and test edge-to-edge insets for Compose content, dialogs, status/navigation bars, display cutouts, and gesture navigation.
+  - [ ] Migrate Compose content to edge-to-edge with safe-drawing and IME insets; derive status/navigation icon contrast from the app's selected theme.
+  - [ ] Audit edge-to-edge behavior in dialogs, display cutouts, and gesture navigation across all app surfaces.
   - [ ] Migrate back handling to predictive-back-compatible APIs; test system back gesture, toolbar back, and exit flows.
   - [ ] Test resizable activity/window-size changes, rotation, split-screen, and 600dp+ large screens under Android 16 behavior.
   - [ ] Revalidate MediaProjection and foreground-service start/stop, notification permission, system stop chip, lock/unlock, and process death across Android 13–16.
@@ -257,3 +258,9 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - Artifact ZIP SHA-256: `3465dfbeb386a2de833a7b578e2dfc9ee5552e3462cd6a2adb5e576d141dc50a`; downloaded ZIP integrity and APK ZIP integrity both passed.
 - Inspected APK contains only `arm64-v8a` native libraries; no `armeabi-v7a`, `x86`, or `x86_64` payloads. Existing multilingual OCR assets and translation dependencies remain packaged.
 - Physical-device install/translation smoke test remains outstanding. The `phone` variant uses CI debug signing and is not a production release-signing configuration.
+
+
+### Android 16 migration implementation batch — 2026-12-24
+- Implementation branch: `platform/irisora-android16-api36`, based on integration commit `39105e731fa4657a81ddd80af9dea719d7deb083`.
+- Source changes: AGP 8.9.1, Kotlin and Compose compiler plugin 2.2.21, Gradle CI 8.11.1, compile/target SDK 36, Android 16 emulator CI, edge-to-edge window setup, safe-drawing/IME insets, and theme-aware system-bar icon contrast.
+- Verification is pending until branch fast validation, Android 16 instrumentation, lint, and milestone APK jobs reach terminal results. No migration subtask is complete based on code changes alone.
