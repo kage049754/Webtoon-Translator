@@ -103,6 +103,32 @@ internal object OverlayReplacementBoundsPolicy {
             )
         }
     }
+
+    /**
+     * Limits replacement expansion when the sampled background is not a
+     * reliable continuation of the OCR region. Textured artwork keeps the
+     * original OCR bounds; uncertain gradients get only modest extra room.
+     */
+    fun constrainExpansion(
+        original: Bounds,
+        expanded: Bounds,
+        backgroundConfidence: Float
+    ): Bounds {
+        val fraction = when {
+            !backgroundConfidence.isFinite() || backgroundConfidence < 0.55f -> 0f
+            backgroundConfidence < 0.78f ->
+                ((backgroundConfidence - 0.55f) / 0.23f * 0.35f).coerceIn(0f, 0.35f)
+            else -> 1f
+        }
+        fun lerp(start: Float, end: Float): Float = start + (end - start) * fraction
+        return Bounds(
+            left = lerp(original.left, expanded.left),
+            top = lerp(original.top, expanded.top),
+            right = lerp(original.right, expanded.right),
+            bottom = lerp(original.bottom, expanded.bottom)
+        )
+    }
+
     fun expand(
         box: Bounds,
         neighbors: List<Bounds>,
