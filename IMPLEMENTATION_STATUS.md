@@ -1157,3 +1157,14 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Do not merge PR #83 until latest synchronized-head runs #1122/#1123 pass. Then merge and verify the post-merge integration run.
 - APK: no current APK from the cancelled run #1114. The next full milestone build should be requested only after the current integration and PR work is merged and fast validation is green. No artifact/checksum is claimed for the latest code.
 - Physical-device testing remains outstanding; Android 16 emulator evidence does not replace device validation.
+
+
+## ARISE checkpoint — PR #80/#83 merged; Android 16 and APK evidence — 2026-12-25
+
+- Integration branch: `improve/irisora-overlay-polish`.
+- PR #80 merged as `4be4573a0222df1ff30e6745d9d43491fecec8ef` (ImageReader lease retirement/cancellation race tests). PR #83 merged as `9b24956fdd7e3089e92162fcae3bff4b4e1b1261` (confidence-aware OCR replacement bounds for textured artwork, applied to overlay and studio; long-dialogue studio fit retained).
+- PR #83 synchronized-head push run #1122 / ID `51615486586` and PR run #1123 / ID `51615495597`: both terminal success. Fast validation and zero-retention guard passed; Android 16 emulator jobs `159539175936` and `159539321375` passed. These checks were on head `fbe24eea87a4e2e67313f3e5eca65735223101a8`.
+- Integration fix run #1121 / ID `51615277114` on head `4655430406bcf6819577c882e0455605164999fe`: fast validation job `159537325897` success; Android 16 emulator job `159538703683` success; milestone APK job `159542368442` success. Emulator XML: 39 tests, 0 failures, 0 errors, 0 skipped. Report artifact `17779798244`, ZIP SHA-256 `e3aa946d6229017ad2970065650431bb8efda6e5e4ffe9c92b00f1de9156dd80`.
+- APK artifact `17781326484` was downloaded and inspected. ZIP: 17,905,669 bytes, SHA-256 `df9949e0aedba895808a9349e6e051472b7147cc7b0c7b7e4e68e7be54e129b6`. APK: 34,801,343 bytes, SHA-256 `8c9b40efb9ebaecaa58dfed2f195ae409993252ea043eb3a94e740aa89954b83`. ZIP/APK integrity passed; native ABI inventory is exactly arm64-v8a. This artifact predates PR #83's merge and is not the final merged-code candidate.
+- The PR #83 source review confirms the geometry policy uses existing in-memory background confidence; textured/low-confidence regions avoid unsafe expansion, and high-confidence fills retain neighbor-safe expansion. No new page-content persistence path is introduced. Complex screentones/nonlinear texture inpainting remains unsolved.
+- Next: this documentation checkpoint requests a fresh milestone APK for the merged integration head. Wait for its workflow, inspect logs/artifact, download and verify ZIP/APK checksums and ABI. Then continue with the highest-priority unfinished Android 16 task: dialog/secondary-surface edge-to-edge and predictive-back audit, with regression tests. Physical-device Android 13–16 lifecycle/OEM/TalkBack/zero-retention tests and production signing remain external gates.
