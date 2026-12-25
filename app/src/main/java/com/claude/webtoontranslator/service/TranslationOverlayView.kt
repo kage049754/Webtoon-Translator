@@ -256,11 +256,19 @@ class TranslationOverlayView(context: Context) : View(context) {
                 item.box.right.toFloat(), item.box.bottom.toFloat()
             )
         }
-        replacementRects = OverlayReplacementBoundsPolicy.expandAll(
+        val expandedBounds = OverlayReplacementBoundsPolicy.expandAll(
             boxes = sourceBounds,
             viewWidth = width.toFloat(),
             viewHeight = height.toFloat()
-        ).map { RectF(it.left, it.top, it.right, it.bottom) }
+        )
+        replacementRects = sourceBounds.indices.map { index ->
+            val safe = OverlayReplacementBoundsPolicy.constrainExpansion(
+                original = sourceBounds[index],
+                expanded = expandedBounds[index],
+                backgroundConfidence = items[index].backgroundConfidence
+            )
+            RectF(safe.left, safe.top, safe.right, safe.bottom)
+        }
     }
 
     private data class FitResult(val lines: List<String>, val size: Float)
