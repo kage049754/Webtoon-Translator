@@ -310,3 +310,12 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - The request wrapper now atomically claims and disconnects its active connection before resuming success, propagating request failure, or propagating cancellation. The existing cancellation handler and finalizer share the same compare-and-set ownership so disconnect remains exactly-once.
 - Added a regression test proving the connection is disconnected before an IOException reaches the caller.
 - Fix commit: `4655430406bcf6819577c882e0455605164999fe`. Validation run #1121 / ID `51615277114` was in progress at the last observation; do not mark the fix verified until unit tests and the zero-retention guard pass.
+
+
+### Verified artwork-safe expansion and MediaProjection lease regressions — 2026-12-25
+- PR #80 (reader-lease race and cancellation coverage) is merged; merge commit `4be4573a0222df1ff30e6745d9d43491fecec8ef`.
+- PR #83 (confidence-aware replacement bounds for textured artwork, plus the synchronized long-dialogue studio fit) is merged; merge commit `9b24956fdd7e3089e92162fcae3bff4b4e1b1261`.
+- Both PR #83 head workflows #1122 / IDs `51615486586` and `51615495597` completed successfully. Fast validation, zero-retention source guard, and Android 16 emulator instrumentation passed on synchronized PR head `fbe24eea87a4e2e67313f3e5eca65735223101a8` (jobs `159538016721`, `159539175936`, `159538047786`, `159539321375`).
+- The integration fix workflow #1121 / ID `51615277114` completed successfully: fast validation job `159537325897`, Android 16 instrumentation job `159538703683`, and milestone APK job `159542368442` all passed. Its emulator report artifact `17779798244` contains 39 tests, 0 failures, 0 errors, and 0 skipped (ZIP SHA-256 `e3aa946d6229017ad2970065650431bb8efda6e5e4ffe9c92b00f1de9156dd80`).
+- APK artifact `17781326484` from run #1121 was downloaded and verified: ZIP size 17,905,669 bytes, ZIP SHA-256 `df9949e0aedba895808a9349e6e051472b7147cc7b0c7b7e4e68e7be54e129b6`; contained APK size 34,801,343 bytes, APK SHA-256 `8c9b40efb9ebaecaa58dfed2f195ae409993252ea043eb3a94e740aa89954b83`; ZIP and APK integrity checks passed; native ABI is arm64-v8a only. Important: this artifact was built at pre-PR-#83 head `4655430406bcf6819577c882e0455605164999fe`, so it is not the post-merge candidate. A fresh milestone build is requested by the status checkpoint commit.
+- Remaining: textured/screentone artwork restoration is still conservative fallback, not texture-aware inpainting; physical-device validation and production signing remain open.
