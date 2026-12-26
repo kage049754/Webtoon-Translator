@@ -639,6 +639,8 @@ fun MainScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                // Keep editable settings reachable while the IME is visible.
+                                .imePadding()
                                 .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {

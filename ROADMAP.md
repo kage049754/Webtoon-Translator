@@ -58,6 +58,8 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
   - [x] Move compileSdk and targetSdk to 36; compile and Android 16 instrumentation pass in PR #79. Remaining: full lint/API/manifest/dependency audit.
   - [x] Enable edge-to-edge for MainActivity; apply safe-drawing and IME insets to primary content and derive system-bar icon contrast from the selected theme. Remaining dialogs and secondary surfaces require audit.
   - [ ] Audit edge-to-edge behavior in dialogs, display cutouts, and gesture navigation across all app surfaces.
+    - [ ] Apply safe-drawing and IME insets to the near-full-screen Image Translation Studio dialog; resize the activity for IME inset delivery; keep the settings editor scrollable above the keyboard.
+    - [ ] Add Android 16 instrumentation proving the studio's non-scrollable close action remains visible on edge-to-edge displays. Predictive-back and remaining secondary-surface coverage stay open.
   - [ ] Migrate back handling to predictive-back-compatible APIs; test system back gesture, toolbar back, and exit flows.
   - [ ] Test resizable activity/window-size changes, rotation, split-screen, and 600dp+ large screens under Android 16 behavior.
   - [ ] Revalidate MediaProjection and foreground-service start/stop, notification permission, system stop chip, lock/unlock, and process death across Android 13–16.

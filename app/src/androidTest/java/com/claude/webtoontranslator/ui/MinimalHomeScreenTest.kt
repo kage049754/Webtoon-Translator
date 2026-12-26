@@ -43,6 +43,16 @@ class MinimalHomeScreenTest {
     }
 
     @Test
+    fun imageStudioKeepsItsCloseActionVisibleOnEdgeToEdgeDisplays() {
+        composeRule.onNodeWithText("Translate an Image").performClick()
+
+        composeRule.onNodeWithText("Image Translation Studio").assertIsDisplayed()
+        // The close action is outside the scrollable work area; if it is hidden
+        // behind system bars or the resized window, this assertion fails.
+        composeRule.onNodeWithText("Close & Discard Session").assertIsDisplayed()
+    }
+
+    @Test
     fun settingsAllowManualSourceLanguageForAmbiguousPages() {
         composeRule.onNodeWithContentDescription("Open settings and about IRISORA").performClick()
         composeRule.onNodeWithText("Source language").performScrollTo().assertIsDisplayed()
