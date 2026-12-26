@@ -1182,3 +1182,13 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - APK from this UI-only batch is not requested; the just-verified branch-head APK above is the latest milestone artifact. Rebuild at the next meaningful milestone.
 - Physical-device checks remain outstanding: actual keyboard/IME behavior, notch/cutout and gesture navigation on OEM devices, Android 13–16 MediaProjection stop/rotation/lock flows, TalkBack, low-end performance, and production signing secrets.
 - Exact next action: verify this commit is the branch head, inspect its fast-validation and Android 16 workflow jobs, repair any failure from logs, then continue the remaining dialog/predictive-back/adaptive-window audit.
+
+
+## Verified — Android 16 secondary-surface insets (2026-12-26)
+
+- Implementation commit: `113bdf7cfb778c5876c740e6ca04dd54096faa8b` on `improve/irisora-overlay-polish`.
+- Push workflow #1126 / ID `51871262351`: terminal **success**. Fast validation job `160368765821` passed JVM unit tests and the zero-retention source guard. Android 16 emulator job `160369582083` passed; milestone APK job was correctly skipped for this UI-only commit.
+- Android test report artifact `17882536064`, digest/SHA-256 `b643208e69808b5e62fa3306c46dcef3e720e01a3579fa0139a48a2f5ad56d21`; downloaded ZIP integrity passed. XML reports **40 tests, 0 failures, 0 errors, 0 skipped**. New `imageStudioKeepsItsCloseActionVisibleOnEdgeToEdgeDisplays` passed.
+- Implementation: safe-drawing and IME insets on the near-full-screen Image Translation Studio surface; IME padding before settings-editor scrolling; `windowSoftInputMode="adjustResize"`; Android 16 dialog visibility regression test. No page content, OCR text, translation, or new persistent data was introduced.
+- The next unfinished Android 16 item is actual system predictive-back behavior. Source search found no app-level `BackHandler`, `onBackPressed`, `OnBackInvoked`, or `KEYCODE_BACK` interception; target API 36 already defaults predictive back on. The next batch makes the opt-in explicit and exercises a real left-edge gesture on the Android 16 emulator.
+- Physical-device keyboard, cutout/OEM navigation, tablet resizing, MediaProjection, TalkBack, and production-signing validation remain outstanding.
