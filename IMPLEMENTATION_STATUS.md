@@ -1192,3 +1192,13 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Implementation: safe-drawing and IME insets on the near-full-screen Image Translation Studio surface; IME padding before settings-editor scrolling; `windowSoftInputMode="adjustResize"`; Android 16 dialog visibility regression test. No page content, OCR text, translation, or new persistent data was introduced.
 - The next unfinished Android 16 item is actual system predictive-back behavior. Source search found no app-level `BackHandler`, `onBackPressed`, `OnBackInvoked`, or `KEYCODE_BACK` interception; target API 36 already defaults predictive back on. The next batch makes the opt-in explicit and exercises a real left-edge gesture on the Android 16 emulator.
 - Physical-device keyboard, cutout/OEM navigation, tablet resizing, MediaProjection, TalkBack, and production-signing validation remain outstanding.
+
+
+## Verified — Android 16 predictive-back gesture (2026-12-26)
+
+- Implementation commit: `f0c9118dc1c524cab6aac3af3faba4dcfd0a6b66`.
+- Push workflow #1127 / ID `51872237297`: terminal **success**. Fast validation job `160371929733` passed JVM unit tests and the zero-retention source guard. Android 16 emulator job `160372709350` passed; milestone APK job was skipped.
+- Android test report artifact `17882587454`, digest/SHA-256 `788d6c8a24be73a0f35f7ec0fec98f6947ab04f6941d2e3ce93fd89c900bb123`; downloaded ZIP integrity passed. XML reports **41 tests, 0 failures, 0 errors, 0 skipped**. `systemBackGestureDismissesStudioAndReturnsToHome` passed after switching the emulator to gesture navigation and swiping from the left edge.
+- Explicitly set `android:enableOnBackInvokedCallback="true"`. No legacy back interception was found in application source. This verifies studio-dialog dismissal on Android 16 emulator only; toolbar/exit and busy-session back behavior plus physical-device predictive-back animation remain open.
+- Next task: adaptive large-window layout. Cap the home content column at 560dp and studio surface at 960dp, centered on wide windows; verify using a 1,200dp-wide Android 16 emulator override. No page-content persistence or provider behavior is involved.
+- No APK was requested for this instrumentation-only milestone. The last verified API 36 phone APK remains artifact `17812524556` with APK SHA-256 `8c9b40efb9ebaecaa58dfed2f195ae409993252ea043eb3a94e740aa89954b83`; it predates these UI-only changes.

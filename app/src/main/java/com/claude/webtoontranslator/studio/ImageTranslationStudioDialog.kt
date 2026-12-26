@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -835,6 +836,8 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                 // controls clear of cutouts/system bars and resize above the IME.
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .imePadding()
+                // Preserve a readable working width on tablets and desktop-sized windows.
+                .widthIn(max = 960.dp)
                 .fillMaxWidth(0.96f)
                 .fillMaxHeight(0.92f),
             shape = RoundedCornerShape(24.dp),

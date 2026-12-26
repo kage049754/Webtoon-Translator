@@ -426,11 +426,15 @@ fun MainScreen(
         modifier =
             Modifier.fillMaxSize()
     ) {
-
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter
+        ) {
         Column(
 
             modifier =
                 Modifier
+                    .widthIn(max = 560.dp)
                     .fillMaxSize()
                     .windowInsetsPadding(WindowInsets.safeDrawing)
                     .padding(24.dp)
@@ -977,6 +981,7 @@ fun MainScreen(
                     Modifier.height(40.dp)
             )
 
+        }
         }
     }
 }
