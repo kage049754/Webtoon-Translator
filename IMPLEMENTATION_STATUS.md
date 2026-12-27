@@ -1255,3 +1255,13 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Android 16 emulator job `161167195819`: **in progress** at the `Run multilingual OCR fixtures on Android 16` step. Emulator setup and KVM/TCG selection completed successfully. No instrumentation result or report artifact is claimed yet.
 - APK job is not expected for this UI-test correction; this commit does not request a milestone APK. Last separately verified ARM64 phone APK is artifact `17812524556`, APK SHA-256 `8c9b40efb9ebaecaa58dfed2f195ae409993252ea043eb3a94e740aa89954b83`; it predates the adaptive assertions.
 - Exact next action: poll workflow #1131/job `161167195819`; when terminal, inspect logs and Android test report artifact, verify test counts/failures, and repair/rebuild if needed. After this bounded verification batch, proceed to explicit studio-close and busy-session back-dismissal regression coverage.
+
+
+## Verified run evidence and branch-head restoration — adaptive Android 16 layout (2026-12-27)
+
+- Workflow #1131 / ID `52121192810` tested implementation commit `07d93c7550f1758ca6d4ef7ca4125284fc4bac55`: terminal **success**. Fast validation job `161166236298` passed unit tests and the zero-retention source guard. Android 16 emulator job `161167195819` passed. APK job `161169233522` was skipped as expected.
+- Downloaded report artifact `17981053313`, 195,560 bytes. Verified ZIP SHA-256 `610fae1291ce44ee7f62cdab5a7998489b7f8a53986f9e3a6a37d6203db09139`. XML: **42 tests, 0 failures, 0 errors, 0 skipped**. The 1,200dp adaptive container test passed, measuring the 560dp centered home column and studio width within 960dp.
+- Branch-tip issue found during checkpoint review: documentation commit `e6e87d95918bd8506935d7edd99f1115f585ea41` was created from the older `3d88292` tree instead of its parent tree. It consequently omitted the Compose `testTag` import added by `07d93c7` and restored an older pending roadmap line. The successful run remains valid for `07d93c7`, but it does not validate that stale document checkpoint's source tree.
+- This commit restores `import androidx.compose.ui.platform.testTag` on the integration branch and updates the roadmap to keep branch-head verification pending until the new run passes. No runtime behavior changes beyond restoring the previously tested import.
+- Exact next action: inspect the new push workflow for this restoration commit; require fast validation and Android 16 instrumentation to pass. Then synchronize draft PR #84 with the corrected integration base; its earlier runs were against the stale `e6e87d9` parent and are not merge evidence.
+- No new APK is claimed. Artifact `17812524556` remains the last independently verified ARM64 phone APK and predates this correction.
