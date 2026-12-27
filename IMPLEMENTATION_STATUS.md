@@ -1288,3 +1288,14 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Integration commit `38c235b5e09cce04e3d34049b6823296e93e2282` restores the tested `MainActivity.testTag` import and updates the Android 16 validation evidence.
 - This feature branch now merges that corrected integration commit while retaining its six-file studio-close batch.
 - Workflow #1132 / ID `52121870567` for the duplicate-declaration commit was cancelled. The earlier head `b1adae3589ddbc011f8b574a6d67f5b0136f225d` used the stale integration tree lacking the `testTag` import, so runs #1133 and #1134 are superseded and are not merge evidence. Inspect their terminal states and validate the synchronized merge head from scratch.
+
+
+## ARISE implementation checkpoint — guarded foreground-service promotion (2026-12-27)
+
+- Feature branch: `fix/irisora-foreground-service-promotion`; base integration commit: `548bf0e25dfce256c87034454567d795ccd6222e`.
+- Problem identified by source review: `OverlayService.onStartCommand` called `startForeground()` outside a failure boundary. Android can reject promotion with a runtime exception (for example, a security or start-policy restriction); the service then had no app-controlled path to reset transient online consent, stop the rejected start request, and present a safe error.
+- Change: route the existing API 29+ typed and pre-29 legacy promotion calls through `ForegroundServicePromotionPolicy`. On success, service startup order is unchanged. On failure, clear the in-memory online-consent flag, call `stopSelf(startId)`, show a generic message that contains no page content, and return `START_NOT_STICKY`.
+- Tests: add JVM coverage for accepted promotion, a rejected promotion with the original exception delivered to the handler, and a failing handler that must not rethrow the platform exception.
+- Privacy/lifecycle scope: no OCR, image, translation, capture token, storage, provider, or permissions behavior is changed. The policy handles only foreground notification/service promotion failure.
+- Validation state: local targeted tests not available in the current remote-only GitHub workflow; push fast validation and Android 16 instrumentation are pending.
+- Exact next action: inspect push and PR validation, verify JVM tests plus the zero-retention guard and Android 16 instrumentation, fix any failure from actual logs, then merge only after checks pass. No APK is requested for this reliability-only batch.

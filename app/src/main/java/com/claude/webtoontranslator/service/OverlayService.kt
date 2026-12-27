@@ -174,18 +174,34 @@ class OverlayService : Service() {
             return START_NOT_STICKY
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                NOTIFICATION_ID,
-                buildNotification(),
-                foregroundServiceType()
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            startForeground(
-                NOTIFICATION_ID,
-                buildNotification()
-            )
+        val foregroundPromotionSucceeded = ForegroundServicePromotionPolicy.promote(
+            promote = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    startForeground(
+                        NOTIFICATION_ID,
+                        buildNotification(),
+                        foregroundServiceType()
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    startForeground(
+                        NOTIFICATION_ID,
+                        buildNotification()
+                    )
+                }
+            },
+            onFailure = {
+                allowOnlineTranslationForSession = false
+                stopSelf(startId)
+                Toast.makeText(
+                    this,
+                    "Android couldn't start the screen-capture service. Check permissions and try again.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        )
+        if (!foregroundPromotionSucceeded) {
+            return START_NOT_STICKY
         }
 
         allowOnlineTranslationForSession =
