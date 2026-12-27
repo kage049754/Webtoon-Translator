@@ -1222,3 +1222,11 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Previous base evidence remains run #1128 / ID `51873474607`: fast validation and Android 16 emulator passed; 42 tests, 0 failures/errors/skips; artifact `17883231515`, SHA-256 `ff9f648c6867ebfb9b6435e264bdf2bd4d555c8681215f9327b9f5e7cccbcc2e`.
 - Verification state for this new commit: branch ref update succeeded, but GitHub currently returns no push workflow for commit `6d3d6960a6db75cfb0d2273b40bf45b252050612` (checked both branch workflow list and commit-associated push runs). No test result is claimed for this commit. The available GitHub connector exposes workflow reads and reruns, but no workflow-dispatch action; exact next action is to obtain a real validation run through a supported push/PR workflow trigger, then inspect fast and Android 16 jobs/logs before marking this test correction verified.
 - Next engineering item remains toolbar/explicit-close and busy-session predictive-back coverage; inspect current implementation first and avoid inventing a busy state. Physical-device adaptive behavior, MediaProjection Android 13–16, TalkBack, performance, production signing, and release APK remain outstanding.
+
+
+## Exact CI wait state — adaptive container assertion batch (2026-12-27)
+
+- Current validation workflow: #1130 / ID `52029991381`, URL https://github.com/kage049754/Webtoon-Translator/actions/runs/52029991381.
+- Workflow head: `8e6028113768ec102339c294773cce1ada2dd1fc` (documentation checkpoint commit containing the implementation at `6d3d6960a6db75cfb0d2273b40bf45b252050612`).
+- Fast-validation job: `160873897630`, state **queued** at 2026-12-27 00:13:55Z. No terminal result or artifact yet. The earlier run #1129 / ID `52029963448` for the code-only commit was cancelled when the documentation checkpoint push superseded it; it is not a test failure.
+- Exact resume action: poll run #1130/job `160873897630`; inspect its logs and terminal result. If Android instrumentation is scheduled as a dependent job, poll that too and inspect the report. Repair any failure and rerun. Do not mark the adaptive assertion correction verified until these checks pass.
