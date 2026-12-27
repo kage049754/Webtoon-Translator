@@ -1317,3 +1317,10 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Validation state: branch push/PR fast validation and Android 16 instrumentation are pending. No APK requested for this small permission-UX change.
 - Exact next action: inspect the actual push and PR workflow results, review logs and the Android 16 report, fix failures and rerun. Merge only after both corrected-head checks pass.
 - Physical Android 13–16 notification drawer/Task Manager behavior still requires device verification.
+
+
+### Pre-CI source review correction — remove remaining startup prompt call (2026-12-27)
+
+- The first UX commit removed the notification permission launcher and helper body, but diff review found one remaining call from the ordinary Start Overlay path.
+- Replace that stale helper call with direct `requestMediaProjection()`. Both the overlay-permission-return path and the normal path now proceed directly to the required screen-capture consent after overlay permission is available.
+- This correction was applied before accepting any validation result for the feature batch.

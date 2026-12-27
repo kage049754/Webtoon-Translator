@@ -278,7 +278,7 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        requestNotificationPermissionThenProject()
+        requestMediaProjection()
     }
 
     private fun requestMediaProjection() {
