@@ -1212,3 +1212,13 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Review identified that the original adaptive test measured child buttons rather than the actual capped surfaces. This batch adds test-only Compose tags to the home content container and studio Surface and measures those actual bounds, including home centering. No content or persistent state is exposed through these tags; no capture, OCR, network, or persistence behavior changes.
 - Follow-up commit/CI state will be recorded after the ref update and workflow start. Physical tablet/foldable resizing, Android 13–16 MediaProjection lifecycle, TalkBack, low-end profiling, production signing, and signed release artifact remain unverified.
 - Next: verify the new branch-head fast and Android 16 emulator workflows; then continue predictive-back explicit-close and busy-session behavior coverage.
+
+
+## ARISE wait checkpoint — adaptive container assertion batch (2026-12-27)
+
+- Implementation commit: `6d3d6960a6db75cfb0d2273b40bf45b252050612`; branch: `improve/irisora-overlay-polish`.
+- Changes: add test-only tags to the actual 560dp home container and 960dp studio Surface; update Android instrumentation to assert those surfaces' measured bounds and home centering instead of inferring layout width from child buttons.
+- Review: source changes are limited to Compose test tags/imports and the adaptive instrumentation assertion. The tags identify layout containers only; no page content or sensitive state is exposed. No persistence, provider, OCR, capture, or resource-lifecycle code changed.
+- Previous base evidence remains run #1128 / ID `51873474607`: fast validation and Android 16 emulator passed; 42 tests, 0 failures/errors/skips; artifact `17883231515`, SHA-256 `ff9f648c6867ebfb9b6435e264bdf2bd4d555c8681215f9327b9f5e7cccbcc2e`.
+- Verification state for this new commit: branch ref update succeeded, but GitHub currently returns no push workflow for commit `6d3d6960a6db75cfb0d2273b40bf45b252050612` (checked both branch workflow list and commit-associated push runs). No test result is claimed for this commit. The available GitHub connector exposes workflow reads and reruns, but no workflow-dispatch action; exact next action is to obtain a real validation run through a supported push/PR workflow trigger, then inspect fast and Android 16 jobs/logs before marking this test correction verified.
+- Next engineering item remains toolbar/explicit-close and busy-session predictive-back coverage; inspect current implementation first and avoid inventing a busy state. Physical-device adaptive behavior, MediaProjection Android 13–16, TalkBack, performance, production signing, and release APK remain outstanding.
