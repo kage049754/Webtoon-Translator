@@ -1255,3 +1255,12 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Android 16 emulator job `161167195819`: **in progress** at the `Run multilingual OCR fixtures on Android 16` step. Emulator setup and KVM/TCG selection completed successfully. No instrumentation result or report artifact is claimed yet.
 - APK job is not expected for this UI-test correction; this commit does not request a milestone APK. Last separately verified ARM64 phone APK is artifact `17812524556`, APK SHA-256 `8c9b40efb9ebaecaa58dfed2f195ae409993252ea043eb3a94e740aa89954b83`; it predates the adaptive assertions.
 - Exact next action: poll workflow #1131/job `161167195819`; when terminal, inspect logs and Android test report artifact, verify test counts/failures, and repair/rebuild if needed. After this bounded verification batch, proceed to explicit studio-close and busy-session back-dismissal regression coverage.
+
+
+## ARISE implementation checkpoint — studio explicit close and busy dismissal (2026-12-27)
+
+- Feature branch: `fix/irisora-studio-explicit-close`; base integration head: `e6e87d95918bd8506935d7edd99f1115f585ea41` (includes the repair commit and run #1131 checkpoint).
+- Scope: add a visible `Close studio` action to the studio header; share one `StudioDismissPolicy` across system back, outside-tap, header close, and footer close. Dismissal remains disabled while an import/translation is active; the existing Cancel action remains available.
+- Regression coverage: JVM tests assert the policy allows close when idle and blocks it while busy; Android instrumentation opens the studio, uses the header close, and confirms return to the home screen. Existing predictive-back and visible-footer-close coverage remains unchanged.
+- Source review must confirm no content persistence, OCR, translation-provider, screen-capture, or permission behavior changes.
+- CI state: pending first push workflow. Exact next action is to inspect fast unit validation and Android 16 emulator instrumentation, review logs and reports, repair any failure, and rerun. No APK is requested for this UI/navigation-only batch.

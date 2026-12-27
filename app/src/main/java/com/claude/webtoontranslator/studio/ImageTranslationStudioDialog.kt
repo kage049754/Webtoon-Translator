@@ -132,6 +132,10 @@ private data class StudioTranslation(
     val backgroundHorizontal: Boolean = false
 )
 
+internal object StudioDismissPolicy {
+    fun canDismiss(isBusy: Boolean): Boolean = !isBusy
+}
+
 /**
  * Single-image, in-memory translation session. Closing this dialog releases
  * the preview bitmap and ML Kit clients. It deliberately has no save/history
@@ -821,14 +825,15 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
         }
     }
 
+    val canDismiss = StudioDismissPolicy.canDismiss(isBusy)
     Dialog(
         onDismissRequest = {
-            if (!isBusy) onDismiss()
+            if (canDismiss) onDismiss()
         },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
-            dismissOnBackPress = !isBusy,
-            dismissOnClickOutside = !isBusy
+            dismissOnBackPress = canDismiss,
+            dismissOnClickOutside = canDismiss
         )
     ) {
         Surface(
@@ -874,6 +879,13 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
+                    TextButton(
+                        onClick = { if (canDismiss) onDismiss() },
+                        enabled = canDismiss,
+                        modifier = Modifier.testTag("studio-toolbar-close")
+                    ) {
+                        Text("Close studio")
+                    }
                 }
 
                 HorizontalDivider()
@@ -1750,8 +1762,8 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                 }
 
                 OutlinedButton(
-                    onClick = onDismiss,
-                    enabled = !isBusy,
+                    onClick = { if (canDismiss) onDismiss() },
+                    enabled = canDismiss,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Close & Discard Session")
