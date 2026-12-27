@@ -1230,3 +1230,17 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Workflow head: `8e6028113768ec102339c294773cce1ada2dd1fc` (documentation checkpoint commit containing the implementation at `6d3d6960a6db75cfb0d2273b40bf45b252050612`).
 - Fast-validation job: `160873897630`, state **queued** at 2026-12-27 00:13:55Z. No terminal result or artifact yet. The earlier run #1129 / ID `52029963448` for the code-only commit was cancelled when the documentation checkpoint push superseded it; it is not a test failure.
 - Exact resume action: poll run #1130/job `160873897630`; inspect its logs and terminal result. If Android instrumentation is scheduled as a dependent job, poll that too and inspect the report. Repair any failure and rerun. Do not mark the adaptive assertion correction verified until these checks pass.
+
+
+## ARISE repair checkpoint — adaptive large-window testTag compilation (2026-12-27)
+
+- Active branch: `improve/irisora-overlay-polish`; pre-repair HEAD: `b6fdb74c85cabe3fc485795309025a399905ca83`.
+- Previous verified base: workflow #1128 / ID `51873474607`; fast validation and Android 16 emulator passed, with 42 tests and no failures. The measured-container assertion correction is the current unverified batch.
+- Latest validation attempt: workflow #1130 / ID `52029991381`, head `8e6028113768ec102339c294773cce1ada2dd1fc`, terminal **failure**. Fast-validation job `160873897630` failed during `:app:compileDebugKotlin`; exact compiler diagnostic: `MainActivity.kt:438:22 Unresolved reference 'testTag'`. The retry-helper self-test passed; the Gradle retry wrapper correctly did not retry a deterministic Kotlin compilation error. Android instrumentation and APK jobs were skipped because validation failed.
+- Root cause: the adaptive home container already calls `.testTag("home-content-container")`, but `MainActivity.kt` omitted the Compose extension import.
+- Repair batch: add `import androidx.compose.ui.platform.testTag`; retain the tagged container and instrumentation assertions unchanged. This is a compile-only import correction and does not change app behavior, persisted data, capture, OCR, translation, or privacy.
+- Source correction and this roadmap/status checkpoint are being committed together from the pre-repair HEAD above. No new CI result is claimed at this checkpoint.
+- Next action: verify the branch ref after push; locate the new push workflow for the repair commit; wait for fast validation and Android 16 emulator instrumentation; inspect failing logs and repair/rebuild if needed. The APK job is not expected for this UI-test-only correction.
+- Last separately verified ARM64 phone APK remains artifact `17812524556`, APK SHA-256 `8c9b40efb9ebaecaa58dfed2f195ae409993252ea043eb3a94e740aa89954b83`; it predates the adaptive-container assertion correction and is not a verification artifact for this batch.
+- Outstanding physical-device checks remain tablet/foldable resizing, OEM cutout/IME/gesture behavior, Android 13–16 MediaProjection lifecycle, TalkBack, low-end performance, and production signing.
+
