@@ -1264,3 +1264,10 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Regression coverage: JVM tests assert the policy allows close when idle and blocks it while busy; Android instrumentation opens the studio, uses the header close, and confirms return to the home screen. Existing predictive-back and visible-footer-close coverage remains unchanged.
 - Source review must confirm no content persistence, OCR, translation-provider, screen-capture, or permission behavior changes.
 - CI state: pending first push workflow. Exact next action is to inspect fast unit validation and Android 16 emulator instrumentation, review logs and reports, repair any failure, and rerun. No APK is requested for this UI/navigation-only batch.
+
+
+### Pre-CI review correction — single dismissal policy declaration (2026-12-27)
+
+- Follow-on feature commit `dca226786860a744db5ba3471a5543ba6a35c769` added `StudioDismissPolicy` both inline and as a dedicated Kotlin source file. Source review caught the duplicate declaration before a terminal workflow result.
+- Remove the inline duplicate and keep the dedicated `StudioDismissPolicy.kt` as the only declaration. The dialog and tests continue to consume that shared type.
+- Workflow #1132 / ID `52121870567` was created for the pre-correction head and was queued when this review correction began. Its result is not a verification result for the corrected head; inspect its terminal/cancelled state and run the new head through CI.

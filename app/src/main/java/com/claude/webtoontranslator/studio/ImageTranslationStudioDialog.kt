@@ -132,10 +132,6 @@ private data class StudioTranslation(
     val backgroundHorizontal: Boolean = false
 )
 
-internal object StudioDismissPolicy {
-    fun canDismiss(isBusy: Boolean): Boolean = !isBusy
-}
-
 /**
  * Single-image, in-memory translation session. Closing this dialog releases
  * the preview bitmap and ML Kit clients. It deliberately has no save/history
