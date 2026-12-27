@@ -1305,3 +1305,15 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 
 - Source review caught a named-argument mismatch in the first draft: `OverlayService` passed `promote =`, but `ForegroundServicePromotionPolicy.promote` declares `promoteForeground`.
 - Corrected the call site before using the original workflow as evidence. Run #1140 / ID `52124222953` was running on the incorrect draft head `5ab14051b064f3333bf9f88e710805b6e27d7512`; its state is not verification for the corrected commit. Wait for cancellation/terminal state and validate the new head from scratch.
+
+
+## ARISE implementation checkpoint — optional notification permission UX (2026-12-27)
+
+- Feature branch: `ux/irisora-optional-notifications`; base integration commit: `0ef818bb274790febe2a8109c45adc5b8476860f`.
+- Android's notification-permission guidance states that `POST_NOTIFICATIONS` is not required to launch a foreground service. When the user denies it on Android 13+, the FGS notice is hidden from the notification drawer while the active service remains visible in Task Manager.
+- Existing startup behavior requested notification permission before screen-capture consent, then proceeded to screen-capture consent regardless of the notification decision. This added a first-run system prompt that was not a prerequisite.
+- Change: remove the startup notification-permission request and launch the required MediaProjection consent directly after overlay permission is available. Keep the manifest permission so users may still allow the ongoing notification. Add a Settings deep link to app notification settings (with app-details fallback on unsupported devices) and explain the optional behavior in the Permissions section.
+- Regression coverage: Android UI test verifies the optional-notification explanation and the Settings link are visible. Existing screen-capture consent and foreground-service code paths remain unchanged.
+- Validation state: branch push/PR fast validation and Android 16 instrumentation are pending. No APK requested for this small permission-UX change.
+- Exact next action: inspect the actual push and PR workflow results, review logs and the Android 16 report, fix failures and rerun. Merge only after both corrected-head checks pass.
+- Physical Android 13–16 notification drawer/Task Manager behavior still requires device verification.

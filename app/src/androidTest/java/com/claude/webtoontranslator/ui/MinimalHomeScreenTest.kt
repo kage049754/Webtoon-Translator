@@ -69,6 +69,17 @@ class MinimalHomeScreenTest {
     }
 
     @Test
+    fun notificationsAreOptionalAndCanBeManagedFromSettings() {
+        composeRule.onNodeWithContentDescription("Open settings and about IRISORA").performClick()
+
+        composeRule.onNodeWithText("Permissions").assertIsDisplayed()
+        composeRule.onNodeWithTag("notification-settings-button")
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Manage notification settings").assertIsDisplayed()
+    }
+
+    @Test
     fun settingsAllowManualSourceLanguageForAmbiguousPages() {
         composeRule.onNodeWithContentDescription("Open settings and about IRISORA").performClick()
         composeRule.onNodeWithText("Source language").performScrollTo().assertIsDisplayed()

@@ -1,7 +1,6 @@
 package com.claude.webtoontranslator
 
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
@@ -48,13 +47,6 @@ class MainActivity : ComponentActivity() {
 
     private var pendingStartAfterOverlayPermission = false
     private var pendingAllowOnlineTranslationForSession = false
-
-    private val notificationPermissionLauncher =
-        registerForActivityResult(
-            ActivityResultContracts.RequestPermission()
-        ) { _ ->
-            requestMediaProjection()
-        }
 
     private val mediaProjectionLauncher =
         registerForActivityResult(
@@ -209,7 +201,7 @@ class MainActivity : ComponentActivity() {
             pendingStartAfterOverlayPermission =
                 false
 
-            requestNotificationPermissionThenProject()
+            requestMediaProjection()
 
             return
         }
@@ -287,33 +279,6 @@ class MainActivity : ComponentActivity() {
         }
 
         requestNotificationPermissionThenProject()
-    }
-
-    private fun requestNotificationPermissionThenProject() {
-
-        if (
-            Build.VERSION.SDK_INT >=
-            Build.VERSION_CODES.TIRAMISU
-        ) {
-
-            val granted =
-                ContextCompat.checkSelfPermission(
-                    this,
-                    android.Manifest.permission.POST_NOTIFICATIONS
-                ) ==
-                    PackageManager.PERMISSION_GRANTED
-
-            if (!granted) {
-
-                notificationPermissionLauncher.launch(
-                    android.Manifest.permission.POST_NOTIFICATIONS
-                )
-
-                return
-            }
-        }
-
-        requestMediaProjection()
     }
 
     private fun requestMediaProjection() {
@@ -670,10 +635,47 @@ fun MainScreen(
                             )
                             Text("Permissions", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                             Text(
-                                "Start Overlay requires Display over other apps and Android screen-capture approval. Notifications may also be requested on supported Android versions. These permissions are used only for the overlay session.",
+                                "Start Overlay requires Display over other apps and Android screen-capture approval. Notifications are optional. On Android 13 and later, active foreground services remain visible in Task Manager when notification permission is denied, but the ongoing notice may not appear in the notification drawer.",
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            TextButton(
+                                onClick = {
+                                    val notificationSettingsIntent =
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                            }
+                                        } else {
+                                            Intent(
+                                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                                Uri.parse("package:${context.packageName}")
+                                            )
+                                        }
+                                    val appDetailsIntent = Intent(
+                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.parse("package:${context.packageName}")
+                                    )
+                                    try {
+                                        context.startActivity(notificationSettingsIntent)
+                                    } catch (_: Exception) {
+                                        try {
+                                            context.startActivity(appDetailsIntent)
+                                        } catch (_: Exception) {
+                                            Toast.makeText(
+                                                context,
+                                                "Notification settings are unavailable on this device.",
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        }
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("notification-settings-button")
+                            ) {
+                                Text("Manage notification settings")
+                            }
                             HorizontalDivider()
                             Text("Source language", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                             Text(
