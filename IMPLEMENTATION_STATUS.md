@@ -1299,3 +1299,9 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Privacy/lifecycle scope: no OCR, image, translation, capture token, storage, provider, or permissions behavior is changed. The policy handles only foreground notification/service promotion failure.
 - Validation state: local targeted tests not available in the current remote-only GitHub workflow; push fast validation and Android 16 instrumentation are pending.
 - Exact next action: inspect push and PR validation, verify JVM tests plus the zero-retention guard and Android 16 instrumentation, fix any failure from actual logs, then merge only after checks pass. No APK is requested for this reliability-only batch.
+
+
+### Pre-CI source review correction — promotion policy argument name (2026-12-27)
+
+- Source review caught a named-argument mismatch in the first draft: `OverlayService` passed `promote =`, but `ForegroundServicePromotionPolicy.promote` declares `promoteForeground`.
+- Corrected the call site before using the original workflow as evidence. Run #1140 / ID `52124222953` was running on the incorrect draft head `5ab14051b064f3333bf9f88e710805b6e27d7512`; its state is not verification for the corrected commit. Wait for cancellation/terminal state and validate the new head from scratch.

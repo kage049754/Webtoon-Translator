@@ -175,7 +175,7 @@ class OverlayService : Service() {
         }
 
         val foregroundPromotionSucceeded = ForegroundServicePromotionPolicy.promote(
-            promote = {
+            promoteForeground = {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     startForeground(
                         NOTIFICATION_ID,
