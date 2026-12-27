@@ -1257,9 +1257,19 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Exact next action: poll workflow #1131/job `161167195819`; when terminal, inspect logs and Android test report artifact, verify test counts/failures, and repair/rebuild if needed. After this bounded verification batch, proceed to explicit studio-close and busy-session back-dismissal regression coverage.
 
 
+## Verified run evidence and branch-head restoration — adaptive Android 16 layout (2026-12-27)
+
+- Workflow #1131 / ID `52121192810` tested implementation commit `07d93c7550f1758ca6d4ef7ca4125284fc4bac55`: terminal **success**. Fast validation job `161166236298` passed unit tests and the zero-retention source guard. Android 16 emulator job `161167195819` passed. APK job `161169233522` was skipped as expected.
+- Downloaded report artifact `17981053313`, 195,560 bytes. Verified ZIP SHA-256 `610fae1291ce44ee7f62cdab5a7998489b7f8a53986f9e3a6a37d6203db09139`. XML: **42 tests, 0 failures, 0 errors, 0 skipped**. The 1,200dp adaptive container test passed, measuring the 560dp centered home column and studio width within 960dp.
+- Branch-tip issue found during checkpoint review: documentation commit `e6e87d95918bd8506935d7edd99f1115f585ea41` was created from the older `3d88292` tree instead of its parent tree. It consequently omitted the Compose `testTag` import added by `07d93c7` and restored an older pending roadmap line. The successful run remains valid for `07d93c7`, but it does not validate that stale document checkpoint's source tree.
+- This commit restores `import androidx.compose.ui.platform.testTag` on the integration branch and updates the roadmap to keep branch-head verification pending until the new run passes. No runtime behavior changes beyond restoring the previously tested import.
+- Exact next action: inspect the new push workflow for this restoration commit; require fast validation and Android 16 instrumentation to pass. Then synchronize draft PR #84 with the corrected integration base; its earlier runs were against the stale `e6e87d9` parent and are not merge evidence.
+- No new APK is claimed. Artifact `17812524556` remains the last independently verified ARM64 phone APK and predates this correction.
+
+
 ## ARISE implementation checkpoint — studio explicit close and busy dismissal (2026-12-27)
 
-- Feature branch: `fix/irisora-studio-explicit-close`; base integration head: `e6e87d95918bd8506935d7edd99f1115f585ea41` (includes the repair commit and run #1131 checkpoint).
+- Feature branch: `fix/irisora-studio-explicit-close`; initial base: `e6e87d95918bd8506935d7edd99f1115f585ea41`; synchronized to corrected integration commit `38c235b5e09cce04e3d34049b6823296e93e2282`.
 - Scope: add a visible `Close studio` action to the studio header; share one `StudioDismissPolicy` across system back, outside-tap, header close, and footer close. Dismissal remains disabled while an import/translation is active; the existing Cancel action remains available.
 - Regression coverage: JVM tests assert the policy allows close when idle and blocks it while busy; Android instrumentation opens the studio, uses the header close, and confirms return to the home screen. Existing predictive-back and visible-footer-close coverage remains unchanged.
 - Source review must confirm no content persistence, OCR, translation-provider, screen-capture, or permission behavior changes.
@@ -1271,3 +1281,10 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Follow-on feature commit `dca226786860a744db5ba3471a5543ba6a35c769` added `StudioDismissPolicy` both inline and as a dedicated Kotlin source file. Source review caught the duplicate declaration before a terminal workflow result.
 - Remove the inline duplicate and keep the dedicated `StudioDismissPolicy.kt` as the only declaration. The dialog and tests continue to consume that shared type.
 - Workflow #1132 / ID `52121870567` was created for the pre-correction head and was queued when this review correction began. Its result is not a verification result for the corrected head; inspect its terminal/cancelled state and run the new head through CI.
+
+
+### Branch synchronization after testTag checkpoint correction (2026-12-27)
+
+- Integration commit `38c235b5e09cce04e3d34049b6823296e93e2282` restores the tested `MainActivity.testTag` import and updates the Android 16 validation evidence.
+- This feature branch now merges that corrected integration commit while retaining its six-file studio-close batch.
+- Workflow #1132 / ID `52121870567` for the duplicate-declaration commit was cancelled. The earlier head `b1adae3589ddbc011f8b574a6d67f5b0136f225d` used the stale integration tree lacking the `testTag` import, so runs #1133 and #1134 are superseded and are not merge evidence. Inspect their terminal states and validate the synchronized merge head from scratch.
