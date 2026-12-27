@@ -1244,3 +1244,14 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Last separately verified ARM64 phone APK remains artifact `17812524556`, APK SHA-256 `8c9b40efb9ebaecaa58dfed2f195ae409993252ea043eb3a94e740aa89954b83`; it predates the adaptive-container assertion correction and is not a verification artifact for this batch.
 - Outstanding physical-device checks remain tablet/foldable resizing, OEM cutout/IME/gesture behavior, Android 13–16 MediaProjection lifecycle, TalkBack, low-end performance, and production signing.
 
+
+
+## ARISE CI checkpoint — repaired adaptive bounds test (2026-12-27)
+
+- Application/documentation repair commit: `07d93c7550f1758ca6d4ef7ca4125284fc4bac55` on `improve/irisora-overlay-polish`; exact branch head verified before this checkpoint.
+- Previous attempt #1130 / ID `52029991381` failed only at Kotlin compile because MainActivity was missing the Compose `testTag` extension import. That import is now present.
+- Validation workflow #1131 / ID `52121192810`, head `07d93c7550f1758ca6d4ef7ca4125284fc4bac55`: run state **in progress** at 2026-12-27 14:17:31Z.
+- Fast-validation job `161166236298`: terminal **success**. The Gradle retry-helper self-test, JVM unit tests, and zero-retention source guard all passed.
+- Android 16 emulator job `161167195819`: **in progress** at the `Run multilingual OCR fixtures on Android 16` step. Emulator setup and KVM/TCG selection completed successfully. No instrumentation result or report artifact is claimed yet.
+- APK job is not expected for this UI-test correction; this commit does not request a milestone APK. Last separately verified ARM64 phone APK is artifact `17812524556`, APK SHA-256 `8c9b40efb9ebaecaa58dfed2f195ae409993252ea043eb3a94e740aa89954b83`; it predates the adaptive assertions.
+- Exact next action: poll workflow #1131/job `161167195819`; when terminal, inspect logs and Android test report artifact, verify test counts/failures, and repair/rebuild if needed. After this bounded verification batch, proceed to explicit studio-close and busy-session back-dismissal regression coverage.
