@@ -435,6 +435,7 @@ fun MainScreen(
             modifier =
                 Modifier
                     .widthIn(max = 560.dp)
+                    .testTag("home-content-container")
                     .fillMaxSize()
                     .windowInsetsPadding(WindowInsets.safeDrawing)
                     .padding(24.dp)

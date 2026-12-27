@@ -68,6 +68,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -838,6 +839,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                 .imePadding()
                 // Preserve a readable working width on tablets and desktop-sized windows.
                 .widthIn(max = 960.dp)
+                .testTag("studio-surface")
                 .fillMaxWidth(0.96f)
                 .fillMaxHeight(0.92f),
             shape = RoundedCornerShape(24.dp),

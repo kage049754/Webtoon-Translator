@@ -2,6 +2,7 @@ package com.claude.webtoontranslator.ui
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -39,25 +40,28 @@ class AdaptiveWindowLayoutTest {
 
             val density = composeRule.activity.resources.displayMetrics.density
             val rootWidthDp = composeRule.activity.window.decorView.width / density
-            val homeButton = composeRule.onNodeWithText("Start Overlay")
+            val homeContainer = composeRule.onNodeWithTag("home-content-container")
                 .fetchSemanticsNode().boundsInRoot
-            val homeWidthDp = homeButton.width / density
-            val homeCenterDp = homeButton.center.x / density
+            val homeWidthDp = homeContainer.width / density
+            val homeCenterDp = homeContainer.center.x / density
 
             assertTrue("The test window should be wider than a phone", rootWidthDp >= 1_100f)
-            assertTrue("Home controls should stay within the 560dp content cap", homeWidthDp <= 561f)
+            assertTrue(
+                "The actual home content container should use its 560dp maximum width",
+                homeWidthDp in 559f..561f
+            )
             assertTrue(
                 "The capped home column should be horizontally centered",
                 abs(homeCenterDp - rootWidthDp / 2f) <= 3f
             )
 
             composeRule.onNodeWithText("Translate an Image").performClick()
-            val studioCloseButton = composeRule.onNodeWithText("Close & Discard Session")
+            val studioSurface = composeRule.onNodeWithTag("studio-surface")
                 .fetchSemanticsNode().boundsInRoot
-            val studioCloseWidthDp = studioCloseButton.width / density
+            val studioWidthDp = studioSurface.width / density
             assertTrue(
-                "The studio should remain usable without stretching beyond 960dp",
-                studioCloseWidthDp in 560f..961f
+                "The actual studio surface should not exceed its 960dp maximum width",
+                studioWidthDp in 900f..961f
             )
         } finally {
             if (originalSizeOverride != null) {

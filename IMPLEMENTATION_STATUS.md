@@ -1202,3 +1202,13 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Explicitly set `android:enableOnBackInvokedCallback="true"`. No legacy back interception was found in application source. This verifies studio-dialog dismissal on Android 16 emulator only; toolbar/exit and busy-session back behavior plus physical-device predictive-back animation remain open.
 - Next task: adaptive large-window layout. Cap the home content column at 560dp and studio surface at 960dp, centered on wide windows; verify using a 1,200dp-wide Android 16 emulator override. No page-content persistence or provider behavior is involved.
 - No APK was requested for this instrumentation-only milestone. The last verified API 36 phone APK remains artifact `17812524556` with APK SHA-256 `8c9b40efb9ebaecaa58dfed2f195ae409993252ea043eb3a94e740aa89954b83`; it predates these UI-only changes.
+
+
+## ARISE checkpoint — adaptive large-window test assertion hardening (2026-12-27)
+
+- Starting HEAD: `0df3efe5d32ffe4d5958cf3fde5b18a06b084e2f` on `improve/irisora-overlay-polish`.
+- Workflow #1128 / ID `51873474607`: terminal success. Fast validation job `160375897506` passed JVM tests and zero-retention guard (62 Kotlin files, 21 reviewed settings keys). Android 16 emulator job `160376649219` passed; APK job `160378913384` skipped.
+- Android report artifact `17883231515`, SHA-256 `ff9f648c6867ebfb9b6435e264bdf2bd4d555c8681215f9327b9f5e7cccbcc2e`; downloaded ZIP contains XML reporting 42 tests, 0 failures, 0 errors, 0 skipped. Adaptive large-window test ran at 1,200dp emulator width.
+- Review identified that the original adaptive test measured child buttons rather than the actual capped surfaces. This batch adds test-only Compose tags to the home content container and studio Surface and measures those actual bounds, including home centering. No content or persistent state is exposed through these tags; no capture, OCR, network, or persistence behavior changes.
+- Follow-up commit/CI state will be recorded after the ref update and workflow start. Physical tablet/foldable resizing, Android 13–16 MediaProjection lifecycle, TalkBack, low-end profiling, production signing, and signed release artifact remain unverified.
+- Next: verify the new branch-head fast and Android 16 emulator workflows; then continue predictive-back explicit-close and busy-session behavior coverage.
