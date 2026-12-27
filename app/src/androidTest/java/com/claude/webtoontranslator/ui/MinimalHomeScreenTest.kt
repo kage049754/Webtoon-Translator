@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -50,6 +51,21 @@ class MinimalHomeScreenTest {
         // The close action is outside the scrollable work area; if it is hidden
         // behind system bars or the resized window, this assertion fails.
         composeRule.onNodeWithText("Close & Discard Session").assertIsDisplayed()
+    }
+
+    @Test
+    fun studioToolbarCloseButtonDiscardsSessionAndReturnsHome() {
+        composeRule.onNodeWithText("Translate an Image").performClick()
+        composeRule.onNodeWithText("Image Translation Studio").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("studio-toolbar-close").assertIsDisplayed()
+        composeRule.onNodeWithTag("studio-toolbar-close").performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Image Translation Studio")
+                .fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onNodeWithText("Translate an Image").assertIsDisplayed()
     }
 
     @Test

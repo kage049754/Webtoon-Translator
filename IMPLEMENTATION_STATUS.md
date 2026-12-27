@@ -1265,3 +1265,26 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - This commit restores `import androidx.compose.ui.platform.testTag` on the integration branch and updates the roadmap to keep branch-head verification pending until the new run passes. No runtime behavior changes beyond restoring the previously tested import.
 - Exact next action: inspect the new push workflow for this restoration commit; require fast validation and Android 16 instrumentation to pass. Then synchronize draft PR #84 with the corrected integration base; its earlier runs were against the stale `e6e87d9` parent and are not merge evidence.
 - No new APK is claimed. Artifact `17812524556` remains the last independently verified ARM64 phone APK and predates this correction.
+
+
+## ARISE implementation checkpoint — studio explicit close and busy dismissal (2026-12-27)
+
+- Feature branch: `fix/irisora-studio-explicit-close`; initial base: `e6e87d95918bd8506935d7edd99f1115f585ea41`; synchronized to corrected integration commit `38c235b5e09cce04e3d34049b6823296e93e2282`.
+- Scope: add a visible `Close studio` action to the studio header; share one `StudioDismissPolicy` across system back, outside-tap, header close, and footer close. Dismissal remains disabled while an import/translation is active; the existing Cancel action remains available.
+- Regression coverage: JVM tests assert the policy allows close when idle and blocks it while busy; Android instrumentation opens the studio, uses the header close, and confirms return to the home screen. Existing predictive-back and visible-footer-close coverage remains unchanged.
+- Source review must confirm no content persistence, OCR, translation-provider, screen-capture, or permission behavior changes.
+- CI state: pending first push workflow. Exact next action is to inspect fast unit validation and Android 16 emulator instrumentation, review logs and reports, repair any failure, and rerun. No APK is requested for this UI/navigation-only batch.
+
+
+### Pre-CI review correction — single dismissal policy declaration (2026-12-27)
+
+- Follow-on feature commit `dca226786860a744db5ba3471a5543ba6a35c769` added `StudioDismissPolicy` both inline and as a dedicated Kotlin source file. Source review caught the duplicate declaration before a terminal workflow result.
+- Remove the inline duplicate and keep the dedicated `StudioDismissPolicy.kt` as the only declaration. The dialog and tests continue to consume that shared type.
+- Workflow #1132 / ID `52121870567` was created for the pre-correction head and was queued when this review correction began. Its result is not a verification result for the corrected head; inspect its terminal/cancelled state and run the new head through CI.
+
+
+### Branch synchronization after testTag checkpoint correction (2026-12-27)
+
+- Integration commit `38c235b5e09cce04e3d34049b6823296e93e2282` restores the tested `MainActivity.testTag` import and updates the Android 16 validation evidence.
+- This feature branch now merges that corrected integration commit while retaining its six-file studio-close batch.
+- Workflow #1132 / ID `52121870567` for the duplicate-declaration commit was cancelled. The earlier head `b1adae3589ddbc011f8b574a6d67f5b0136f225d` used the stale integration tree lacking the `testTag` import, so runs #1133 and #1134 are superseded and are not merge evidence. Inspect their terminal states and validate the synchronized merge head from scratch.
