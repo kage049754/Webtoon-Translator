@@ -118,43 +118,49 @@ internal object ComicArchiveZipReader {
                     var entrySize = 0L
                     val buffer = ByteArray(BUFFER_SIZE)
 
-                    while (true) {
-                        val count = zip.read(buffer)
-                        if (count < 0) break
-                        if (count == 0) continue
+                    try {
+                        while (true) {
+                            val count = zip.read(buffer)
+                            if (count < 0) break
+                            if (count == 0) continue
 
-                        entrySize = checkedAddWithinLimit(
-                            entrySize,
-                            count.toLong(),
-                            limits.maxEntryBytes,
-                            "An archive entry exceeds the page-size safety limit"
-                        )
-                        totalUncompressedBytes = checkedAddWithinLimit(
-                            totalUncompressedBytes,
-                            count.toLong(),
-                            limits.maxTotalUncompressedBytes,
-                            "Archive expands beyond the total uncompressed-size limit"
-                        )
+                            entrySize = checkedAddWithinLimit(
+                                entrySize,
+                                count.toLong(),
+                                limits.maxEntryBytes,
+                                "An archive entry exceeds the page-size safety limit"
+                            )
+                            totalUncompressedBytes = checkedAddWithinLimit(
+                                totalUncompressedBytes,
+                                count.toLong(),
+                                limits.maxTotalUncompressedBytes,
+                                "Archive expands beyond the total uncompressed-size limit"
+                            )
 
-                        if (headerBytes < header.size) {
-                            val copyCount = minOf(count, header.size - headerBytes)
-                            System.arraycopy(buffer, 0, header, headerBytes, copyCount)
-                            headerBytes += copyCount
+                            if (headerBytes < header.size) {
+                                val copyCount = minOf(count, header.size - headerBytes)
+                                System.arraycopy(buffer, 0, header, headerBytes, copyCount)
+                                headerBytes += copyCount
+                            }
                         }
-                    }
-                    zip.closeEntry()
+                        zip.closeEntry()
 
-                    if (format != null && hasSignature(format, header, headerBytes)) {
-                        pages += ComicArchivePage(
-                            entryOrdinal = ordinal,
-                            entryName = entry.name,
-                            displayName = safeDisplayName(entry.name),
-                            sizeBytes = entrySize,
-                            format = format
-                        )
-                        if (pages.size > limits.maxPages) {
-                            throw ComicArchiveLimitExceededException("Archive contains too many comic pages")
+                        if (format != null && hasSignature(format, header, headerBytes)) {
+                            pages += ComicArchivePage(
+                                entryOrdinal = ordinal,
+                                entryName = entry.name,
+                                displayName = safeDisplayName(entry.name),
+                                sizeBytes = entrySize,
+                                format = format
+                            )
+                            if (pages.size > limits.maxPages) {
+                                throw ComicArchiveLimitExceededException("Archive contains too many comic pages")
+                            }
                         }
+                    } finally {
+                        // Entry payload and signature scratch buffers can contain page content.
+                        buffer.fill(0)
+                        header.fill(0)
                     }
                 }
             }
