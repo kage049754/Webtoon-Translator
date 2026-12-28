@@ -326,3 +326,12 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - The integration fix workflow #1121 / ID `51615277114` completed successfully: fast validation job `159537325897`, Android 16 instrumentation job `159538703683`, and milestone APK job `159542368442` all passed. Its emulator report artifact `17779798244` contains 39 tests, 0 failures, 0 errors, and 0 skipped (ZIP SHA-256 `e3aa946d6229017ad2970065650431bb8efda6e5e4ffe9c92b00f1de9156dd80`).
 - APK artifact `17781326484` from run #1121 was downloaded and verified: ZIP size 17,905,669 bytes, ZIP SHA-256 `df9949e0aedba895808a9349e6e051472b7147cc7b0c7b7e4e68e7be54e129b6`; contained APK size 34,801,343 bytes, APK SHA-256 `8c9b40efb9ebaecaa58dfed2f195ae409993252ea043eb3a94e740aa89954b83`; ZIP and APK integrity checks passed; native ABI is arm64-v8a only. Important: this artifact was built at pre-PR-#83 head `4655430406bcf6819577c882e0455605164999fe`, so it is not the post-merge candidate. A fresh milestone build is requested by the status checkpoint commit.
 - Remaining: textured/screentone artwork restoration is still conservative fallback, not texture-aware inpainting; physical-device validation and production signing remain open.
+
+
+## OCR performance evidence — 2026-12-28
+
+- [ ] Establish a repeatable, privacy-safe multilingual OCR performance baseline on Android hardware.
+  - [x] Add an Android instrumentation harness using synthetic in-memory Latin, Korean, Japanese, Chinese, and Devanagari fixtures; measure initial Fast, warm Fast, and Full OCR elapsed time. Diagnostics contain fixture identifiers, image dimensions, and timings only, never OCR output.
+  - [ ] Verify the benchmark on Android 16 emulator and record actual timing output from the CI log; compare Fast/Full trade-offs without introducing runner-dependent pass thresholds.
+  - [ ] Repeat on representative low-, mid-, and high-tier physical devices; record model cold-start, warm latency, peak memory, and battery impact before changing recognizer defaults.
+  - Rationale: ML Kit documents that image resolution/focus affect accuracy and that smaller inputs can reduce latency, but recommends retaining enough pixel detail (roughly 16–24 pixels per character). Measure the existing policy before changing image scale or recognizer selection. Reference: https://developers.google.com/ml-kit/vision/text-recognition/v2/android.
