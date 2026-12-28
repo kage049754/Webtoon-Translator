@@ -5,9 +5,13 @@ import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.random.Random
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -359,6 +363,87 @@ class ComicArchiveZipReaderTest {
 
         assertTrue(index.pages.isEmpty())
         assertEquals(0L, index.totalUncompressedBytes)
+    }
+
+    @Test
+    fun transfersSelectedPageBufferOnlyAfterTheWholeArchiveIsValidated() {
+        val expected = pngFixture(32)
+        val archive = createArchive("page.png" to expected)
+        val page = ComicArchiveZipReader.index(ByteArrayInputStream(archive)).pages.single()
+        var allocated: ByteArray? = null
+
+        val returned = ComicArchiveZipReader.readPage(
+            input = ByteArrayInputStream(archive),
+            page = page,
+            limits = ComicArchiveLimits(),
+            allocateOutputBuffer = { size -> ByteArray(size).also { allocated = it } },
+            onPageBytesCopied = { _, _ -> }
+        )
+
+        assertSame("The page buffer is transferred without a second copy", allocated, returned)
+        assertArrayEquals(expected, returned)
+    }
+
+    @Test
+    fun clearsSelectedPageBufferWhenALaterArchiveEntryExceedsLimits() {
+        val expected = pngFixture(32)
+        val archive = createArchive(
+            "page.png" to expected,
+            "oversized-metadata.txt" to ByteArray(128) { 7 }
+        )
+        val index = ComicArchiveZipReader.index(
+            ByteArrayInputStream(archive),
+            ComicArchiveLimits(maxEntryBytes = 256)
+        )
+        var allocated: ByteArray? = null
+        var bytesWritten = 0
+
+        assertThrows(ComicArchiveLimitExceededException::class.java) {
+            ComicArchiveZipReader.readPage(
+                input = ByteArrayInputStream(archive),
+                page = index.pages.single(),
+                limits = ComicArchiveLimits(maxEntryBytes = 64),
+                allocateOutputBuffer = { size -> ByteArray(size).also { allocated = it } },
+                onPageBytesCopied = { _, written -> bytesWritten = written }
+            )
+        }
+
+        assertTrue("The selected page was actually copied before the later-entry failure", bytesWritten > 0)
+        assertNotNull("The selected page buffer was allocated", allocated)
+        assertTrue(
+            "Failed archive validation must clear the selected page bytes",
+            allocated!!.all { it == 0.toByte() }
+        )
+    }
+
+    @Test
+    fun clearsPartiallyReadSelectedPageBufferWhenArchiveReadIsCancelled() {
+        val expected = pngFixture(4_096)
+        val archive = createArchive("page.png" to expected)
+        val page = ComicArchiveZipReader.index(ByteArrayInputStream(archive)).pages.single()
+        val job = Job()
+        var allocated: ByteArray? = null
+        var bytesWritten = 0
+
+        assertThrows(CancellationException::class.java) {
+            ComicArchiveZipReader.readPage(
+                input = CancellationAwareArchiveInputStream(ByteArrayInputStream(archive), job),
+                page = page,
+                limits = ComicArchiveLimits(),
+                allocateOutputBuffer = { size -> ByteArray(size).also { allocated = it } },
+                onPageBytesCopied = { _, written ->
+                    bytesWritten = written
+                    job.cancel()
+                }
+            )
+        }
+
+        assertTrue("Cancellation was triggered after bytes had entered the page buffer", bytesWritten > 0)
+        assertNotNull("The selected page buffer was allocated", allocated)
+        assertTrue(
+            "Cancelled archive reads must clear the partial page buffer",
+            allocated!!.all { it == 0.toByte() }
+        )
     }
 
     private fun replaceAscii(source: ByteArray, from: String, to: String): ByteArray {

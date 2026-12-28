@@ -1457,3 +1457,14 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Physical-device verification remains open: real multilingual comic accuracy, low/mid/high-tier latency, memory and battery, MediaProjection system Stop/lock/unlock/process-death, OEM document providers, TalkBack, tablet/foldable/cutout/IME, and large-archive device behavior. Emulator evidence does not satisfy these checks.
 - Textured-artwork inpainting, dedicated reader/library, production signing, and first production-signed release are also still outstanding.
 - No user comic content was added to fixtures or CI artifacts. The new generated tests use synthetic in-memory data only.
+
+
+## ARISE — archive page byte-retirement hardening — 2026-12-28
+
+- Repository: `kage049754/Webtoon-Translator`; source base: `improve/irisora-overlay-polish` commit `6f7597fbe18a8c4ad12d23f6e2742e861655f8c6`.
+- Inspection identified a real transient-data cleanup gap in `ComicArchiveZipReader.readPage`: the selected page output array was returned on success but was not cleared when ZIP reading was cancelled or when validation of a later archive entry failed after the selected page had already been decoded into memory. The shared inflate scratch buffer and 12-byte image-signature header were also not explicitly zeroed.
+- Fix branch: `fix/irisora-archive-byte-retirement`; pending commit/CI.
+- The reader now transfers the selected output array only after the entire archive stream and trailing compressed bytes pass validation. On every non-transfer path it clears the selected page output, shared inflate buffer, and signature header in `finally`.
+- The actual archive decode path now uses `withClearedArchivePageBytes`, which clears encoded PNG/JPEG/WebP bytes after decode action success, decoder exception, or coroutine cancellation; existing bitmap recycling remains in the corresponding exception handling.
+- Regression tests cover: successful no-copy ownership transfer; selected output cleared after a later-entry size-limit failure, after confirming bytes were copied; selected output cleared after cancellation, after confirming bytes were copied; and encoded bytes cleared after success/failure/cancellation.
+- This is a zero-retention hardening change, not an intentional change to archive support or translation behavior. Android SAF provider instrumentation for cancellation before decode and after bitmap ownership registration remains open and will be added after the JVM results.

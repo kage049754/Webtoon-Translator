@@ -182,6 +182,24 @@ internal object ComicArchiveZipReader {
         input: InputStream,
         page: ComicArchivePage,
         limits: ComicArchiveLimits = ComicArchiveLimits()
+    ): ByteArray = readPage(
+        input = input,
+        page = page,
+        limits = limits,
+        allocateOutputBuffer = { size -> ByteArray(size) },
+        onPageBytesCopied = { _, _ -> }
+    )
+
+    /**
+     * The injectable allocator/copy observer keep ownership boundaries testable.
+     * Production callers use the default overload above.
+     */
+    internal fun readPage(
+        input: InputStream,
+        page: ComicArchivePage,
+        limits: ComicArchiveLimits,
+        allocateOutputBuffer: (Int) -> ByteArray,
+        onPageBytesCopied: (ByteArray, Int) -> Unit
     ): ByteArray {
         require(page.entryOrdinal >= 0) { "Page ordinal must not be negative" }
         if (page.entryOrdinal >= limits.maxEntries) {
@@ -197,97 +215,121 @@ internal object ComicArchiveZipReader {
         var entryOrdinal = 0
         var pageCount = 0
         var selectedBytes: ByteArray? = null
+        var selectedBuffer: ByteArray? = null
+        var selectedBufferTransferred = false
         val buffer = ByteArray(BUFFER_SIZE)
         val header = ByteArray(12)
 
-        MaxBytesInputStream(input, limits.maxArchiveBytes).use { boundedInput ->
-            ZipInputStream(NonClosingInputStream(boundedInput)).use { zip ->
-                while (true) {
-                    val entry = zip.nextEntry ?: break
-                    if (entryOrdinal >= limits.maxEntries) {
-                        throw ComicArchiveLimitExceededException("Archive contains too many entries")
-                    }
-
-                    val ordinal = entryOrdinal++
-                    if (entry.name.length > limits.maxEntryNameCharacters) {
-                        throw ComicArchiveLimitExceededException("Archive entry name is too long")
-                    }
-
-                    val selected = ordinal == page.entryOrdinal
-                    if (selected && (entry.isDirectory || entry.name != page.entryName)) {
-                        throw IOException("Selected archive page no longer matches the indexed entry")
-                    }
-
-                    val format = if (entry.isDirectory) null else formatForName(entry.name)
-                    if (selected && format != page.format) {
-                        throw IOException("Selected archive page format changed")
-                    }
-
-                    java.util.Arrays.fill(header, 0)
-                    var headerBytes = 0
-                    var entrySize = 0L
-                    val output = if (selected) ByteArray(page.sizeBytes.toInt()) else null
-                    var outputOffset = 0
-
+        try {
+            MaxBytesInputStream(input, limits.maxArchiveBytes).use { boundedInput ->
+                ZipInputStream(NonClosingInputStream(boundedInput)).use { zip ->
                     while (true) {
-                        val count = zip.read(buffer)
-                        if (count < 0) break
-                        if (count == 0) continue
-
-                        entrySize = checkedAddWithinLimit(
-                            entrySize,
-                            count.toLong(),
-                            limits.maxEntryBytes,
-                            "An archive entry exceeds the page-size safety limit"
-                        )
-                        totalUncompressedBytes = checkedAddWithinLimit(
-                            totalUncompressedBytes,
-                            count.toLong(),
-                            limits.maxTotalUncompressedBytes,
-                            "Archive expands beyond the total uncompressed-size limit"
-                        )
-
-                        if (headerBytes < header.size) {
-                            val copyCount = minOf(count, header.size - headerBytes)
-                            System.arraycopy(buffer, 0, header, headerBytes, copyCount)
-                            headerBytes += copyCount
+                        val entry = zip.nextEntry ?: break
+                        if (entryOrdinal >= limits.maxEntries) {
+                            throw ComicArchiveLimitExceededException("Archive contains too many entries")
                         }
-                        if (output != null) {
-                            if (outputOffset > output.size - count) {
+
+                        val ordinal = entryOrdinal++
+                        if (entry.name.length > limits.maxEntryNameCharacters) {
+                            throw ComicArchiveLimitExceededException("Archive entry name is too long")
+                        }
+
+                        val selected = ordinal == page.entryOrdinal
+                        if (selected && (entry.isDirectory || entry.name != page.entryName)) {
+                            throw IOException("Selected archive page no longer matches the indexed entry")
+                        }
+
+                        val format = if (entry.isDirectory) null else formatForName(entry.name)
+                        if (selected && format != page.format) {
+                            throw IOException("Selected archive page format changed")
+                        }
+
+                        java.util.Arrays.fill(header, 0)
+                        var headerBytes = 0
+                        var entrySize = 0L
+                        val output = if (selected) {
+                            allocateOutputBuffer(page.sizeBytes.toInt()).also { pageBuffer ->
+                                selectedBuffer = pageBuffer
+                                require(pageBuffer.size == page.sizeBytes.toInt()) {
+                                    "Selected page output buffer has an unexpected size"
+                                }
+                            }
+                        } else {
+                            null
+                        }
+                        var outputOffset = 0
+
+                        while (true) {
+                            val count = zip.read(buffer)
+                            if (count < 0) break
+                            if (count == 0) continue
+
+                            entrySize = checkedAddWithinLimit(
+                                entrySize,
+                                count.toLong(),
+                                limits.maxEntryBytes,
+                                "An archive entry exceeds the page-size safety limit"
+                            )
+                            totalUncompressedBytes = checkedAddWithinLimit(
+                                totalUncompressedBytes,
+                                count.toLong(),
+                                limits.maxTotalUncompressedBytes,
+                                "Archive expands beyond the total uncompressed-size limit"
+                            )
+
+                            if (headerBytes < header.size) {
+                                val copyCount = minOf(count, header.size - headerBytes)
+                                System.arraycopy(buffer, 0, header, headerBytes, copyCount)
+                                headerBytes += copyCount
+                            }
+                            if (output != null) {
+                                if (outputOffset > output.size - count) {
+                                    throw IOException("Selected archive page size changed")
+                                }
+                                System.arraycopy(buffer, 0, output, outputOffset, count)
+                                outputOffset += count
+                                onPageBytesCopied(output, outputOffset)
+                            }
+                        }
+                        zip.closeEntry()
+
+                        if (format != null && hasSignature(format, header, headerBytes)) {
+                            pageCount++
+                            if (pageCount > limits.maxPages) {
+                                throw ComicArchiveLimitExceededException("Archive contains too many comic pages")
+                            }
+                        }
+
+                        if (selected) {
+                            val pageOutput = output
+                                ?: throw IOException("Selected archive page could not be read")
+                            if (entrySize != page.sizeBytes || outputOffset != pageOutput.size) {
                                 throw IOException("Selected archive page size changed")
                             }
-                            System.arraycopy(buffer, 0, output, outputOffset, count)
-                            outputOffset += count
+                            if (format == null || !hasSignature(format, header, headerBytes)) {
+                                throw IOException("Selected archive entry is not a supported image")
+                            }
+                            selectedBytes = pageOutput
                         }
-                    }
-                    zip.closeEntry()
-
-                    if (format != null && hasSignature(format, header, headerBytes)) {
-                        pageCount++
-                        if (pageCount > limits.maxPages) {
-                            throw ComicArchiveLimitExceededException("Archive contains too many comic pages")
-                        }
-                    }
-
-                    if (selected) {
-                        val pageOutput = output
-                            ?: throw IOException("Selected archive page could not be read")
-                        if (entrySize != page.sizeBytes || outputOffset != pageOutput.size) {
-                            throw IOException("Selected archive page size changed")
-                        }
-                        if (format == null || !hasSignature(format, header, headerBytes)) {
-                            throw IOException("Selected archive entry is not a supported image")
-                        }
-                        selectedBytes = pageOutput
                     }
                 }
+                // Validate the complete source length after the ZIP stream ends.
+                drainRemainingBytes(boundedInput)
             }
-            // Validate the complete source length after the ZIP stream ends.
-            drainRemainingBytes(boundedInput)
-        }
 
-        return selectedBytes
-            ?: throw IOException("Selected comic page was not found in the archive")
+            val result = selectedBytes
+                ?: throw IOException("Selected comic page was not found in the archive")
+            // Transfer ownership only after the entire archive has passed validation.
+            selectedBufferTransferred = true
+            return result
+        } finally {
+            // Inflated page chunks and signature bytes are transient too.
+            buffer.fill(0)
+            header.fill(0)
+            if (!selectedBufferTransferred) {
+                selectedBuffer?.fill(0)
+            }
+        }
     }
 
     private fun drainRemainingBytes(input: InputStream) {

@@ -35,6 +35,19 @@ internal class CancellationAwareArchiveInputStream(
 }
 
 /**
+ * Runs an archive-page decode action while guaranteeing that the encoded page
+ * is cleared whether decoding succeeds, throws, or is cancelled.
+ */
+internal inline fun <T> withClearedArchivePageBytes(
+    encoded: ByteArray,
+    action: (ByteArray) -> T
+): T = try {
+    action(encoded)
+} finally {
+    encoded.fill(0)
+}
+
+/**
  * Ephemeral archive index and page decoder; no URI grant is persisted and no entry is extracted.
  */
 internal object ComicArchiveSessionImporter {
@@ -80,10 +93,13 @@ internal object ComicArchiveSessionImporter {
 
         var decoded: Bitmap? = null
         try {
-            decoded = ImageSessionImporter.decodeEncodedBytes(encoded)
-            currentCoroutineContext().ensureActive()
-            onDecoded(decoded)
-            decoded
+            withClearedArchivePageBytes(encoded) { pageBytes ->
+                val bitmap = ImageSessionImporter.decodeEncodedBytes(pageBytes)
+                decoded = bitmap
+                currentCoroutineContext().ensureActive()
+                onDecoded(bitmap)
+                bitmap
+            }
         } catch (cancelled: CancellationException) {
             decoded?.let { if (!it.isRecycled) it.recycle() }
             throw cancelled
@@ -93,9 +109,6 @@ internal object ComicArchiveSessionImporter {
         } catch (failure: Exception) {
             decoded?.let { if (!it.isRecycled) it.recycle() }
             throw failure
-        } finally {
-            // Encoded page contents are transient and cleared immediately after decode.
-            encoded.fill(0)
         }
     }
 
