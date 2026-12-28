@@ -4,9 +4,11 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import kotlin.random.Random
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,6 +32,78 @@ class ComicArchiveZipReaderTest {
                     ByteArrayInputStream(archive),
                     index.pages[pageIndex]
                 )
+            )
+        }
+    }
+
+    @Test
+    fun generatedArchiveIndexesRespectExactAndOneUnderResourceLimits() {
+        val random = Random(0xA2C41)
+
+        repeat(120) { sample ->
+            val pages = List(random.nextInt(2, 8)) { page ->
+                "volume-$sample/chapter-page-$page.png" to
+                    pngFixture(random.nextInt(20, 250))
+            }
+            val archive = createArchive(*pages.toTypedArray())
+            val archiveBytes = archive.size.toLong()
+            val pageCount = pages.size
+            val totalUncompressedBytes = pages.sumOf { it.second.size.toLong() }
+            val largestEntryBytes = pages.maxOf { it.second.size.toLong() }
+            val longestEntryName = pages.maxOf { it.first.length }
+
+            val exactLimits = ComicArchiveLimits(
+                maxArchiveBytes = archiveBytes,
+                maxEntries = pageCount,
+                maxPages = pageCount,
+                maxEntryBytes = largestEntryBytes,
+                maxTotalUncompressedBytes = totalUncompressedBytes,
+                maxEntryNameCharacters = longestEntryName
+            )
+            val exactIndex = ComicArchiveZipReader.index(
+                ByteArrayInputStream(archive),
+                exactLimits
+            )
+
+            assertEquals("sample=$sample page count at exact limits", pageCount, exactIndex.pages.size)
+            assertEquals(
+                "sample=$sample total expanded bytes at exact limits",
+                totalUncompressedBytes,
+                exactIndex.totalUncompressedBytes
+            )
+
+            fun assertRejected(label: String, limits: ComicArchiveLimits) {
+                assertThrows(
+                    "sample=$sample $label one-under boundary",
+                    ComicArchiveLimitExceededException::class.java
+                ) {
+                    ComicArchiveZipReader.index(ByteArrayInputStream(archive), limits)
+                }
+            }
+
+            assertRejected(
+                "compressed archive bytes",
+                exactLimits.copy(maxArchiveBytes = archiveBytes - 1L)
+            )
+            assertRejected(
+                "entry count",
+                exactLimits.copy(maxEntries = pageCount - 1)
+            )
+            assertRejected(
+                "page count",
+                exactLimits.copy(maxPages = pageCount - 1)
+            )
+            assertRejected(
+                "expanded entry bytes",
+                exactLimits.copy(maxEntryBytes = largestEntryBytes - 1L)
+            )
+            assertRejected(
+                "total expanded bytes",
+                exactLimits.copy(maxTotalUncompressedBytes = totalUncompressedBytes - 1L)
+            )
+            assertRejected(
+                "entry-name characters",
+                exactLimits.copy(maxEntryNameCharacters = longestEntryName - 1)
             )
         }
     }
