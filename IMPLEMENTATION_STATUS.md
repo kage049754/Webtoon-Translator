@@ -1477,3 +1477,15 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - The follow-up wraps each entry's signature header and decompression buffer in `try/finally`; it also clears the trailing-data drain buffer in `finally`. The default production entry point uses the same path.
 - Tests inject scratch buffers and observe byte counts so success and cancellation paths can assert that every allocated buffer was zeroed. No archive limits, indexing order, or persisted data contract changes.
 - CI pending; this branch is independent of the active archive-page-retirement milestone run.
+
+
+## ARISE — Android SAF archive-import lifecycle tests — 2026-12-28
+
+- Branch: `test/irisora-archive-importer-android`, based on archive index byte-retirement commit `2137dd8404bd4a8877d08dd2475fd2c8cef61721`.
+- Extended the instrumentation-only `FakeSafDocumentsProvider` to serve a synthetic ZIP/CBZ document through `ContentResolver.openInputStream`, including display-name/MIME metadata and provider-side byte snapshot clearing after the writer closes and during reset.
+- Added `ComicArchiveSessionImporterAndroidTest` for the production archive importer:
+  - index and decode a synthetic CBZ page through the SAF provider and verify the same live Bitmap is transferred to the registered owner;
+  - force owner-registration callback failure and verify the decoded Bitmap is recycled;
+  - cancel after pending-owner registration but before dispatcher delivery, then verify the pending owner retires the undelivered Bitmap.
+- JVM tests separately verify archive selected-page buffers, inflate scratch, signature headers, drain buffers, and encoded page bytes are zeroed at success/failure/cancellation boundaries.
+- CI pending. Remaining: provider-level cancellation while the archive stream is blocked before page decode and explicit provider-side byte snapshot verification.

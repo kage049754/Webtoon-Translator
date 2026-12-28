@@ -62,6 +62,9 @@ public final class FakeSafDocumentsProvider extends ContentProvider {
     private static volatile Uri lastQueryUri;
     private static volatile byte[] imageBytes = new byte[0];
     private static volatile String imageMimeType = "image/png";
+    private static volatile byte[] archiveBytes = new byte[0];
+    private static volatile String archiveMimeType = "application/vnd.comicbook+zip";
+    private static volatile String archiveDisplayName = "fixture.cbz";
     private static volatile CountDownLatch queryStarted = new CountDownLatch(1);
     private static volatile CountDownLatch cancellationObserved = new CountDownLatch(1);
 
@@ -153,7 +156,8 @@ public final class FakeSafDocumentsProvider extends ContentProvider {
         Object[] values = new Object[columns.length];
         for (int index = 0; index < columns.length; index++) {
             if (DocumentsContract.Document.COLUMN_DISPLAY_NAME.equals(columns[index])) {
-                values[index] = ROOT_NAME;
+                values[index] = "archive".equals(uri.getLastPathSegment())
+                        ? archiveDisplayName : ROOT_NAME;
             }
         }
         cursor.addRow(values);
@@ -166,6 +170,15 @@ public final class FakeSafDocumentsProvider extends ContentProvider {
             byte[] incoming = extras == null ? null : extras.getByteArray("image_bytes");
             imageBytes = incoming == null ? new byte[0] : incoming.clone();
             imageMimeType = arg == null ? "image/png" : arg;
+            return new Bundle();
+        }
+        if ("configure_archive".equals(method)) {
+            byte[] incoming = extras == null ? null : extras.getByteArray("archive_bytes");
+            archiveBytes = incoming == null ? new byte[0] : incoming.clone();
+            archiveDisplayName = arg == null ? "fixture.cbz" : arg;
+            String requestedMimeType = extras == null ? null : extras.getString("archive_mime_type");
+            archiveMimeType = requestedMimeType == null
+                    ? "application/vnd.comicbook+zip" : requestedMimeType;
             return new Bundle();
         }
         if ("reset".equals(method)) {
@@ -235,6 +248,10 @@ public final class FakeSafDocumentsProvider extends ContentProvider {
         java.util.Arrays.fill(imageBytes, (byte) 0);
         imageBytes = new byte[0];
         imageMimeType = "image/png";
+        java.util.Arrays.fill(archiveBytes, (byte) 0);
+        archiveBytes = new byte[0];
+        archiveMimeType = "application/vnd.comicbook+zip";
+        archiveDisplayName = "fixture.cbz";
         mode = Mode.NORMAL;
         rows = Collections.emptyList();
         lastQueryUri = null;
@@ -245,15 +262,17 @@ public final class FakeSafDocumentsProvider extends ContentProvider {
     @Override
     public String getType(Uri uri) {
         if ("image".equals(uri.getLastPathSegment())) return imageMimeType;
+        if ("archive".equals(uri.getLastPathSegment())) return archiveMimeType;
         return "vnd.android.document/directory";
     }
 
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-        if (!"image".equals(uri.getLastPathSegment()) || !"r".equals(mode)) {
-            throw new FileNotFoundException("Unknown read-only test document");
-        }
-        final byte[] snapshot = imageBytes.clone();
+        if (!"r".equals(mode)) throw new FileNotFoundException("Unknown read-only test document");
+        final byte[] snapshot;
+        if ("image".equals(uri.getLastPathSegment())) snapshot = imageBytes.clone();
+        else if ("archive".equals(uri.getLastPathSegment())) snapshot = archiveBytes.clone();
+        else throw new FileNotFoundException("Unknown read-only test document");
         try {
             ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
             Thread writer = new Thread(() -> {
@@ -264,7 +283,7 @@ public final class FakeSafDocumentsProvider extends ContentProvider {
                 } finally {
                     java.util.Arrays.fill(snapshot, (byte) 0);
                 }
-            }, "fake-saf-image-writer");
+            }, "fake-saf-document-writer");
             writer.start();
             return pipe[0];
         } catch (IOException failure) {

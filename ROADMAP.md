@@ -226,7 +226,8 @@ Always fix regressions and security/lifecycle issues before adding major feature
 
 - [x] Add Android instrumentation around `ImageSessionImporter` ownership transfer, cancellation at the dispatcher return boundary, EXIF fallback, and bitmap recycling (PR #76 merged as `7a54398cf73d248acdb48869692f05705740f0f5`; push run #1050 and PR run #1051 passed fast validation and Android 14; PR report artifact `17658599466`: 39 tests, 0 failures/errors/skips).
 - [x] Add a controllable SAF test provider for `LocalFolderSessionImporter`: missing columns, null cursor, provider exception, 500/501 entries, cancellation signal, nested document URI, and no persisted grant.
-- [ ] Complete archive-importer cancellation instrumentation before/after decode and verify encoded page bytes are cleared on success, failure, and cancellation.
+- [x] Add Android SAF-provider coverage for the real ZIP/CBZ importer: index/decode a synthetic archive page; verify successful Bitmap ownership transfer, Bitmap recycling after owner-registration failure, and pending-owner retirement after cancellation between registration and delivery. JVM tests separately verify encoded page byte-array clearing after decode success/failure/cancellation.
+- [ ] Add provider-level cancellation while the archive input stream is blocked before page decode and verify the provider-side byte snapshot is zeroed after close.
 - [ ] Clear archive indexing/decompression scratch buffers on success, failure and cancellation.
   - [ ] Ensure each per-entry inflate buffer, 12-byte signature header, and trailing-data drain buffer is zeroed in `finally`; add success and cancellation tests.
   - [x] Clear the inflated ZIP scratch buffer, signature header, and selected-page output buffer whenever reading/validation fails or is cancelled before ownership transfer; JVM tests observe bytes copied before limit failure/cancellation and verify the buffers are zeroed.
