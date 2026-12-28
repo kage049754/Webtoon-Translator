@@ -1395,3 +1395,65 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Also outstanding: physical MediaProjection system Stop/lock/unlock/process-death matrix, OEM picker/provider interoperability, real-device studio/archive cancellation and memory behavior, TalkBack announcements, tablet/foldable/cutout/IME verification, textured-artwork inpainting, production signing, and first production-signed release.
 - This documentation batch corrects `ARCHITECTURE.md`, `README.md`, `TESTING.md`, and the benchmark/local-folder entries in `ROADMAP.md`; it records the #1154 evidence here. No production app code or retention behavior is changed.
 - Exact next action after this documentation commit: inspect the new push workflow for this exact head; wait for terminal fast validation and Android 16 instrumentation; inspect job logs and report artifacts; repair and rerun if a real failure appears. The APK job is not expected for this documentation-only batch. Then proceed to the next device-independent, high-priority roadmap item while physical-only checks remain clearly blocked on hardware access.
+
+
+## ARISE — repository audit, generated boundary tests, and CI closure — 2026-12-28
+
+### Integration state
+
+- Repository: `kage049754/Webtoon-Translator`; product: IRISORA.
+- Canonical instructions reread in full: `GODHOOD.md` (150 lines) and `ARISE.md` (82 lines). Project checkpoint and roadmap were reread before this documentation update.
+- Active integration branch: `improve/irisora-overlay-polish`.
+- Documentation correction commit: `1caa50277be3ac7206db807315fe14624c014ce1`.
+- Generated HTTP-response property commit: `efa4896bf1a42ec9d05183e5eb0c50dc47b548d4`.
+- Generated ZIP/CBZ resource-limit property commit: `c27c9368740f7490d654e2ad8fbed11bcb659d5a`.
+- The two test commits are a linear descendant of the documentation commit. The integration branch was fast-forwarded without force from `1caa50277be3ac7206db807315fe14624c014ce1` to `c27c9368740f7490d654e2ad8fbed11bcb659d5a`. No user changes were overwritten.
+- Complete audit inventory: 152 tracked blobs — 64 production Kotlin files, 51 JVM test files, 11 Android instrumentation blobs (including the instrumentation manifest), and 26 build/configuration/documentation/resource files. The initial full recursive Git tree was not truncated.
+- Code and documentation audit findings have already been corrected by the documentation commit: API 36/Android 16 is current, and ZIP/CBZ batch and SAF folder browsing are implemented in the zero-retention Image Translation Studio. The dedicated persistent reader/library remains a separate planned feature.
+
+### Workflow #1155 — documentation correction commit
+
+- Run ID: `52325115017`; URL: https://github.com/kage049754/Webtoon-Translator/actions/runs/52325115017
+- Commit: `1caa50277be3ac7206db807315fe14624c014ce1`; branch: `improve/irisora-overlay-polish`.
+- Terminal result: **success**.
+- Fast validation job `161829489658`: success — Gradle retry-helper tests, `testDebugUnitTest`, and zero-retention guard passed (64 production Kotlin files and 21 reviewed settings keys).
+- Android 16 instrumentation job `161831017344`: success — all **45 tests passed**, 0 failures, 0 errors, 0 skipped. Connected test log reported `BUILD SUCCESSFUL in 4m 44s`.
+- APK job `161835292234`: skipped by the milestone condition; documentation-only changes did not request an APK.
+- Report artifact ID `18062467858`, size 264,398 bytes, SHA-256 `ef6bf0908ac7edb15e38c4926c53af95039a1558dad2944d83dde2b49d717019`. Downloaded ZIP checksum matched GitHub's artifact digest. Extracted JUnit XML: 45 tests, 0 failures, 0 errors, 0 skipped.
+
+### Workflow #1157 — generated HTTP response boundaries
+
+- Run ID: `52325505270`; URL: https://github.com/kage049754/Webtoon-Translator/actions/runs/52325505270
+- Commit: `efa4896bf1a42ec9d05183e5eb0c50dc47b548d4`; branch: `test/irisora-http-response-boundaries`.
+- Terminal result: **success**.
+- Added `generatedHttpResponsesRespectExactUtf8ByteLimitsAcrossShortReads`: 300 deterministic generated inputs across Latin, CJK, Hangul, and emoji code points, randomized short-read chunks, exact UTF-8 byte-boundary round trips, and rejection of oversized responses after at most one byte beyond the configured response cap.
+- Fast validation job `161830868400`: success — retry-helper tests passed, `testDebugUnitTest` completed successfully, and zero-retention guard passed (64 Kotlin files / 21 keys). This confirms the generated HTTP property test compiled and passed.
+- Android 16 instrumentation job `161832308554`: success — **45/45 tests**, 0 failures, 0 errors, 0 skipped; `BUILD SUCCESSFUL in 4m 14s`.
+- APK job `161836438540`: skipped; test-only change.
+- Report artifact ID `18061439801`, size 235,567 bytes, SHA-256 `58beedc7dacb7b54d1d7586a333691bb35c8fa0c4b425566247537059e6ca9d5`. Downloaded ZIP checksum matched GitHub's artifact digest. JUnit XML: 45 tests, 0 failures, 0 errors, 0 skipped.
+
+### Workflow #1159 — generated ZIP/CBZ archive resource limits
+
+- Run ID: `52327059879`; URL: https://github.com/kage049754/Webtoon-Translator/actions/runs/52327059879
+- Commit: `c27c9368740f7490d654e2ad8fbed11bcb659d5a`; branch: `test/irisora-archive-boundaries`.
+- Terminal result: **success**.
+- Added `generatedArchiveIndexesRespectExactAndOneUnderResourceLimits`: 120 deterministic in-memory ZIP fixtures. Each archive verifies acceptance at exact resource limits and rejection one under the boundary for compressed archive bytes, entry count, page count, per-entry expanded bytes, total expanded bytes, and entry-name characters.
+- Fast validation job `161836211942`: success — retry-helper tests passed, `testDebugUnitTest` completed successfully, and zero-retention guard passed (64 Kotlin files / 21 keys). This confirms both the 120 archive property cases and the earlier HTTP property cases passed in the same JVM suite.
+- Android 16 instrumentation job `161837544138`: success — **45/45 tests**, 0 failures, 0 errors, 0 skipped; `BUILD SUCCESSFUL in 5m 4s`.
+- APK job `161841896164`: skipped; test-only change.
+- Report artifact ID `18065195393`, size 251,836 bytes, SHA-256 `ae8f13c31223a551d89b61ebea7ece867d609cc9408259e4306be75951d25ed3`. Downloaded ZIP checksum matched GitHub's artifact digest. JUnit XML: 45 tests, 0 failures, 0 errors, 0 skipped.
+- Superseded intermediate runs #1156 / ID `52325477862` and #1158 / ID `52327033233` were cancelled by later commits on their respective branches; they are not considered failed checks. The final commits and their terminal workflows #1157 and #1159 passed.
+
+### Build and APK state
+
+- No production app code changed in the documentation and generated-test batches.
+- APK jobs #1155, #1157, and #1159 were correctly skipped; no new APK is claimed for these commits.
+- The last separately verified phone APK remains run #1150 artifact `17984603383`, built from `a74633284a6b2936918d5bbeb7eb553e39c16031`, SHA-256 `160bf35d7e0e0453a41983a30b41047989e32985b11251c86ba36ea24a450d0f`. It is an ARM64 debug-signed test candidate, not a production-signed release.
+
+### Remaining work and next action
+
+- The broader generated-test roadmap item remains open for OCR script/language consensus properties and coroutine cancellation interleavings; only the HTTP response and ZIP/CBZ resource-limit sub-items are now complete.
+- Next device-independent task: add seeded properties for OCR script/language consensus and cancellation boundaries, based on the existing pure policy APIs. Preserve ambiguity semantics for Han-only/mixed-script inputs and ensure cancellation is never converted into an ordinary empty result. Review the generated cases against existing tests before adding new ones; avoid duplicating coverage without value.
+- Physical-device verification remains open: real multilingual comic accuracy, low/mid/high-tier latency, memory and battery, MediaProjection system Stop/lock/unlock/process-death, OEM document providers, TalkBack, tablet/foldable/cutout/IME, and large-archive device behavior. Emulator evidence does not satisfy these checks.
+- Textured-artwork inpainting, dedicated reader/library, production signing, and first production-signed release are also still outstanding.
+- No user comic content was added to fixtures or CI artifacts. The new generated tests use synthetic in-memory data only.
