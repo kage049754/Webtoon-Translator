@@ -1468,3 +1468,12 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - The actual archive decode path now uses `withClearedArchivePageBytes`, which clears encoded PNG/JPEG/WebP bytes after decode action success, decoder exception, or coroutine cancellation; existing bitmap recycling remains in the corresponding exception handling.
 - Regression tests cover: successful no-copy ownership transfer; selected output cleared after a later-entry size-limit failure, after confirming bytes were copied; selected output cleared after cancellation, after confirming bytes were copied; and encoded bytes cleared after success/failure/cancellation.
 - This is a zero-retention hardening change, not an intentional change to archive support or translation behavior. Android SAF provider instrumentation for cancellation before decode and after bitmap ownership registration remains open and will be added after the JVM results.
+
+
+## ARISE — archive-index scratch-buffer retirement — 2026-12-28
+
+- Follow-up branch: `fix/irisora-archive-index-buffer-retirement`, based on archive page-byte cleanup commit `668a513cd0be288792cab0b598799c887d4ff14b`.
+- Source review found that `ComicArchiveZipReader.index` also inflates every archive entry into per-entry scratch buffers and copies image-signature bytes into a 12-byte header. Those arrays had no explicit cleanup on success, limit failure, or cancellation. `drainRemainingBytes` also used a transient buffer without clearing it.
+- The follow-up wraps each entry's signature header and decompression buffer in `try/finally`; it also clears the trailing-data drain buffer in `finally`. The default production entry point uses the same path.
+- Tests inject scratch buffers and observe byte counts so success and cancellation paths can assert that every allocated buffer was zeroed. No archive limits, indexing order, or persisted data contract changes.
+- CI pending; this branch is independent of the active archive-page-retirement milestone run.

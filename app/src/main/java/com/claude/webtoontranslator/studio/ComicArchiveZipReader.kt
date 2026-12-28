@@ -94,6 +94,23 @@ internal object ComicArchiveZipReader {
     fun index(
         input: InputStream,
         limits: ComicArchiveLimits = ComicArchiveLimits()
+    ): ComicArchiveIndex = index(
+        input = input,
+        limits = limits,
+        allocateScratchBuffer = { size -> ByteArray(size) },
+        onScratchBytesRead = { _, _ -> }
+    )
+
+    /**
+     * The scratch allocator and read observer keep transient-byte retirement testable.
+     * Production callers use the default overload above.
+     */
+    @Throws(IOException::class)
+    internal fun index(
+        input: InputStream,
+        limits: ComicArchiveLimits,
+        allocateScratchBuffer: (Int) -> ByteArray,
+        onScratchBytesRead: (ByteArray, Int) -> Unit
     ): ComicArchiveIndex {
         val pages = mutableListOf<ComicArchivePage>()
         var entryOrdinal = 0
@@ -113,55 +130,67 @@ internal object ComicArchiveZipReader {
                     }
 
                     val format = if (entry.isDirectory) null else formatForName(entry.name)
-                    val header = ByteArray(12)
-                    var headerBytes = 0
-                    var entrySize = 0L
-                    val buffer = ByteArray(BUFFER_SIZE)
-
-                    while (true) {
-                        val count = zip.read(buffer)
-                        if (count < 0) break
-                        if (count == 0) continue
-
-                        entrySize = checkedAddWithinLimit(
-                            entrySize,
-                            count.toLong(),
-                            limits.maxEntryBytes,
-                            "An archive entry exceeds the page-size safety limit"
-                        )
-                        totalUncompressedBytes = checkedAddWithinLimit(
-                            totalUncompressedBytes,
-                            count.toLong(),
-                            limits.maxTotalUncompressedBytes,
-                            "Archive expands beyond the total uncompressed-size limit"
-                        )
-
-                        if (headerBytes < header.size) {
-                            val copyCount = minOf(count, header.size - headerBytes)
-                            System.arraycopy(buffer, 0, header, headerBytes, copyCount)
-                            headerBytes += copyCount
+                    val header = allocateScratchBuffer(12)
+                    var buffer: ByteArray? = null
+                    try {
+                        require(header.size == 12) { "Archive signature buffer has an unexpected size" }
+                        val scratch = allocateScratchBuffer(BUFFER_SIZE)
+                        buffer = scratch
+                        require(scratch.size == BUFFER_SIZE) {
+                            "Archive scratch buffer has an unexpected size"
                         }
-                    }
-                    zip.closeEntry()
+                        var headerBytes = 0
+                        var entrySize = 0L
 
-                    if (format != null && hasSignature(format, header, headerBytes)) {
-                        pages += ComicArchivePage(
-                            entryOrdinal = ordinal,
-                            entryName = entry.name,
-                            displayName = safeDisplayName(entry.name),
-                            sizeBytes = entrySize,
-                            format = format
-                        )
-                        if (pages.size > limits.maxPages) {
-                            throw ComicArchiveLimitExceededException("Archive contains too many comic pages")
+                        while (true) {
+                            val count = zip.read(scratch)
+                            if (count < 0) break
+                            if (count == 0) continue
+                            onScratchBytesRead(scratch, count)
+
+                            entrySize = checkedAddWithinLimit(
+                                entrySize,
+                                count.toLong(),
+                                limits.maxEntryBytes,
+                                "An archive entry exceeds the page-size safety limit"
+                            )
+                            totalUncompressedBytes = checkedAddWithinLimit(
+                                totalUncompressedBytes,
+                                count.toLong(),
+                                limits.maxTotalUncompressedBytes,
+                                "Archive expands beyond the total uncompressed-size limit"
+                            )
+
+                            if (headerBytes < header.size) {
+                                val copyCount = minOf(count, header.size - headerBytes)
+                                System.arraycopy(scratch, 0, header, headerBytes, copyCount)
+                                headerBytes += copyCount
+                            }
                         }
+                        zip.closeEntry()
+
+                        if (format != null && hasSignature(format, header, headerBytes)) {
+                            pages += ComicArchivePage(
+                                entryOrdinal = ordinal,
+                                entryName = entry.name,
+                                displayName = safeDisplayName(entry.name),
+                                sizeBytes = entrySize,
+                                format = format
+                            )
+                            if (pages.size > limits.maxPages) {
+                                throw ComicArchiveLimitExceededException("Archive contains too many comic pages")
+                            }
+                        }
+                    } finally {
+                        buffer?.fill(0)
+                        header.fill(0)
                     }
                 }
             }
             // ZipInputStream stops at the central-directory signature. Drain
             // the remaining source bytes too, so trailing/central-directory data
             // is included in the compressed archive-size limit.
-            drainRemainingBytes(boundedInput)
+            drainRemainingBytes(boundedInput, allocateScratchBuffer)
         }
 
         return ComicArchiveIndex(
@@ -332,12 +361,20 @@ internal object ComicArchiveZipReader {
         }
     }
 
-    private fun drainRemainingBytes(input: InputStream) {
-        val buffer = ByteArray(BUFFER_SIZE)
-        while (true) {
-            val count = input.read(buffer)
-            if (count < 0) return
-            if (count == 0) continue
+    private fun drainRemainingBytes(
+        input: InputStream,
+        allocateScratchBuffer: (Int) -> ByteArray
+    ) {
+        val buffer = allocateScratchBuffer(BUFFER_SIZE)
+        try {
+            require(buffer.size == BUFFER_SIZE) { "Archive drain buffer has an unexpected size" }
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) return
+                if (count == 0) continue
+            }
+        } finally {
+            buffer.fill(0)
         }
     }
 

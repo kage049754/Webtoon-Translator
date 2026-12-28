@@ -139,6 +139,56 @@ class ComicArchiveZipReaderTest {
     }
 
     @Test
+    fun clearsIndexScratchBuffersAfterSuccessfulArchiveIndexing() {
+        val archive = createArchive(
+            "page.png" to pngFixture(64),
+            "notes.txt" to "ephemeral archive text".toByteArray()
+        )
+        val allocated = mutableListOf<ByteArray>()
+
+        val index = ComicArchiveZipReader.index(
+            input = ByteArrayInputStream(archive),
+            limits = ComicArchiveLimits(),
+            allocateScratchBuffer = { size -> ByteArray(size).also(allocated::add) },
+            onScratchBytesRead = { _, _ -> }
+        )
+
+        assertEquals(1, index.pages.size)
+        assertTrue("Entry, signature, and trailing-data scratch buffers were observed", allocated.size >= 5)
+        assertTrue(
+            "All archive-index scratch buffers must be cleared on success",
+            allocated.all { bytes -> bytes.all { it == 0.toByte() } }
+        )
+    }
+
+    @Test
+    fun clearsIndexScratchBuffersWhenArchiveScanIsCancelled() {
+        val archive = createArchive("page.png" to pngFixture(128))
+        val job = Job()
+        val allocated = mutableListOf<ByteArray>()
+        var copiedBytes = 0
+
+        assertThrows(CancellationException::class.java) {
+            ComicArchiveZipReader.index(
+                input = CancellationAwareArchiveInputStream(ByteArrayInputStream(archive), job),
+                limits = ComicArchiveLimits(),
+                allocateScratchBuffer = { size -> ByteArray(size).also(allocated::add) },
+                onScratchBytesRead = { _, count ->
+                    copiedBytes += count
+                    job.cancel()
+                }
+            )
+        }
+
+        assertTrue("Cancellation occurs after archive bytes have been inflated", copiedBytes > 0)
+        assertTrue("Index scratch buffers were allocated before cancellation", allocated.isNotEmpty())
+        assertTrue(
+            "All archive-index scratch buffers must be cleared after cancellation",
+            allocated.all { bytes -> bytes.all { it == 0.toByte() } }
+        )
+    }
+
+    @Test
     fun readPageReturnsOnlyTheRequestedPageBytes() {
         val first = jpegFixture(20)
         val second = pngFixture(24)
