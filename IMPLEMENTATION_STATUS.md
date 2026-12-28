@@ -1465,3 +1465,10 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Exact failing test: `GeneratedPolicyInvariantTest.generatedUnicodeScriptClassificationPreservesPriorityAndAmbiguity`, assertion at line 471; 281 JVM tests completed, 1 failed. Android instrumentation and APK jobs were skipped because fast validation failed.
 - Root cause: the generated fixture treated U+093F (DEVANAGARI VOWEL SIGN I) as a letter when computing the expected Han-dominance ratio. The production policy correctly counts `Char.isLetter()`; U+093F is a combining mark/non-spacing mark and must not be included in the expected letter count. This was a test oracle defect, not a production source defect.
 - Correction in progress on `test/irisora-ocr-consensus-properties`: use U+0915 and U+0928, both Devanagari letters, as generated samples. Production OCR/language code remains unchanged. Replacement workflow must pass fast validation and Android 16 before integrating.
+
+
+### Cancellation interleaving test rebased on corrected OCR fixtures — 2026-12-28
+
+- Initial cancellation branch `test/irisora-cancellation-interleavings`, commit `9a1f0b73c34ed62b5162bb7d553bffc5caa48b2a`, used the pre-correction OCR base `a88f9c1611883f3060a1f121b7b8afbd0d394d49`. Its CI run #1165 / ID `52330749653` is not considered verification of the cancellation test in isolation because the shared JVM suite also contains the known failing Devanagari fixture from OCR attempt #1163.
+- To ensure the cancellation test is validated with the corrected suite, its test file is being reapplied unchanged to `test/irisora-cancellation-interleavings-fixed`, based on corrected commit `98cf757267a715a534cec8163fc51376d1744492`. This branch will produce a new independent CI result.
+- Acceptance: 120 deterministic iterations (40 completion-first, 40 cancel-first, 40 barrier-synchronized races), native Task always completes and is not cancelled by coroutine cancellation, and cancelled callers remain cancelled after native-task cleanup.
