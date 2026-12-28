@@ -165,9 +165,9 @@ class MultilingualOcrFixtureTest {
             val bitmap = renderFixture(text)
             val manager = TextRecognitionManager()
             try {
-                fun scan(mode: String): Long {
+                suspend fun scan(mode: String): Long {
                     val startedAt = SystemClock.elapsedRealtime()
-                    val blocks = runBlocking { manager.recognize(bitmap, performanceMode = mode) }
+                    val blocks = manager.recognize(bitmap, performanceMode = mode)
                     val elapsedMs = SystemClock.elapsedRealtime() - startedAt
                     assertTrue("OCR returned no regions for fixture=" + fixtureName + " mode=" + mode, blocks.isNotEmpty())
                     return elapsedMs
