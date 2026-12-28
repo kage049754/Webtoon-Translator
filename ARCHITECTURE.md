@@ -1,126 +1,133 @@
 # IRISORA Architecture and Data Flows
 
-This document describes the implementation currently present in the Android app. It is not a claim that every planned roadmap feature exists.
+This document describes the implementation present on the active Android development branch. It distinguishes implemented behavior from physical-device and product-level verification that remains outstanding.
 
 ## Platform and build
 
 - Android application written in Kotlin with Jetpack Compose and Material 3.
-- Minimum Android version: API 24. Compile/target SDK: 34.
+- Minimum Android version: API 24.
+- Compile SDK and target SDK: API 36 (Android 16).
 - Java/Kotlin bytecode target: 17.
-- Main libraries: AndroidX Activity/Core/Lifecycle, Preferences DataStore, Kotlin coroutines, and Google ML Kit.
+- Build toolchain: Android Gradle Plugin 8.9.1, Kotlin 2.2.21, Compose compiler plugin 2.2.21, and Gradle 8.11.1 in CI.
+- Main libraries: AndroidX Activity/Core/Lifecycle, Preferences DataStore, Kotlin coroutines, AndroidX Compose, and Google ML Kit.
 - The app has one launcher activity (`MainActivity`) and one non-exported foreground service (`OverlayService`).
 
 ## Main components
 
 | Component | Responsibility |
 |---|---|
-| `MainActivity` / `MainScreen` | Settings and consent UI; requests overlay, notification, and screen-capture permissions; starts the overlay service. |
-| `OverlayService` | Owns the floating control, scan-area selection, translation session state, foreground notification, and visible translated overlay. |
-| `ScreenCaptureManager` | Creates a MediaProjection virtual display and ImageReader, tracks default-display rotation/density and Android 14 captured-app-window size changes, then copies one current frame into a bitmap for OCR. |
-| `TextRecognitionManager` | Lazily creates ML Kit Latin, Korean, Japanese, and Chinese recognizers through a two-request concurrency gate; Fast mode retires unneeded Japanese/Korean clients after script detection and recreates them only when fallback requires them. |
-| `TranslationManager` | Uses distinctive-script detection first, lazily creates ML Kit language identification only when needed for ambiguous/Latin text, then uses installed on-device translation models. |
-| `OfflineLanguageModelManager` | Lists, installs, and removes supported ML Kit source-language model packs. |
-| `OnlineTranslationManager` | Lazily creates ML Kit language identification when online translation is used and submits bounded UTF-8 OCR chunks to the keyless MyMemory endpoint with bounded response reads. |
-| `GeminiTranslationManager` | Submits bounded OCR text blocks to the configured Gemini model and parses ID-matched translations. |
-| `SettingsDataStore` | Persists app configuration and scan-area coordinates; the Gemini key is encrypted before storage. |
-| `SecureApiKeyStore` | Encrypts the Gemini API key using AES-256-GCM with a non-exportable Android Keystore key. |
+| `MainActivity` / `MainScreen` | Minimal monochrome home UI; settings and provider disclosure; requests overlay and MediaProjection permission; requires a separate per-session approval before starting an online overlay session. Notification permission is optional and can be managed through Settings. |
+| `OverlayService` | Owns the floating control, scan-area selection, overlay translation session, foreground-service lifecycle, and visible translated overlay. |
+| `ScreenCaptureManager` | Owns MediaProjection capture resources, ImageReader and VirtualDisplay; tracks display geometry and captured-content resize callbacks; copies the current frame into a bounded in-memory bitmap. |
+| `TextRecognitionManager` | Lazily creates ML Kit Latin, Korean, Japanese, Chinese, and Devanagari recognizers; applies bounded concurrency, script-aware selection, tiled OCR for long pages, deduplication, region segmentation, and reading order. |
+| `TranslationManager` | Uses distinctive script evidence and confidence-aware page/region language identification, checks installed on-device models, and translates locally. |
+| `OfflineLanguageModelManager` | Lists, installs, and removes supported ML Kit source-language model packs after explicit user action. |
+| `OnlineTranslationManager` | Sends bounded UTF-8 OCR text to the MyMemory provider over HTTPS; request connections are cancellable and response reads are size-limited. |
+| `GeminiTranslationManager` | Optional Gemini text provider. Uses a user-provided key stored encrypted by Android Keystore, bounds request and response sizes, and maps results to request IDs. |
+| `ImageTranslationStudioDialog` | Session-only single-image, ZIP/CBZ archive, and local-folder translation workflow. Supports bounded image import, archive indexing, folder navigation, page navigation, OCR correction, crop, zoom/pan, per-bubble retranslation, terminology overrides, and ephemeral batch progress. |
+| `ComicArchiveSessionImporter` / `ComicArchiveZipReader` | Index supported ZIP/CBZ image entries without extraction; apply archive and expansion limits; read only the selected page into memory. |
+| `ImageSessionImporter` / `LocalFolderSessionImporter` | Decode one selected image to a bounded bitmap or enumerate supported SAF folder entries. Folder access and image bytes remain scoped to the active studio session; no persistable URI grant is taken. |
+| `SettingsDataStore` | Persists configuration only: appearance, OCR mode, language/provider selection, scan-area preferences, and encrypted API-key ciphertext. |
+| `SecureApiKeyStore` | Encrypts the optional Gemini API key using AES-256-GCM with a non-exportable Android Keystore key. |
 
 ## Permission and session startup flow
 
-1. The user chooses offline or online mode in the app. A saved online-mode preference does not grant upload consent.
-2. Starting the overlay requests Android's display-over-other-apps permission if it is not already granted.
-3. On Android 13 and later, the app requests notification permission.
-4. The app launches Android's MediaProjection consent screen. A successful result is passed to the non-exported `OverlayService`.
-5. The service enters foreground mode with the media-projection service type on Android 10 and later, registers projection callbacks, creates the capture pipeline, and only then exposes the ready-to-scan control. Duplicate start commands are rejected while a projection/capture session is active.
-6. If online mode was selected, the app first displays a session-specific disclosure and requires the user to select **Allow for this session**. The consent bit is passed to the service as an intent extra and is not persisted as authorization.
+1. The user chooses Offline or Online mode. A saved Online preference is not upload consent.
+2. Starting the floating overlay requests Android's Display over other apps permission if it is not already granted.
+3. The app requests the required MediaProjection screen-capture consent.
+4. If Online mode was selected, the app first shows a provider-specific disclosure and requires **Allow for this session**. The approval is passed in memory to the service and is not persisted as authorization.
+5. The service promotes itself to a media-projection foreground service, registers projection callbacks, creates the capture pipeline, and only then exposes the ready-to-scan control. Duplicate start requests are rejected while a projection or capture session is active.
+6. Notification permission is optional. Start Overlay does not request it as a prerequisite; the user can enable or manage notifications from Settings.
 
 Declared permissions:
 - `SYSTEM_ALERT_WINDOW`: floating overlay.
 - `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_MEDIA_PROJECTION`: foreground capture service.
-- `POST_NOTIFICATIONS`: foreground-service notification on Android versions that require it.
+- `POST_NOTIFICATIONS`: optional ongoing notification on Android versions that require notification permission.
 - `INTERNET`: optional online translation providers.
 
-The manifest sets `allowBackup=false` and `usesCleartextTraffic=false`. The overlay service is not exported.
+The manifest sets `allowBackup=false`, `usesCleartextTraffic=false`, and `enableOnBackInvokedCallback=true`. The activity is resizeable and handles IME resizing. The overlay service is not exported.
 
-## Translation data flow
+## Floating overlay translation data flow
 
 ### Offline path
 
 1. `ScreenCaptureManager` captures a frame into memory.
-2. `TextRecognitionManager` runs the selected ML Kit recognizers and fallback recognizers when policy requires them.
-3. OCR blocks are sanitized, deduplicated, merged, and sorted.
-4. `TranslationManager` identifies the source language and checks that the required model is installed before translating on-device.
-5. Translated blocks are displayed in the active overlay session.
+2. `TextRecognitionManager` runs the selected ML Kit script recognizers. Long portrait or landscape content is processed as overlapping bounded tiles; boxes are restored to source coordinates and duplicate seam detections are merged.
+3. OCR blocks are sanitized, deduplicated, segmented, and ordered. Kana/Hangul/Devanagari and statistical language evidence are combined without silently turning ambiguous Han-only or mixed-language text into English.
+4. `TranslationManager` checks that the source language is supported and the corresponding offline model is already installed.
+5. Translated blocks are rendered over the original regions. Replacement patches are bounded by neighboring text and view edges. A confidence-aware gradient reconstruction is used for uniform/smooth bubble backgrounds; textured or uncertain artwork falls back conservatively rather than attempting destructive inpainting.
+6. Capture frames, OCR blocks, language samples, and translations are released with the active scan/session.
 
-Offline model packs are downloaded only when the user explicitly installs them from settings; installation currently requires Wi-Fi to avoid unexpected mobile-data usage. The available language catalog intersects ML Kit translation language codes with the scripts supported by the app's current OCR stack: the evaluated Latin-script set plus Chinese, Japanese, and Korean for English output. The Settings screen retrieves the downloaded-model inventory in one model-manager query instead of checking each language serially. Missing models do not trigger automatic downloads or online fallback. Model files are app-managed model resources, not comic-page content; their storage use must remain visible and they must remain removable.
+Offline model packs are installed only after an explicit Settings action; installation currently requires Wi-Fi. The selectable offline source-language catalog intersects available ML Kit translation codes with the scripts supported by the OCR stack. Missing models do not trigger automatic downloads or online fallback. Downloaded model packs are app-managed translation resources, not user comic content; their storage use must remain visible and they must remain removable.
 
 ### Online path
 
-1. The same screen-capture and OCR stages run locally.
-2. `TranslationModePolicy` resolves the requested mode to online only when the current session carries explicit approval; otherwise it resolves to offline.
-3. OCR text—not the captured screenshot—is sent to the selected provider.
-4. Gemini requests are bounded to at most 20 OCR blocks and a 128 KiB serialized request body; response reads are capped at 128 KiB. The keyless MyMemory path chunks text below its documented query byte limit and caps each response at 32 KiB. The consent disclosure warns that MyMemory may also receive text if Gemini returns an unusable result.
+1. The same local capture, OCR, segmentation, and language-identification stages run on-device.
+2. `TranslationModePolicy` resolves the requested mode to Online only when the current overlay session carries explicit approval; otherwise it resolves to Offline.
+3. Only recognized OCR text—not the captured screenshot—is sent to the selected provider.
+4. The MyMemory path splits text into bounded UTF-8 requests and caps response reads. Gemini requests and responses are also size-bounded and use request identifiers to map translations.
 5. Provider-side processing and retention are governed by the provider's terms. IRISORA does not claim control over provider retention.
 
-Online requests use HTTPS endpoints. Do not add image uploads, background uploads, or implicit fallback providers without updating the consent disclosure and tests.
+Online requests use HTTPS. Do not add screenshot uploads, background uploads, or implicit fallback providers without updating the consent disclosure and tests.
+
+## Image Translation Studio data flow
+
+The studio is a separate, session-only workflow and currently translates with installed on-device models:
+
+1. The user selects a single image through Android Photo Picker, a ZIP/CBZ through the system document picker, or a local folder through the Storage Access Framework tree picker.
+2. Image decoding is bounded by edge/pixel limits and keeps the decoded bitmap in memory. EXIF orientation is applied safely; cancellation, callback failures, and allocation failures retire owned bitmaps.
+3. Archive indexing retains bounded page metadata only. It does not extract archive entries to disk or retain all page byte arrays. Only the selected archive page is read and decoded.
+4. Folder browsing enumerates a bounded number of metadata entries, orders names naturally, supports nested directories, and does not call `takePersistableUriPermission`.
+5. The studio recognizes text, fits translated text to OCR regions, and lets the user correct OCR text, crop the page, zoom/pan, adjust text layout, and retranslate an individual bubble. Preferred terminology overrides are session-only.
+6. Sequential ZIP/CBZ batch translation exposes progress and cancellation. It decodes one page at a time and retires each page bitmap before advancing. Cancellation or session dismissal clears partial page results.
+7. Closing the studio discards the active image, OCR text, edits, translations, archive/folder references, and other page-session state.
+
+This is not a persistent library or a full reading-history product. There is no automatic save, export, bookmark, resumable queue, or history feature.
 
 ## Persistent data boundary
 
-The Preferences DataStore named `wt_settings` currently stores configuration values such as:
+The Preferences DataStore named `wt_settings` stores configuration values only:
 - Theme, overlay opacity, font family/style/scale, background style, always-on-top, and auto-hide settings.
-- Translation mode, OCR performance mode, online target language, and online provider selection.
+- Translation mode, OCR performance mode, source-language override, online target language, and provider selection.
 - Scan mode and saved scan-area coordinates.
 - The Gemini API key as encrypted ciphertext.
 
-The API key is encrypted with AES/GCM/NoPadding using a 256-bit Android Keystore key. A migration path converts a legacy plaintext value when the settings screen starts. The plaintext key is exposed to the translation manager only when needed.
+The API key is encrypted with `AES/GCM/NoPadding` using a 256-bit Android Keystore key. Legacy plaintext values are migrated when settings load. The plaintext key is exposed to the provider manager only when needed.
 
 The application contract is **zero-retention for comic content by default**:
-- Captures, imported page content, OCR text, translations, and intermediate page artifacts must remain session-scoped.
-- Do not add content to DataStore, databases, files, app cache, logs, analytics, backups, gallery, history, or cloud storage.
-- Release bitmaps, ImageReader buffers, recognizers, translators, and provider resources on completion, cancellation, failure, projection stop, service destruction, and startup recovery where applicable.
-- Do not add persistent translation history, resumable batch queues, saved glossaries, or per-page metadata.
+- Captures, imported pages, archive page bytes, OCR text, translations, corrections, and intermediate page artifacts remain scoped to the active operation/session.
+- Do not add comic content to DataStore, databases, files, app cache, logs, analytics, backups, gallery, history, or cloud storage.
+- Do not persist URI permissions for the session-only folder/archive workflow.
+- Release bitmaps, encoded page bytes, ImageReader buffers, recognizers, translators, and provider resources on completion, cancellation, failure, projection stop, service destruction, and startup recovery where applicable.
+- Do not add persistent translation history, resumable batch queues, saved glossaries, bookmarks, or per-page metadata.
 
-This boundary is a design and source-review requirement. Static source guards do not prove the behavior of every SDK, Android process-death path, or remote provider.
+The zero-retention CI guard is a source-level regression check. It does not prove SDK-internal behavior, every Android process-death path, or remote provider retention.
 
 ## Lifecycle and resource ownership
 
-- `OverlayService` owns `ScreenCaptureManager` and the active `MediaProjection`.
-- `ScreenCaptureManager` owns its `VirtualDisplay` and `ImageReader`; capture closes the acquired `Image` and recycles temporary padded bitmaps in a `finally` path. Default-display changes and Android 14 onCapturedContentResize events resize the existing virtual display and replace its surface/reader together; a failed reconfiguration rolls back to the previous surface.
-- Projection stop and service destruction must be safe if they race. Cleanup should clear references before calling platform release methods and attempt each resource independently so one exception cannot skip the rest.
-- OCR and translation managers own ML Kit clients and must be closed when the service is destroyed.
-- Coroutine cancellation must propagate; it must not be converted into an ordinary empty OCR/capture result.
-- OCR recognizer work is bounded to two concurrent ML Kit requests. Recognizer clients are created lazily, and Fast mode releases unused Japanese/Korean clients after distinctive script detection; Full coverage remains selectable. Both the floating overlay and Image Translation Studio read the same saved Fast/Full setting. In Fast mode, images larger than 1,920 pixels on the longest edge are downscaled only for the temporary OCR working bitmap; OCR boxes are mapped back to the untouched full-resolution source for overlays and color sampling. Full mode keeps source resolution. New installations default to Fast. These changes are intended to avoid unnecessary native allocations and work, but actual latency and memory improvements remain unmeasured until physical-device profiling.
-- The overlay uses a dedicated area-selection state, rejects repeated starts/selection callbacks, and opens the selector without allocating a screenshot that would immediately be discarded.
+- `OverlayService` owns `ScreenCaptureManager` and the active MediaProjection.
+- `ScreenCaptureManager` owns its VirtualDisplay and ImageReader; capture closes acquired Images and recycles temporary bitmaps in `finally` paths. Display geometry and captured-content resize changes replace the reader/surface and reconfigure the virtual display; a failed reconfiguration attempts to preserve the prior capture surface.
+- Projection stop and service destruction are safe when they race. Cleanup clears references before platform release calls and attempts resources independently so one exception does not skip the remaining cleanup.
+- OCR and translation managers own ML Kit clients. Lazy in-flight resource leases defer native close until active operations release their leases.
+- Coroutine cancellation propagates; it is not converted into an ordinary empty OCR/capture result.
+- OCR recognizer and translation work are bounded by concurrency gates. Fast mode may retire unused Japanese/Korean recognizer clients after distinctive script detection and falls back when the next page's script differs. Unknown, Chinese, and Devanagari cases retain broad recognizer coverage.
+- Fast OCR may downscale the temporary working bitmap for eligible pages; returned bounds are restored to the source image. Oversized long pages use sequential tiles. Full mode retains full source resolution.
+- The studio owns its imported bitmap and native resources for the dialog lifetime. Its bitmap retainer handles in-flight work and defers recycling until leases are released.
+
+## Build and verification
+
+- Fast CI validates retry-helper behavior, JVM unit tests, and the static zero-retention guard.
+- Android 16/API 36 emulator CI executes multilingual OCR, studio import/SAF, accessibility semantics, adaptive layout, and predictive-back instrumentation.
+- The milestone workflow builds and verifies a phone-specific ARM64 APK on manual dispatch, a `v*` tag, or a milestone commit containing `[build-apk]`. A skipped APK job means that run produced no APK.
+- Run #1154 passed fast validation and all 45 Android 16 instrumentation tests. Its report artifact records synthetic fixture timings only; it did not build an APK because the APK gate was not requested.
+- The current benchmark is an emulator/synthetic-fixture baseline, not a real-comic accuracy result or physical-device performance measurement.
 
 ## Current limitations and verification gaps
 
-- The image translation studio, local comic reader, and ephemeral batch workflow are roadmap items, not implemented features.
-- The current app is an overlay-first translator; it does not yet provide a general image-import pipeline.
-- Default-display rotation/density and Android 14 app-window resize handling are implemented and unit-tested, but physical rotation/app-window capture, foldables, overlay clipping, and device-specific behavior still require runtime validation.
-- Static zero-retention checks do not replace runtime inspection of SDK-internal storage, crash/process-death recovery, or provider-side retention.
-- No physical-device verification should be claimed without a recorded device test.
+- There is no dedicated persistent reader/library, saved reading progress, bookmark, export, or history. Session-only image, ZIP/CBZ, and SAF folder workflows are implemented in the studio.
+- Texture-aware inpainting is not implemented. Gradient reconstruction is intentionally conservative and leaves textured or irregular artwork to a transparent fallback.
+- Physical-device OCR accuracy on real manga/webtoon content, low-end memory/latency/battery profiles, picker/provider interoperability, and large-archive cancellation behavior remain to be verified.
+- MediaProjection system Stop, lock/unlock, process death/restart, Android 13–16 OEM behavior, foldables, cutouts, and physical TalkBack behavior still require device testing.
+- The current Android 16 emulator tests do not establish a production-signed release. Stable signing secrets and first production release are not configured/verified.
 
-Update this document whenever permissions, data flows, persistent keys, provider behavior, or resource ownership changes.
-
-## OCR language identification and overlay replacement
-
-- Text is recognized by the installed ML Kit script recognizers; duplicate overlapping lines prefer script-consistent output and higher line confidence when available.
-- Source language is inferred from a bounded page sample (maximum 200 characters) so short speech bubbles can borrow context. Distinctive Kana, Hangul, and Han script signals take priority over statistical language identification.
-- Latin snippets with fewer than 24 letters can use a page-level language hint; longer snippets may be identified independently. Filipino's `fil` language tag is normalized to the provider's `tl` code.
-- Translated replacement patches may expand modestly around the OCR region for readability, but their growth is constrained by neighboring recognized text regions and the view bounds. Text drawing is clipped to the replacement patch.
-- OCR page text and language samples remain transient in memory for the active scan/session; they are not written to logs, history, files, or network in offline mode.
-
-## Confidence-aware source-language identification
-
-- Page samples use ML Kit's possible-language confidence distribution, not only its single most-likely label. A candidate is accepted only when its confidence and margin over the next candidate meet the app's thresholds.
-- Close English/non-English candidates remain undetermined; they are not silently converted to English.
-- Kana and Hangul remain decisive Japanese/Korean signals. Han-only text remains ambiguous between Japanese kanji and Chinese Han and is resolved through statistical language confidence rather than an automatic Chinese assumption.
-
-
-## Long-page tiled OCR
-
-- Long portrait/landscape comic strips preserve the short-edge lettering scale in Fast mode rather than shrinking the complete strip to one 1,920-pixel bitmap.
-- OCR processes oversized pages sequentially as 2,560-pixel tiles with 256-pixel overlap, restores detections to original page coordinates, and merges duplicate detections across tile seams.
-- Temporary tile bitmaps are recycled after each tile. The original page remains session-owned and follows the existing zero-retention cleanup path.
-- JVM tests cover tile grids, overlap, and bounds; an Android 14 fixture checks OCR at the top and bottom of a generated 4,000-pixel page.
-- Physical-device memory, speed, and accuracy measurements remain outstanding; emulator validation is not represented as a physical-device benchmark.
+Update this document whenever platform versions, permissions, app flows, provider behavior, persistent keys, resource ownership, or verification evidence changes.

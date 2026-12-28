@@ -1349,3 +1349,49 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Current benchmark verification workflow #1153 / ID `52193335061`, head `69c657b5dadf8c54c463fdaefba743a09a70b6cd`, fast-validation job `161397973252`: **in progress** at the last observation; Gradle unit-test step was running. Job logs were not yet downloadable (GitHub returned BlobNotFound while the job was active). The documentation checkpoint push may supersede this run under branch concurrency; inspect its terminal state and validate the resulting latest head rather than treating this run as a pass.
 - Next action: inspect the next branch-head push run, wait for fast validation and Android 16 instrumentation, retrieve benchmark log lines and record measured timings without OCR text, repair any actual failures, then continue with the remaining OCR/translation quality and physical-device lifecycle gates.
 - Physical-device testing, Android 13–16 OEM MediaProjection behavior, low-end-device latency/memory/battery profiling, production signing secrets, and first production-signed release remain unverified.
+
+
+## ARISE full-repository audit and Android 16 OCR benchmark verification — 2026-12-28
+
+- Target repository: `kage049754/Webtoon-Translator`; product: IRISORA.
+- Active development branch: `improve/irisora-overlay-polish`.
+- Verified starting HEAD: `3286484b22fbd6e797b96c008a0bfcbd8af05619`; tree: `5a962b47a2804c485da256697672b4b338cfea2e` (152 tracked blobs; recursive tree response was not truncated).
+- Canonical governance read in full before action: `GODHOOD.md` (150 lines) and `ARISE.md` (82 lines). Also read the roadmap, implementation checkpoint, invariants, architecture, README, testing and release guides, Gradle build configuration, both GitHub Actions workflows, all production source groups, Android instrumentation sources, JVM regression tests, resource XML, and CI helper/zero-retention scripts. `GODHOOD.md` is the repository's canonical governance filename; no `GODHOOD_MODE.md` file is required.
+- Repository audit confirmed that the default `main` branch is stale relative to the active integration/development branch. Work and documentation updates are based on the active branch, not `main`.
+- Audit findings: `ARCHITECTURE.md` described SDK 34 and incorrectly said the image studio, archive batch flow, and local-folder import were not implemented. `README.md` still listed archive batch and local-folder support as planned. `TESTING.md` described Android 14/API 34 as the current emulator target. Code inspection and current tests show API 36, in-memory studio imports, ZIP/CBZ navigation and ephemeral batch processing, and session-only SAF folder browsing are implemented. Documentation corrections are included in this batch.
+
+### Workflow #1154 — terminal result
+
+- Run: #1154 / ID `52193592916`; URL: https://github.com/kage049754/Webtoon-Translator/actions/runs/52193592916
+- Commit tested: `3286484b22fbd6e797b96c008a0bfcbd8af05619`; branch: `improve/irisora-overlay-polish`.
+- Started: 2026-12-28 00:15:51Z; completed: 2026-12-28 00:24:38Z; terminal conclusion: **success**.
+- Fast-validation job `161398891555`: **success**. Gradle retry-helper tests passed; `testDebugUnitTest` passed; zero-retention source guard passed across 64 production Kotlin files and 21 reviewed DataStore keys.
+- Android 16/API 36 emulator job `161399938803`: **success**. `connectedDebugAndroidTest` passed **45 tests, 0 failures, 0 errors, 0 skipped** on the Google APIs x86_64 emulator.
+- APK milestone job `161402205620`: **skipped by workflow condition** on this ordinary push. Run #1154 did not build or upload an APK.
+- Earlier benchmark run #1153 / ID `52193335061` on parent head `69c657b5dadf8c54c463fdaefba743a09a70b6cd` was cancelled by branch advancement; it is not treated as a pass or failure for the current head. Run #1154 is the verified result.
+
+### Android 16 synthetic OCR benchmark evidence
+
+- Report artifact: `irisora-android-test-results-1154.zip`, artifact ID `18010086588`, size 235,981 bytes.
+- Downloaded artifact SHA-256: `770551c7e0c24340521d01e64577f8e8de1936a99dd7c9c9fc380c19d457dab1`.
+- JUnit report: 45/45 instrumentation tests passed. The benchmark log contains only fixture labels, bitmap dimensions, and elapsed times; no recognized OCR output is included in the benchmark diagnostic lines.
+- Synthetic in-memory fixture measurements (milliseconds; Fast initial / Fast warm / Full):
+  - Latin (1121×400): 602 / 381 / 341.
+  - Korean (820×400): 388 / 88 / 326.
+  - Japanese (880×400): 423 / 114 / 472.
+  - Chinese (736×400): 333 / 340 / 218.
+  - Devanagari (813×400): 356 / 259 / 260.
+- Five-fixture arithmetic means: 420.4 ms initial Fast, 236.4 ms warm Fast, 323.4 ms Full. Medians: 388 ms, 259 ms, and 326 ms respectively.
+- Interpretation limit: the values are a single CI emulator run over synthetic rendered text. They are useful as a repeatable baseline but are not stable latency thresholds, actual manga/webtoon accuracy measurements, or representative physical-device performance results.
+
+### APK provenance
+
+- No APK was produced by #1154 because its APK job was skipped.
+- Last separately verified phone APK remains run #1150 artifact `17984603383`, built from commit `a74633284a6b2936918d5bbeb7eb553e39c16031`, not the #1154 head. Extracted `app-phone.apk`: 34,801,399 bytes; SHA-256 `160bf35d7e0e0453a41983a30b41047989e32985b11251c86ba36ea24a450d0f`; ARM64-only, debug-signed test candidate. It is not a production-signed release and must not be represented as an APK built from #1154.
+
+### Remaining verification and exact next action
+
+- Physical-device benchmark remains open: repeat cold/warm OCR on representative low-, mid-, and high-tier devices; measure peak memory and battery and test real multilingual comic samples before changing recognizer defaults. No physical device is connected through this workflow.
+- Also outstanding: physical MediaProjection system Stop/lock/unlock/process-death matrix, OEM picker/provider interoperability, real-device studio/archive cancellation and memory behavior, TalkBack announcements, tablet/foldable/cutout/IME verification, textured-artwork inpainting, production signing, and first production-signed release.
+- This documentation batch corrects `ARCHITECTURE.md`, `README.md`, `TESTING.md`, and the benchmark/local-folder entries in `ROADMAP.md`; it records the #1154 evidence here. No production app code or retention behavior is changed.
+- Exact next action after this documentation commit: inspect the new push workflow for this exact head; wait for terminal fast validation and Android 16 instrumentation; inspect job logs and report artifacts; repair and rerun if a real failure appears. The APK job is not expected for this documentation-only batch. Then proceed to the next device-independent, high-priority roadmap item while physical-only checks remain clearly blocked on hardware access.
