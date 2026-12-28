@@ -343,7 +343,7 @@ internal object ComicArchiveZipReader {
                     }
                 }
                 // Validate the complete source length after the ZIP stream ends.
-                drainRemainingBytes(boundedInput)
+                drainRemainingBytes(boundedInput) { size -> ByteArray(size) }
             }
 
             val result = selectedBytes
