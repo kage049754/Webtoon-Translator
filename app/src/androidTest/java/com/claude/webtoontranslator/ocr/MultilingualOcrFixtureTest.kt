@@ -5,6 +5,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.os.SystemClock
+import android.util.Log
 import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -144,6 +146,47 @@ class MultilingualOcrFixtureTest {
         }
     }
 
+    /**
+     * Records comparable Fast/Full OCR latency using synthetic in-memory fixtures.
+     * Logs contain only fixture labels, dimensions, and timings—never recognized text.
+     * No latency threshold is asserted because emulator speed varies by runner.
+     */
+    @Test
+    fun recordsPrivacySafeLatencyForFastAndFullOcrAcrossSyntheticScripts() = runBlocking {
+        val fixtures = listOf(
+            "latin" to "HELLO WORLD",
+            "korean" to "안녕하세요",
+            "japanese" to "こんにちは",
+            "chinese" to "你好世界",
+            "devanagari" to "नमस्ते दुनिया"
+        )
+
+        fixtures.forEach { (fixtureName, text) ->
+            val bitmap = renderFixture(text)
+            val manager = TextRecognitionManager()
+            try {
+                fun scan(mode: String): Long {
+                    val startedAt = SystemClock.elapsedRealtime()
+                    val blocks = runBlocking { manager.recognize(bitmap, performanceMode = mode) }
+                    val elapsedMs = SystemClock.elapsedRealtime() - startedAt
+                    assertTrue("OCR returned no regions for fixture=" + fixtureName + " mode=" + mode, blocks.isNotEmpty())
+                    return elapsedMs
+                }
+
+                val fastInitialMs = scan("fast")
+                val fastWarmMs = scan("fast")
+                val fullMs = scan("full")
+                Log.i(
+                    "IrisoraOcrBenchmark",
+                    "fixture=" + fixtureName + " width=" + bitmap.width + " height=" + bitmap.height +
+                        " fast_initial_ms=" + fastInitialMs + " fast_warm_ms=" + fastWarmMs + " full_ms=" + fullMs
+                )
+            } finally {
+                manager.close()
+                bitmap.recycle()
+            }
+        }
+    }
     /** Uses independent OCR regions and both managers to validate page-level language consensus. */
     private fun assertLanguageIdentified(texts: List<String>, expected: String) = runBlocking {
         val offline = TranslationManager()
