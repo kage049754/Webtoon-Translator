@@ -217,6 +217,7 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - [x] Repair Int overflow in OCR tile start/end calculations and reading-order center/overlap arithmetic; retain explicit near-limit counterexamples.
 - [x] Cache overlay replacement geometry between data/size changes and reuse compiled whitespace regex patterns on hot paths.
 - [ ] Expand generated tests to HTTP response boundaries, archive limit combinations, OCR script/language consensus, and coroutine cancellation interleavings.
+  - [ ] Add and verify seeded HTTP-response boundary properties for exact UTF-8 byte limits, multibyte payloads, and short-reading InputStreams; implementation is on `test/irisora-http-response-boundaries`, CI pending.
 - [ ] Add benchmark harnesses for cold/warm OCR, provider translation, overlay frame time, peak Java/native memory, and battery; do not claim 100× until measured on representative devices.
 - [ ] Complete the Android-bound invariant audit for SAF provider behavior, ML Kit task lifecycle, Compose render leases, process death, and zero-retention at runtime.
 - [ ] Inventory dead-code candidates with call-graph/resource/manifest evidence; remove only proven-unreachable code and verify the full build. Do not target a deletion percentage.

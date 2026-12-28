@@ -1,5 +1,7 @@
 package com.claude.webtoontranslator
 
+import com.claude.webtoontranslator.ocr.BoundedHttpResponseReader
+import com.claude.webtoontranslator.ocr.TranslationResponseTooLargeException
 import com.claude.webtoontranslator.ocr.OcrBitmapRect
 import com.claude.webtoontranslator.ocr.OcrBitmapScaleMapping
 import com.claude.webtoontranslator.ocr.OcrDuplicateTextSelectionPolicy
@@ -13,6 +15,7 @@ import com.claude.webtoontranslator.studio.ImageImportDecodePolicy
 import com.claude.webtoontranslator.studio.LocalFolderEntry
 import com.claude.webtoontranslator.studio.LocalFolderEntryPolicy
 import com.claude.webtoontranslator.util.InFlightResourceRetainer
+import java.io.InputStream
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -401,6 +404,70 @@ class GeneratedPolicyInvariantTest {
                 leases--
             }
             assertEquals(1, resource.closeCount)
+        }
+    }
+
+    @Test
+    fun generatedHttpResponsesRespectExactUtf8ByteLimitsAcrossShortReads() {
+        val random = Random(0xB0A7)
+        val codePoints = intArrayOf(
+            0x41, 0x5A, 0x20, 0x4E2D, 0x3042, 0xD55C, 0x1F600, 0x1F642
+        )
+
+        repeat(300) { sample ->
+            val source = buildString {
+                repeat(random.nextInt(1, 600)) {
+                    appendCodePoint(codePoints[random.nextInt(codePoints.size)])
+                }
+            }
+            val encoded = source.toByteArray(Charsets.UTF_8)
+            val chunkSize = random.nextInt(1, 1_025)
+
+            val exactLimitInput = ShortReadCountingInputStream(encoded, chunkSize)
+            assertEquals(
+                "sample=$sample exact UTF-8 byte boundary",
+                source,
+                BoundedHttpResponseReader.readUtf8(exactLimitInput, encoded.size)
+            )
+            assertEquals("sample=$sample exact read count", encoded.size, exactLimitInput.bytesRead)
+
+            if (encoded.size > 1) {
+                val oversizedInput = ShortReadCountingInputStream(encoded, chunkSize)
+                assertThrows(TranslationResponseTooLargeException::class.java) {
+                    BoundedHttpResponseReader.readUtf8(oversizedInput, encoded.size - 1)
+                }
+                // The reader consumes no more than the configured limit plus
+                // one byte to distinguish an oversized response from an exact fit.
+                assertEquals("sample=$sample one-byte overflow probe", encoded.size, oversizedInput.bytesRead)
+            }
+        }
+    }
+
+    private class ShortReadCountingInputStream(
+        private val source: ByteArray,
+        private val maxChunkBytes: Int
+    ) : InputStream() {
+        private var offset = 0
+        val bytesRead: Int
+            get() = offset
+
+        override fun read(): Int {
+            if (offset >= source.size) return -1
+            return source[offset++].toInt() and 0xFF
+        }
+
+        override fun read(target: ByteArray, targetOffset: Int, length: Int): Int {
+            if (offset >= source.size) return -1
+            if (length == 0) return 0
+            val count = minOf(length, maxChunkBytes, source.size - offset)
+            source.copyInto(
+                destination = target,
+                destinationOffset = targetOffset,
+                startIndex = offset,
+                endIndex = offset + count
+            )
+            offset += count
+            return count
         }
     }
 
