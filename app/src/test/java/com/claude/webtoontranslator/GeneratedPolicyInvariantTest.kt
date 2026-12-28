@@ -15,10 +15,16 @@ import com.claude.webtoontranslator.studio.ImageImportDecodePolicy
 import com.claude.webtoontranslator.studio.LocalFolderEntry
 import com.claude.webtoontranslator.studio.LocalFolderEntryPolicy
 import com.claude.webtoontranslator.util.InFlightResourceRetainer
+import com.claude.webtoontranslator.ocr.LanguageIdentificationConfidencePolicy
+import com.claude.webtoontranslator.ocr.LanguageIdentificationPageConsensusPolicy
+import com.claude.webtoontranslator.ocr.LanguageIdentificationSamplePolicy
+import com.claude.webtoontranslator.ocr.OcrScriptDetectionPolicy
+import com.claude.webtoontranslator.ocr.TranslationScriptDetectionPolicy
 import java.io.InputStream
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -404,6 +410,202 @@ class GeneratedPolicyInvariantTest {
                 leases--
             }
             assertEquals(1, resource.closeCount)
+        }
+    }
+
+    @Test
+    fun generatedUnicodeScriptClassificationPreservesPriorityAndAmbiguity() {
+        val random = Random(0x5C21)
+        repeat(600) { sample ->
+            val kanaCount = random.nextInt(0, 9)
+            val hangulCount = random.nextInt(0, 9)
+            val devanagariCount = random.nextInt(0, 9)
+            val hanCount = random.nextInt(0, 9)
+            val latinCount = random.nextInt(0, 9)
+            val codePoints = buildList {
+                repeat(kanaCount) { add(if (random.nextBoolean()) 0x3042 else 0x30AB) }
+                repeat(hangulCount) { add(if (random.nextBoolean()) 0xAC00 else 0xD55C) }
+                repeat(devanagariCount) { add(if (random.nextBoolean()) 0x0928 else 0x093F) }
+                repeat(hanCount) { add(0x4E2D) }
+                repeat(latinCount) { add(if (random.nextBoolean()) 0x61 else 0x7A) }
+            }.shuffled(random)
+            val text = buildString {
+                codePoints.forEach { appendCodePoint(it) }
+            }
+
+            val expectedOcrScript = when {
+                kanaCount > 0 -> "japanese"
+                hangulCount > 0 -> "korean"
+                devanagariCount > 0 -> "devanagari"
+                hanCount > 0 -> "chinese"
+                latinCount > 0 -> "latin"
+                else -> null
+            }
+            assertEquals(
+                "sample=$sample OCR script priority",
+                expectedOcrScript,
+                OcrScriptDetectionPolicy.detect(text)
+            )
+
+            val expectedLanguageCode = when {
+                kanaCount > 0 && hangulCount == 0 -> "ja"
+                hangulCount > 0 && kanaCount == 0 -> "ko"
+                else -> null
+            }
+            assertEquals(
+                "sample=$sample distinctive translation script",
+                kanaCount > 0 && hangulCount > 0,
+                TranslationScriptDetectionPolicy.hasMixedKanaAndHangul(text)
+            )
+            assertEquals(
+                "sample=$sample translation language code",
+                expectedLanguageCode,
+                TranslationScriptDetectionPolicy.detectLanguageCode(text)
+            )
+
+            val totalLetters = kanaCount + hangulCount + devanagariCount + hanCount + latinCount
+            val expectedHanAmbiguity = hanCount > 0 &&
+                kanaCount == 0 &&
+                hangulCount == 0 &&
+                hanCount.toFloat() / totalLetters.coerceAtLeast(1) >= 0.7f
+            assertEquals(
+                "sample=$sample Han-only/dominant ambiguity",
+                expectedHanAmbiguity,
+                TranslationScriptDetectionPolicy.isHanDominantWithoutKanaOrHangul(text)
+            )
+        }
+    }
+
+    @Test
+    fun generatedLanguageConfidenceAndPageConsensusRejectAmbiguousEvidence() {
+        val random = Random(0x1A6E)
+        repeat(600) { sample ->
+            val generated = List(random.nextInt(0, 12)) { index ->
+                LanguageIdentificationConfidencePolicy.Candidate(
+                    languageTag = "lang-$index",
+                    confidence = random.nextFloat() * 1.4f - 0.2f
+                )
+            }
+            val candidates = generated + listOf(
+                LanguageIdentificationConfidencePolicy.Candidate("", 1f),
+                LanguageIdentificationConfidencePolicy.Candidate("und", 1f),
+                LanguageIdentificationConfidencePolicy.Candidate("NaN", Float.NaN),
+                LanguageIdentificationConfidencePolicy.Candidate("positive-infinity", Float.POSITIVE_INFINITY),
+                LanguageIdentificationConfidencePolicy.Candidate("negative-infinity", Float.NEGATIVE_INFINITY),
+                LanguageIdentificationConfidencePolicy.Candidate("negative", -0.01f),
+                LanguageIdentificationConfidencePolicy.Candidate("too-high", 1.01f)
+            )
+            val minTop = random.nextFloat()
+            val minMargin = random.nextFloat() * 0.5f + 0.01f
+            val ranked = candidates
+                .filter { it.languageTag.isNotBlank() }
+                .filterNot { it.languageTag.equals("und", ignoreCase = true) }
+                .filter { it.confidence.isFinite() && it.confidence in 0f..1f }
+                .sortedByDescending { it.confidence }
+            val best = ranked.firstOrNull()
+            val second = ranked.getOrNull(1)
+            val expected = best?.takeIf {
+                it.confidence >= minTop &&
+                    (second == null || it.confidence - second.confidence >= minMargin)
+            }?.languageTag
+
+            assertEquals(
+                "sample=$sample confidence reference result",
+                expected,
+                LanguageIdentificationConfidencePolicy.select(candidates, minTop, minMargin)
+            )
+            assertEquals(
+                "sample=$sample confidence result is permutation invariant",
+                expected,
+                LanguageIdentificationConfidencePolicy.select(candidates.shuffled(random), minTop, minMargin)
+            )
+
+            val pageLanguages = listOf("es", "ES", "fr", "FR", "fil", "ja", " ")
+            val pageCandidates = List(random.nextInt(0, 16)) {
+                LanguageIdentificationPageConsensusPolicy.Candidate(
+                    languageCode = pageLanguages[random.nextInt(pageLanguages.size)],
+                    letterCount = random.nextInt(0, 41)
+                )
+            }
+            val confidentRegions = pageCandidates.filter {
+                it.languageCode.isNotBlank() &&
+                    it.letterCount >= LanguageIdentificationSamplePolicy.MIN_REGION_LETTERS_FOR_ID
+            }
+            val normalizedLanguages = confidentRegions
+                .map { it.languageCode.trim().lowercase(java.util.Locale.ROOT) }
+                .distinct()
+            val enoughIndependentEvidence =
+                confidentRegions.size >= LanguageIdentificationPageConsensusPolicy.MIN_CONFIDENT_REGIONS &&
+                    confidentRegions.sumOf { it.letterCount } >=
+                    LanguageIdentificationPageConsensusPolicy.MIN_TOTAL_LETTERS
+            val expectedPageHint = if (enoughIndependentEvidence && normalizedLanguages.size == 1) {
+                normalizedLanguages.single()
+            } else {
+                null
+            }
+            val actualPageHint = LanguageIdentificationPageConsensusPolicy.select(pageCandidates)
+            assertEquals("sample=$sample page consensus reference result", expectedPageHint, actualPageHint)
+            if (enoughIndependentEvidence && normalizedLanguages.size > 1) {
+                assertNull("sample=$sample mixed-language page must remain ambiguous", actualPageHint)
+            }
+        }
+    }
+
+    @Test
+    fun generatedLanguageSamplesStayBoundedIndependentAndFairlyDistributed() {
+        val random = Random(0x1A6E5A)
+        repeat(400) { sample ->
+            val regionCount = random.nextInt(0, 26)
+            val regions = List(regionCount) { index ->
+                "\u0000  Region-$index\t" +
+                    "x".repeat(random.nextInt(4, 261)) +
+                    "\n"
+            }
+            val normalized = regions.map { text ->
+                text.replace("\u0000", "")
+                    .replace(Regex("[\\t\\r\\n]+"), " ")
+                    .replace(Regex("\\s{2,}"), " ")
+                    .trim()
+            }
+            val selectedIndices = if (normalized.size <= LanguageIdentificationSamplePolicy.MAX_PAGE_CONTEXT_REGIONS) {
+                normalized.indices.toList()
+            } else {
+                (0 until LanguageIdentificationSamplePolicy.MAX_PAGE_CONTEXT_REGIONS).map { index ->
+                    index * normalized.lastIndex /
+                        (LanguageIdentificationSamplePolicy.MAX_PAGE_CONTEXT_REGIONS - 1)
+                }
+            }
+            val expectedSamples = selectedIndices.map { normalized[it].take(
+                LanguageIdentificationSamplePolicy.MAX_REGION_CHARACTERS
+            ) }
+            val actualSamples = LanguageIdentificationSamplePolicy.buildRegionSamples(regions)
+
+            assertEquals("sample=$sample fair region sample selection", expectedSamples, actualSamples)
+            assertTrue("sample=$sample bounded region count", actualSamples.size <=
+                LanguageIdentificationSamplePolicy.MAX_PAGE_CONTEXT_REGIONS)
+            assertTrue("sample=$sample bounded region length", actualSamples.all {
+                it.length <= LanguageIdentificationSamplePolicy.MAX_REGION_CHARACTERS
+            })
+            assertTrue("sample=$sample independent readable regions", actualSamples.all {
+                it.count(Char::isLetter) >= LanguageIdentificationSamplePolicy.MIN_REGION_LETTERS_FOR_ID &&
+                    !it.contains('\u0000') && !it.contains('\n') && !it.contains('\t')
+            })
+
+            val merged = LanguageIdentificationSamplePolicy.buildSample(regions)
+            assertTrue("sample=$sample ML Kit input cap", merged.length <=
+                LanguageIdentificationSamplePolicy.MAX_SAMPLE_CHARACTERS)
+            assertFalse("sample=$sample NUL removed", merged.contains('\u0000'))
+            assertFalse("sample=$sample newline normalized", merged.contains('\n'))
+            assertFalse("sample=$sample tab normalized", merged.contains('\t'))
+
+            val shortLineLetterCount = random.nextInt(0, 41)
+            val shortLine = "a".repeat(shortLineLetterCount)
+            assertEquals(
+                "sample=$sample page hint boundary",
+                shortLineLetterCount in 1 until
+                    LanguageIdentificationSamplePolicy.MIN_BLOCK_LETTERS_FOR_INDEPENDENT_ID,
+                LanguageIdentificationSamplePolicy.shouldUsePageHint(shortLine)
+            )
         }
     }
 
