@@ -425,7 +425,8 @@ class GeneratedPolicyInvariantTest {
             val codePoints = buildList {
                 repeat(kanaCount) { add(if (random.nextBoolean()) 0x3042 else 0x30AB) }
                 repeat(hangulCount) { add(if (random.nextBoolean()) 0xAC00 else 0xD55C) }
-                repeat(devanagariCount) { add(if (random.nextBoolean()) 0x0928 else 0x093F) }
+                // Use Devanagari letters (U+0915 and U+0928), not vowel signs/combining marks.
+                repeat(devanagariCount) { add(if (random.nextBoolean()) 0x0915 else 0x0928) }
                 repeat(hanCount) { add(0x4E2D) }
                 repeat(latinCount) { add(if (random.nextBoolean()) 0x61 else 0x7A) }
             }.shuffled(random)

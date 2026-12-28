@@ -1457,3 +1457,11 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Physical-device verification remains open: real multilingual comic accuracy, low/mid/high-tier latency, memory and battery, MediaProjection system Stop/lock/unlock/process-death, OEM document providers, TalkBack, tablet/foldable/cutout/IME, and large-archive device behavior. Emulator evidence does not satisfy these checks.
 - Textured-artwork inpainting, dedicated reader/library, production signing, and first production-signed release are also still outstanding.
 - No user comic content was added to fixtures or CI artifacts. The new generated tests use synthetic in-memory data only.
+
+
+### OCR generated-invariant test correction — 2026-12-28
+
+- Initial attempt: run #1163 / ID `52330175106`, commit `a88f9c1611883f3060a1f121b7b8afbd0d394d49`, terminal **failure** in fast-validation job `161846942872`.
+- Exact failing test: `GeneratedPolicyInvariantTest.generatedUnicodeScriptClassificationPreservesPriorityAndAmbiguity`, assertion at line 471; 281 JVM tests completed, 1 failed. Android instrumentation and APK jobs were skipped because fast validation failed.
+- Root cause: the generated fixture treated U+093F (DEVANAGARI VOWEL SIGN I) as a letter when computing the expected Han-dominance ratio. The production policy correctly counts `Char.isLetter()`; U+093F is a combining mark/non-spacing mark and must not be included in the expected letter count. This was a test oracle defect, not a production source defect.
+- Correction in progress on `test/irisora-ocr-consensus-properties`: use U+0915 and U+0928, both Devanagari letters, as generated samples. Production OCR/language code remains unchanged. Replacement workflow must pass fast validation and Android 16 before integrating.
