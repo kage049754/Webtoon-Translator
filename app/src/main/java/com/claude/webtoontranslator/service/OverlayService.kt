@@ -1207,37 +1207,26 @@ state = State.READY
 
             if (!results.isNullOrEmpty()) {
                 val byId = results.associateBy { it.id }
-                val overlayItems = mutableListOf<OverlayItem>()
-
-                // Gemini can occasionally return a partial page. Keep every
-                // OCR bubble visible and use the free translator only for
-                // missing items instead of dropping them.
-                for ((index, block) in blocks.withIndex()) {
-                    val geminiTranslation = byId[index]?.translatedText
-                    val translation =
-                        if (TranslationTextValidator.isUsable(block.text, geminiTranslation)) {
-                            geminiTranslation
-                        } else {
-                            onlineTranslationManager
-                                .translate(block.text, targetLang, sourceHint)
-                                ?.translatedText
-                                ?.takeIf { TranslationTextValidator.isUsable(block.text, it) }
+                // Translate missing or unusable items concurrently. The online
+                // provider limits its own request concurrency.
+                val overlayItems = coroutineScope {
+                    blocks.mapIndexed { index, block ->
+                        async {
+                            val candidate = byId[index]?.translatedText
+                            val translation = if (TranslationTextValidator.isUsable(block.text, candidate)) {
+                                candidate
+                            } else {
+                                onlineTranslationManager.translate(block.text, targetLang, sourceHint)
+                                    ?.translatedText?.takeIf { TranslationTextValidator.isUsable(block.text, it) }
+                            }
+                            if (translation.isNullOrBlank()) null else OverlayItem(
+                                block.boundingBox, translation,
+                                TranslationOverlayView.sampleBackgroundColor(bitmap, block.boundingBox)
+                            )
                         }
-
-                    if (translation.isNullOrBlank()) continue
-
-                    overlayItems.add(
-                        OverlayItem(
-                            block.boundingBox,
-                            translation,
-                            TranslationOverlayView.sampleBackgroundColor(bitmap, block.boundingBox)
-                        )
-                    )
+                    }.awaitAll().filterNotNull()
                 }
-
-                if (overlayItems.isNotEmpty()) {
-                    return overlayItems
-                }
+                if (overlayItems.isNotEmpty()) return overlayItems
             }
         }
 

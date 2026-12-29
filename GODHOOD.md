@@ -58,3 +58,7 @@ Changed-region expansion is now a separate, unit tested planner. It preserves co
 ### Gemini model selection
 
 The Gemini model ID is now configurable in Settings. The source language hint also reaches Gemini. Model availability depends on the user's provider account.
+
+### Translation fallback
+
+Missing Gemini results now use the free fallback concurrently, subject to its request limit. This reduces delays on partially translated pages.
