@@ -74,3 +74,11 @@ Translator clients are created once per language, model checks are coordinated p
 ### Translation memory
 
 Translation caches now evict the least recently used entry and preserve source text case. Unit tests cover eviction, clearing and case distinctions.
+
+### OCR candidate selection
+
+Overlapping OCR candidates are ranked using their recognizer's script match, text quality and an explicit source language preference. Unit tests cover script mismatches and noise.
+
+### Capture memory reuse
+
+Screen capture reuses its packed pixel buffer across frames and coordinates buffer access with display resizing and shutdown. Device profiling remains necessary to measure memory use.

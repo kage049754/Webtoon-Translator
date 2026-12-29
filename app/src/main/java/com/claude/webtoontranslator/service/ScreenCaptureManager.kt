@@ -25,10 +25,11 @@ class ScreenCaptureManager(
     @Volatile private var imageReader: ImageReader? = null
     private var captureWidth = 0
     private var captureHeight = 0
+    private var packedBuffer: java.nio.ByteBuffer? = null
     private var virtualDisplay: VirtualDisplay? = null
     private val handler = Handler(Looper.getMainLooper())
 
-    fun start() {
+    @Synchronized fun start() {
         val width = metrics.widthPixels
         val height = metrics.heightPixels
         val density = metrics.densityDpi
@@ -53,7 +54,7 @@ class ScreenCaptureManager(
     }
 
     /** Resize the existing virtual display when the physical display changes. */
-    fun resize(width: Int, height: Int, densityDpi: Int): Boolean {
+    @Synchronized fun resize(width: Int, height: Int, densityDpi: Int): Boolean {
         if (width == captureWidth && height == captureHeight) return true
         if (width <= 0 || height <= 0) return false
         val display = virtualDisplay ?: return false
@@ -86,7 +87,7 @@ class ScreenCaptureManager(
         return null
     }
 
-    private fun acquireFrame(): Bitmap? {
+    @Synchronized private fun acquireFrame(): Bitmap? {
         val reader = imageReader ?: return null
         val image = try { reader.acquireLatestImage() } catch (_: Exception) { null } ?: return null
         return try {
@@ -97,7 +98,12 @@ class ScreenCaptureManager(
             val rowBytes = width * 4
             val source = plane.buffer.duplicate()
             val originalLimit = source.limit()
-            val packed = java.nio.ByteBuffer.allocateDirect(rowBytes * height)
+            val required = rowBytes.toLong() * height
+            if (required > Int.MAX_VALUE) return null
+            val packed = packedBuffer?.takeIf { it.capacity() >= required.toInt() }
+                ?: java.nio.ByteBuffer.allocateDirect(required.toInt()).also { packedBuffer = it }
+            packed.clear()
+            packed.limit(required.toInt())
             for (row in 0 until height) {
                 val offset = row * plane.rowStride
                 if (offset + rowBytes > originalLimit) return null
@@ -106,7 +112,7 @@ class ScreenCaptureManager(
                 packed.put(source)
                 source.limit(originalLimit)
             }
-            packed.rewind()
+            packed.flip()
             Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
                 copyPixelsFromBuffer(packed)
             }
@@ -117,7 +123,8 @@ class ScreenCaptureManager(
         }
     }
 
-    fun stop() {
+    @Synchronized fun stop() {
+        packedBuffer = null
         virtualDisplay?.release()
         imageReader?.close()
         virtualDisplay = null
