@@ -1457,3 +1457,14 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Physical-device verification remains open: real multilingual comic accuracy, low/mid/high-tier latency, memory and battery, MediaProjection system Stop/lock/unlock/process-death, OEM document providers, TalkBack, tablet/foldable/cutout/IME, and large-archive device behavior. Emulator evidence does not satisfy these checks.
 - Textured-artwork inpainting, dedicated reader/library, production signing, and first production-signed release are also still outstanding.
 - No user comic content was added to fixtures or CI artifacts. The new generated tests use synthetic in-memory data only.
+
+
+## ARISE checkpoint — PR #87 merged; post-merge validation pending (2026-12-29)
+
+- Repository: `kage049754/Webtoon-Translator`; integration branch: `improve/irisora-overlay-polish`.
+- PR #87 (`test: harden OCR language consensus and archive buffer cleanup`) was reviewed and merged with squash merge. PR head: `a2adc59e31e2c2cb8131f406138ec86f550438c3`; merge/integration commit: `bf22fdce61719042e6b4218ab4c4ba10e84eb245`.
+- PR #87 push workflow #1179 / run ID `52334956650` completed successfully. Fast-validation job `161869031002`: success. Android 16 emulator job `161870445796`: success, 45 tests, 0 failures, 0 errors, 0 skipped. Milestone APK job `161874524190`: skipped (test/resource cleanup only). Test-report artifact `18068870294`, GitHub digest `sha256:3cf9f6aee6810241976dc7bf3a6aacb088883f036e2cf8f2587e25328a59a0d7`.
+- New post-merge workflow #1180 / run ID `52418420792`, exact head `bf22fdce61719042e6b4218ab4c4ba10e84eb245`, URL https://github.com/kage049754/Webtoon-Translator/actions/runs/52418420792. Last observed state: queued. Fast-validation job ID `162147864397`, queued. No terminal result or logs available yet; do not mark this run passed.
+- No APK was produced by #1179. The previous phone APK is from an older milestone and is not an artifact of this merge commit.
+- Next action: poll workflow #1180/job `162147864397`; inspect logs and artifact if it completes. On failure, diagnose from logs, fix, and rerun. After post-merge validation, continue with the next device-independent roadmap item; physical-device MediaProjection stop/lock/process-death, OCR performance/accuracy, OEM provider, TalkBack, large-screen and battery/memory tests remain hardware gates.
+- Source review: archive buffers are zeroed on success/failure/cancellation paths while successfully returned selected-page bytes remain available only to the caller's active in-memory operation. Generated tests use synthetic content; no user comic material is logged or persisted.

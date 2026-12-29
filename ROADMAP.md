@@ -338,3 +338,13 @@ Always fix regressions and security/lifecycle issues before adding major feature
   - [ ] Repeat on representative low-, mid-, and high-tier physical devices; record model cold-start, warm latency, peak memory, and battery impact before changing recognizer defaults.
   - Rationale: ML Kit documents that image resolution/focus affect accuracy and that smaller inputs can reduce latency, but recommends retaining enough pixel detail (roughly 16–24 pixels per character). Measure the existing policy before changing image scale or recognizer selection. Reference: https://developers.google.com/ml-kit/vision/text-recognition/v2/android.
   - Emulator evidence: run #1154 / API 36, synthetic in-memory fixtures only. Initial Fast / warm Fast / Full (ms): Latin 602/381/341; Korean 388/88/326; Japanese 423/114/472; Chinese 333/340/218; Devanagari 356/259/260. Across five fixtures, arithmetic means were 420.4/236.4/323.4 ms and medians were 388/259/326 ms. These are runner-specific emulator observations, not thresholds, real-comic accuracy results, or physical-device performance claims.
+
+
+## Verified — OCR language invariants and archive buffer retirement (2026-12-29)
+
+- PR #87 merged into `improve/irisora-overlay-polish` as `bf22fdce61719042e6b4218ab4c4ba10e84eb245`.
+- Generated OCR invariants cover 1,000 confidence-candidate samples with permutation invariance, 1,000 page-consensus samples, 500 minority-disagreement cases, 1,000 script-precedence samples, and 500 cancellation/fallback cases. Han-only input remains classified as Chinese by script evidence, while non-script punctuation/numeric input remains unknown; mixed script precedence is explicit.
+- Archive cleanup now zeroes indexing/decompression scratch buffers on all exits and selected page output buffers on read failure, coroutine cancellation, or a later-entry failure after the selected page was read. Three regression tests inspect the abandoned buffers using deterministic sentinel-filled allocations.
+- Push workflow #1179 / run ID `52334956650` on PR head `a2adc59e31e2c2cb8131f406138ec86f550438c3`: terminal success. Fast validation job `161869031002` passed; Android 16 emulator job `161870445796` passed; 45/45 instrumentation tests, 0 failures/errors/skips. APK job `161874524190` skipped because this is a test/resource-cleanup batch.
+- Test report artifact `18068870294`, GitHub SHA-256 `3cf9f6aee6810241976dc7bf3a6aacb088883f036e2cf8f2587e25328a59a0d7`. No APK was produced by #1179.
+- Physical-device archive memory/cancellation behavior and real-world multilingual OCR accuracy remain unverified; emulator/JVM tests do not satisfy those gates.
