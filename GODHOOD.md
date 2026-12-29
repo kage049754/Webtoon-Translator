@@ -50,3 +50,7 @@ The source language can be set explicitly when automatic detection is uncertain.
 ### Display changes
 
 The next round resizes the existing virtual display when the device display changes. It clears stale overlays and cancels active scans before resizing. Device validation remains necessary for rotation and app-only capture.
+
+### Scan planning
+
+Changed-region expansion is now a separate, unit tested planner. It preserves complete intersecting bubbles and falls back to a full scan for large changes.

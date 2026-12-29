@@ -817,30 +817,16 @@ state = State.READY
     }
 
     private suspend fun refreshChangedArea(frame: Bitmap, scan: ScanBitmapData, change: FrameRegion) {
-        val bounds = Rect(scan.offsetX, scan.offsetY, scan.offsetX + scan.bitmap.width, scan.offsetY + scan.bitmap.height)
-        val region = Rect(change.left + scan.offsetX, change.top + scan.offsetY,
-            change.right + scan.offsetX, change.bottom + scan.offsetY)
-        // Include whole existing bubbles that touch the changed region.
-        var expanded: Boolean
-        do {
-            expanded = false
-            for (item in lastOverlayItems) {
-                if (Rect.intersects(region, item.box) && !region.contains(item.box)) {
-                    val before = Rect(region)
-                    region.union(item.box)
-                    region.intersect(bounds)
-                    if (before != region) expanded = true
-                }
-            }
-        } while (expanded)
-        val fraction = (region.width().toLong() * region.height()).toDouble() /
-            (bounds.width().toLong() * bounds.height()).coerceAtLeast(1)
-        if (fraction >= 0.45 || region.width() < 20 || region.height() < 20) {
+        val bounds = FrameRegion(scan.offsetX, scan.offsetY, scan.offsetX + scan.bitmap.width, scan.offsetY + scan.bitmap.height)
+        val bubbles = lastOverlayItems.map { FrameRegion(it.box.left, it.box.top, it.box.right, it.box.bottom) }
+        val plan = ScanRegionPlanner.plan(bounds, change, bubbles)
+        val region = plan.crop
+        if (region == null) {
             processBitmap(scan.bitmap, scan.offsetX, scan.offsetY, frame)
             return
         }
-        val retained = lastOverlayItems.filterNot { Rect.intersects(region, it.box) }
-        val crop = Bitmap.createBitmap(frame, region.left, region.top, region.width(), region.height())
+        val retained = plan.retainedIndices.map { lastOverlayItems[it] }
+        val crop = Bitmap.createBitmap(frame, region.left, region.top, region.right - region.left, region.bottom - region.top)
         processBitmap(crop, region.left, region.top, frame, retained, scan.bitmap, scan.offsetX, scan.offsetY)
     }
 
