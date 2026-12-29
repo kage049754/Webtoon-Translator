@@ -8,6 +8,10 @@ The goal is a reliable, responsive Android webtoon translator with clear control
 - Do not clone, download, or create a copy of this repository on the user's PC. Use the GitHub connection for reading and editing. Do not use local build tools for this project without a new explicit request.
 - Keep changes on a review branch and describe limitations and verification results in the pull request.
 
+## Continuous improvement rule
+
+When the user says **arise**, continue through successive improvement rounds during the active session. After each upgrade, inspect the results, identify the next meaningful improvement, implement it on GitHub, and check GitHub Actions. Update this document with progress and remaining work. Continue until the user stops the work or no meaningful authorized improvement remains.
+
 ## Quality priorities
 
 1. Respect the user's installed offline language models.
@@ -24,3 +28,9 @@ The current upgrade adds distinct OCR strategies, opt-in live scanning, improved
 ## Remaining validation
 
 Check live capture, rotation, text placement and translation quality on representative Android devices. Verify provider availability and behavior with real language models and API credentials. The GitHub Actions build does not exercise device capture or translation quality.
+
+## Latest round
+
+Live scans now reuse unchanged overlays and rescan the changed region when it is small enough. Periodic full scans recover changes missed by sampling. The floating stop button can cancel an active scan. Frame comparison has unit tests.
+
+Next priorities include device validation of capture and rotation, better bubble boundaries, and translation quality measurements.

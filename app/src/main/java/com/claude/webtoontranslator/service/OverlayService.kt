@@ -119,9 +119,7 @@ class OverlayService : Service() {
 
     private var state = State.READY
 
-    private var lastFrameSignature: IntArray? = null
-    private var lastFrameWidth = 0
-    private var lastFrameHeight = 0
+    private val frameChanges = FrameChangeDetector()
     private var lastOverlayItems: List<OverlayItem> = emptyList()
 
     private var liveScanJob: Job? = null
@@ -129,8 +127,9 @@ class OverlayService : Service() {
     private fun startLiveTranslation() {
         if (liveScanJob?.isActive == true) return
         liveScanJob = serviceScope.launch {
-            delay(1600)
-            while (state == State.SHOWING) {
+            var refreshCount = 0
+            while (state == State.SHOWING && settingsDataStore.liveScanning.first()) {
+                delay(1600)
                 val previousView = overlayView
                 try {
                     // Wait for the overlay to leave the captured display.
@@ -139,10 +138,16 @@ class OverlayService : Service() {
                     val frame = captureManager?.captureFrame() ?: continue
                     val mode = settingsDataStore.scanMode.first()
                     val scan = prepareScanBitmap(frame, mode) ?: continue
-                    val change = detectChangedRegion(scan.bitmap, settingsDataStore.performanceMode.first())
-                    if (!change.isUnchanged) {
+                    // Periodic full scans recover changes missed by sparse sampling.
+                    refreshCount++
+                    if (refreshCount >= 12) {
+                        refreshCount = 0
                         processBitmap(scan.bitmap, scan.offsetX, scan.offsetY, frame)
+                        continue
                     }
+                    val signature = sampleFrame(scan.bitmap, settingsDataStore.performanceMode.first(), scan.offsetX, scan.offsetY)
+                    val change = frameChanges.changedRegion(signature) ?: continue
+                    refreshChangedArea(frame, scan, change)
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -150,7 +155,6 @@ class OverlayService : Service() {
                 } finally {
                     if (overlayView === previousView) previousView?.visibility = View.VISIBLE
                 }
-                delay(1600)
             }
         }
     }
@@ -522,6 +526,24 @@ state = State.READY
         buttonParams = params
     }
 
+    private var manualScanJob: Job? = null
+
+    private fun launchManualScan(block: suspend kotlinx.coroutines.CoroutineScope.() -> Unit) {
+        manualScanJob = serviceScope.launch {
+            try {
+                block()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                state = State.READY
+                setButtonLabel("!")
+                Toast.makeText(this@OverlayService, "Scan failed. Please try again.", Toast.LENGTH_LONG).show()
+            } finally {
+                if (currentCoroutineContext()[Job] === manualScanJob) manualScanJob = null
+            }
+        }
+    }
+
     private fun onButtonTapped() {
         when (state) {
             State.START -> {
@@ -534,7 +556,10 @@ state = State.READY
             }
 
             State.WORKING -> {
-                // Ignore taps while a scan is running.
+                manualScanJob?.cancel()
+                manualScanJob = null
+                removeAreaSelector()
+                clearOverlay()
             }
 
             State.SHOWING -> {
@@ -556,9 +581,9 @@ state = State.READY
 
         state = State.WORKING
 
-        setButtonLabel("…")
+        setButtonLabel("⏹")
 
-        serviceScope.launch {
+        launchManualScan {
 
             try {
 
@@ -570,7 +595,7 @@ state = State.READY
                     setButtonLabel("!")
                     state = State.READY
 
-                    return@launch
+                    return@launchManualScan
                 }
 
                 /*
@@ -598,7 +623,7 @@ state = State.READY
                         fullBitmap
                     )
 
-                    return@launch
+                    return@launchManualScan
                 }
 
                 val scanData =
@@ -618,7 +643,7 @@ state = State.READY
                         Toast.LENGTH_LONG
                     ).show()
 
-                    return@launch
+                    return@launchManualScan
                 }
 
                 processBitmap(
@@ -752,17 +777,45 @@ state = State.READY
         )
     }
 
+    private suspend fun refreshChangedArea(frame: Bitmap, scan: ScanBitmapData, change: FrameRegion) {
+        val bounds = Rect(scan.offsetX, scan.offsetY, scan.offsetX + scan.bitmap.width, scan.offsetY + scan.bitmap.height)
+        val region = Rect(change.left + scan.offsetX, change.top + scan.offsetY,
+            change.right + scan.offsetX, change.bottom + scan.offsetY)
+        // Include whole existing bubbles that touch the changed region.
+        var expanded: Boolean
+        do {
+            expanded = false
+            for (item in lastOverlayItems) {
+                if (Rect.intersects(region, item.box) && !region.contains(item.box)) {
+                    val before = Rect(region)
+                    region.union(item.box)
+                    region.intersect(bounds)
+                    if (before != region) expanded = true
+                }
+            }
+        } while (expanded)
+        val fraction = (region.width().toLong() * region.height()).toDouble() /
+            (bounds.width().toLong() * bounds.height()).coerceAtLeast(1)
+        if (fraction >= 0.45 || region.width() < 20 || region.height() < 20) {
+            processBitmap(scan.bitmap, scan.offsetX, scan.offsetY, frame)
+            return
+        }
+        val retained = lastOverlayItems.filterNot { Rect.intersects(region, it.box) }
+        val crop = Bitmap.createBitmap(frame, region.left, region.top, region.width(), region.height())
+        processBitmap(crop, region.left, region.top, frame, retained, scan.bitmap, scan.offsetX, scan.offsetY)
+    }
+
     private suspend fun processBitmap(
         bitmap: Bitmap,
         offsetX: Int,
         offsetY: Int,
-        fullBitmap: Bitmap
+        fullBitmap: Bitmap,
+        retained: List<OverlayItem> = emptyList(),
+        cacheBitmap: Bitmap = bitmap,
+        cacheOffsetX: Int = offsetX,
+        cacheOffsetY: Int = offsetY
     ) {
-
-        // One complete snapshot per tap. Avoid retaining partial OCR regions from
-        // previous frames, which can create oversized/stale merged translations.
         val performanceMode = settingsDataStore.performanceMode.first()
-        val scanRect: Rect? = null
         val ocrBitmap = bitmap
 
         val blocks =
@@ -783,8 +836,8 @@ state = State.READY
                     )
 
                 adjustedRect.offset(
-                    offsetX + (scanRect?.left ?: 0),
-                    offsetY + (scanRect?.top ?: 0)
+                    offsetX,
+                    offsetY
                 )
 
                 TextBlockResult(
@@ -826,10 +879,13 @@ state = State.READY
 
         // Each recognized speech bubble remains a separate positioned overlay item.
         val overlayItems =
-            newOverlayItems.distinctBy { it.box.toString() + ":" + it.translatedText }
+            (retained + newOverlayItems).distinctBy { it.box.toString() + ":" + it.translatedText }
 
         currentCoroutineContext().ensureActive()
-        updateFrameCache(bitmap, overlayItems, performanceMode)
+        val signature = sampleFrame(cacheBitmap, performanceMode, cacheOffsetX, cacheOffsetY)
+        currentCoroutineContext().ensureActive()
+        frameChanges.remember(signature)
+        lastOverlayItems = overlayItems
 
         if (
             overlayItems.isEmpty()
@@ -873,68 +929,21 @@ state = State.READY
         if (settingsDataStore.liveScanning.first()) startLiveTranslation()
     }
 
-    private data class ChangeResult(val isUnchanged: Boolean, val region: Rect?)
-
-    private fun detectChangedRegion(bitmap: Bitmap, performanceMode: String): ChangeResult {
-        val grid = if (performanceMode == "fast") 24 else 32
-        val signature = IntArray(grid * grid)
-        for (y in 0 until grid) {
-            val py = ((y + 0.5f) * bitmap.height / grid).toInt().coerceIn(0, bitmap.height - 1)
-            for (x in 0 until grid) {
-                val px = ((x + 0.5f) * bitmap.width / grid).toInt().coerceIn(0, bitmap.width - 1)
-                signature[y * grid + x] = bitmap.getPixel(px, py)
+    private suspend fun sampleFrame(bitmap: Bitmap, mode: String, originX: Int, originY: Int): FrameSignature =
+        withContext(Dispatchers.Default) {
+            val grid = if (mode == "fast") 32 else 48
+            val sampled = Bitmap.createScaledBitmap(bitmap, grid, grid, true)
+            try {
+                val pixels = IntArray(grid * grid)
+                sampled.getPixels(pixels, 0, grid, 0, 0, grid, grid)
+                FrameSignature(bitmap.width, bitmap.height, originX, originY, grid, pixels)
+            } finally {
+                if (sampled !== bitmap) sampled.recycle()
             }
         }
-        val old = lastFrameSignature
-        if (old != null && lastFrameWidth == bitmap.width && lastFrameHeight == bitmap.height && old.contentEquals(signature)) {
-            return ChangeResult(true, null)
-        }
-        if (old == null || lastFrameWidth != bitmap.width || lastFrameHeight != bitmap.height || old.size != signature.size) {
-            return ChangeResult(false, Rect(0, 0, bitmap.width, bitmap.height))
-        }
-        var minX = grid; var minY = grid; var maxX = -1; var maxY = -1; var changed = 0
-        for (i in signature.indices) {
-            val a = old[i]; val b = signature[i]
-            val distance = kotlin.math.abs(Color.red(a) - Color.red(b)) +
-                kotlin.math.abs(Color.green(a) - Color.green(b)) +
-                kotlin.math.abs(Color.blue(a) - Color.blue(b))
-            if (distance > 45) {
-                val x = i % grid; val y = i / grid
-                minX = minOf(minX, x); minY = minOf(minY, y)
-                maxX = maxOf(maxX, x); maxY = maxOf(maxY, y); changed++
-            }
-        }
-        if (changed == 0) return ChangeResult(true, null)
-        if (changed.toFloat() / signature.size >= 0.65f) {
-            return ChangeResult(false, Rect(0, 0, bitmap.width, bitmap.height))
-        }
-        val left = (maxOf(0, minX - 1) * bitmap.width / grid)
-        val top = (maxOf(0, minY - 1) * bitmap.height / grid)
-        val right = (minOf(grid, maxX + 2) * bitmap.width / grid).coerceAtMost(bitmap.width)
-        val bottom = (minOf(grid, maxY + 2) * bitmap.height / grid).coerceAtMost(bitmap.height)
-        return ChangeResult(false, Rect(left, top, maxOf(left + 1, right), maxOf(top + 1, bottom)))
-    }
-
-    private fun updateFrameCache(bitmap: Bitmap, items: List<OverlayItem>, performanceMode: String) {
-        val grid = if (performanceMode == "fast") 24 else 32
-        val signature = IntArray(grid * grid)
-        for (y in 0 until grid) {
-            val py = ((y + 0.5f) * bitmap.height / grid).toInt().coerceIn(0, bitmap.height - 1)
-            for (x in 0 until grid) {
-                val px = ((x + 0.5f) * bitmap.width / grid).toInt().coerceIn(0, bitmap.width - 1)
-                signature[y * grid + x] = bitmap.getPixel(px, py)
-            }
-        }
-        lastFrameSignature = signature
-        lastFrameWidth = bitmap.width
-        lastFrameHeight = bitmap.height
-        lastOverlayItems = items
-    }
 
     private fun clearFrameCache() {
-        lastFrameSignature = null
-        lastFrameWidth = 0
-        lastFrameHeight = 0
+        frameChanges.reset()
         lastOverlayItems = emptyList()
     }
 
@@ -956,7 +965,9 @@ state = State.READY
         selector.onSelectionComplete =
             { rect ->
 
-                serviceScope.launch {
+                state = State.WORKING
+                setButtonLabel("⏹")
+                launchManualScan {
 
                     settingsDataStore
                         .saveScanArea(
@@ -989,7 +1000,7 @@ state = State.READY
                         state = State.READY
                         setButtonLabel("🔍")
 
-                        return@launch
+                        return@launchManualScan
                     }
 
                     val scanData =
@@ -1005,11 +1016,11 @@ state = State.READY
                         state = State.READY
                         setButtonLabel("🔍")
 
-                        return@launch
+                        return@launchManualScan
                     }
 
                     state = State.WORKING
-                    setButtonLabel("…")
+                    setButtonLabel("⏹")
 
                     processBitmap(
                         scanData.bitmap,
