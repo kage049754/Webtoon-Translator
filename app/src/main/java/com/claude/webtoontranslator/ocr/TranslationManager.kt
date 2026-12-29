@@ -50,7 +50,7 @@ class TranslationManager {
         // Kana and Hangul provide strong hints. Identify Latin and Han text
         // with ML Kit before falling back to the Han hint.
         val script = ScriptLanguageHint.detect(cleanText)
-        val language = if (sourceHint != "auto") {
+        val language = (if (sourceHint != "auto") {
             mapToMlKitLanguage(sourceHint)
         } else if (script == TranslateLanguage.JAPANESE || script == TranslateLanguage.KOREAN) {
             script
@@ -63,7 +63,7 @@ class TranslationManager {
                 "und"
             }
             mapToMlKitLanguage(detected) ?: script?.takeIf { it == TranslateLanguage.CHINESE }
-        } ?: return null
+        }) ?: return null
 
         if (language == TranslateLanguage.ENGLISH || language !in supportedSources) {
             return null
