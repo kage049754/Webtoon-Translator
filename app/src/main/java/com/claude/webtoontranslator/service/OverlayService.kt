@@ -36,12 +36,16 @@ import com.claude.webtoontranslator.ocr.TextRecognitionManager
 import com.claude.webtoontranslator.ocr.TranslationManager
 import com.claude.webtoontranslator.ocr.GeminiTranslationManager
 import com.claude.webtoontranslator.util.SettingsDataStore
+import com.claude.webtoontranslator.util.TranslationTextValidator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -101,7 +105,7 @@ class OverlayService : Service() {
 
     private val serviceScope =
         CoroutineScope(
-            Dispatchers.Main + Job()
+            Dispatchers.Main + kotlinx.coroutines.SupervisorJob()
         )
 
     private var buttonView: TextView? = null
@@ -120,47 +124,40 @@ class OverlayService : Service() {
     private var lastFrameHeight = 0
     private var lastOverlayItems: List<OverlayItem> = emptyList()
 
-    // Live mode re-scans at a modest interval so newly scrolled content is
-    // translated while the floating control remains available for cancellation.
-    private val liveScanHandler = Handler(Looper.getMainLooper())
-    private var liveScanEnabled = false
-    private val liveScanRunnable: Runnable = object : Runnable {
-        override fun run() {
-            if (!liveScanEnabled || state != State.SHOWING) return
-            serviceScope.launch {
+    private var liveScanJob: Job? = null
+
+    private fun startLiveTranslation() {
+        if (liveScanJob?.isActive == true) return
+        liveScanJob = serviceScope.launch {
+            delay(1600)
+            while (state == State.SHOWING) {
+                val previousView = overlayView
                 try {
-                    val capture = captureManager ?: return@launch
-                    val frame = capture.captureFrame() ?: return@launch
+                    // Wait for the overlay to leave the captured display.
+                    previousView?.visibility = View.INVISIBLE
+                    delay(200)
+                    val frame = captureManager?.captureFrame() ?: continue
                     val mode = settingsDataStore.scanMode.first()
-                    val scanData = prepareScanBitmap(frame, mode) ?: return@launch
-                    processBitmap(scanData.bitmap, scanData.offsetX, scanData.offsetY, frame)
-                } catch (_: Exception) {
-                    // Keep live mode resilient to transient capture/OCR failures.
-                } finally {
-                    if (liveScanEnabled && state == State.SHOWING) {
-                        scheduleNextLiveScan()
+                    val scan = prepareScanBitmap(frame, mode) ?: continue
+                    val change = detectChangedRegion(scan.bitmap, settingsDataStore.performanceMode.first())
+                    if (!change.isUnchanged) {
+                        processBitmap(scan.bitmap, scan.offsetX, scan.offsetY, frame)
                     }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // A failed refresh leaves the last successful overlay visible.
+                } finally {
+                    if (overlayView === previousView) previousView?.visibility = View.VISIBLE
                 }
+                delay(1600)
             }
         }
     }
 
-    private fun scheduleNextLiveScan() {
-        if (liveScanEnabled && state == State.SHOWING) {
-            liveScanHandler.postDelayed(liveScanRunnable, 1600L)
-        }
-    }
-
-    private fun startLiveTranslation() {
-        if (liveScanEnabled) return
-        liveScanEnabled = true
-        liveScanHandler.removeCallbacks(liveScanRunnable)
-        liveScanHandler.postDelayed(liveScanRunnable, 900L)
-    }
-
     private fun stopLiveTranslation() {
-        liveScanEnabled = false
-        liveScanHandler.removeCallbacks(liveScanRunnable)
+        liveScanJob?.cancel()
+        liveScanJob = null
     }
 
     private val holdCloseHandler = Handler(Looper.getMainLooper())
@@ -195,11 +192,11 @@ class OverlayService : Service() {
         startId: Int
     ): Int {
 
-        startForeground(
-            NOTIFICATION_ID,
-            buildNotification(),
-            foregroundServiceType()
-        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTIFICATION_ID, buildNotification(), foregroundServiceType())
+        } else {
+            startForeground(NOTIFICATION_ID, buildNotification())
+        }
 
         val resultCode =
             intent?.getIntExtra(
@@ -353,20 +350,8 @@ class OverlayService : Service() {
                 "Screen capture setup failed: ${e.message}",
                 Toast.LENGTH_LONG
             ).show()
-        }
-
-        serviceScope.launch {
-
-            try {
-
-                translationManager
-                    .preDownloadModels()
-
-                settingsDataStore
-                    .setModelsDownloaded(true)
-
-            } catch (_: Exception) {
-            }
+            stopSelf()
+            return START_NOT_STICKY
         }
 
        setButtonLabel("🔍")
@@ -643,6 +628,8 @@ state = State.READY
                     fullBitmap
                 )
 
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
 
                 setButtonLabel("!")
@@ -841,11 +828,14 @@ state = State.READY
         val overlayItems =
             newOverlayItems.distinctBy { it.box.toString() + ":" + it.translatedText }
 
+        currentCoroutineContext().ensureActive()
         updateFrameCache(bitmap, overlayItems, performanceMode)
 
         if (
             overlayItems.isEmpty()
         ) {
+            removeOverlayView()
+            stopLiveTranslation()
 
             setButtonLabel(
                 if (
@@ -858,6 +848,16 @@ state = State.READY
                 }
             )
 
+            if (state != State.SHOWING) {
+                val message = if (adjustedBlocks.isEmpty()) {
+                    "No readable text found. Try selecting a smaller area."
+                } else if (mode == "offline") {
+                    "No translation available. Check installed language models in Settings."
+                } else {
+                    "No translation available. Check your connection and translation settings."
+                }
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            }
             state = State.READY
 
             return
@@ -870,6 +870,7 @@ state = State.READY
         setButtonLabel("⏹")
 
         state = State.SHOWING
+        if (settingsDataStore.liveScanning.first()) startLiveTranslation()
     }
 
     private data class ChangeResult(val isUnchanged: Boolean, val region: Rect?)
@@ -1112,7 +1113,7 @@ state = State.READY
                             translationManager.detectAndTranslate(block.text)
                                 ?: return@async null
 
-                        if (!isUsableTranslation(block.text, result.translatedText)) {
+                        if (!TranslationTextValidator.isUsable(block.text, result.translatedText)) {
                             return@async null
                         }
 
@@ -1157,7 +1158,8 @@ state = State.READY
                 geminiTranslationManager.translatePage(
                     apiKey = apiKey,
                     blocks = geminiBlocks,
-                    targetLanguage = targetLang
+                    targetLanguage = targetLang,
+                    seriesGlossary = com.claude.webtoontranslator.util.GlossaryParser.parse(settingsDataStore.glossary.first())
                 )
 
             if (!results.isNullOrEmpty()) {
@@ -1170,13 +1172,13 @@ state = State.READY
                 for ((index, block) in blocks.withIndex()) {
                     val geminiTranslation = byId[index]?.translatedText
                     val translation =
-                        if (isUsableTranslation(block.text, geminiTranslation)) {
+                        if (TranslationTextValidator.isUsable(block.text, geminiTranslation)) {
                             geminiTranslation
                         } else {
                             onlineTranslationManager
                                 .translate(block.text, targetLang)
                                 ?.translatedText
-                                ?.takeIf { isUsableTranslation(block.text, it) }
+                                ?.takeIf { TranslationTextValidator.isUsable(block.text, it) }
                         }
 
                     if (translation.isNullOrBlank()) continue
@@ -1204,7 +1206,7 @@ state = State.READY
                     async(Dispatchers.IO) {
                         val result = onlineTranslationManager.translate(block.text, targetLang)
                             ?: return@async null
-                        if (!isUsableTranslation(block.text, result.translatedText)) {
+                        if (!TranslationTextValidator.isUsable(block.text, result.translatedText)) {
                             return@async null
                         }
                         OverlayItem(
@@ -1222,42 +1224,6 @@ state = State.READY
         }
     }
 
-    /**
-     * Reject obviously corrupted translations.
-     *
-     * The OCR source may legitimately contain digits or symbols. The important
-     * check is the returned translation: when the source contains letters, the
-     * replacement must also contain real letters. For non-text source content,
-     * only an unchanged value is considered safe.
-     */
-    private fun isUsableTranslation(sourceText: String, translatedText: String?): Boolean {
-        val source = sourceText.trim()
-        val translated = translatedText?.trim().orEmpty()
-        if (source.isBlank() || translated.isBlank()) return false
-
-        val sourceLetters = source.count { it.isLetter() }
-        val translatedLetters = translated.count { it.isLetter() }
-        if (sourceLetters == 0) return false
-        if (translatedLetters == 0) return false
-
-        val normalizedSource = source.lowercase().replace(Regex("\\s+"), " ")
-        val normalizedTranslation = translated.lowercase().replace(Regex("\\s+"), " ")
-        if (normalizedSource == normalizedTranslation && source.length >= 2) return false
-
-        // Reject obvious OCR/API corruption while allowing short legitimate
-        // dialogue such as "No", "OK", or a single CJK character.
-        val symbolCount = translated.count { !it.isLetterOrDigit() && !it.isWhitespace() }
-        val symbolRatio = symbolCount.toFloat() / translated.length.coerceAtLeast(1)
-        if (symbolRatio > 0.55f) return false
-
-        // A wildly expanded result is usually an API error or malformed OCR.
-        val maxReasonableLength = (source.length * 8 + 40).coerceAtLeast(80)
-        if (translated.length > maxReasonableLength) return false
-
-        return true
-    }
-
-    // =========================================================
     // TRANSLATION OVERLAY
     // =========================================================
 
@@ -1450,6 +1416,7 @@ state = State.READY
 
         holdCloseHandler.removeCallbacks(closeByHoldRunnable)
         stopLiveTranslation()
+        serviceScope.cancel()
 
         removeAreaSelector()
 
@@ -1482,8 +1449,6 @@ state = State.READY
         onlineTranslationManager.close()
         geminiTranslationManager.close()
 
-        serviceScope.cancel()
-
         super.onDestroy()
     }
 
@@ -1496,245 +1461,4 @@ state = State.READY
     // AREA SELECTION VIEW
     // =========================================================
 
-    private class ScanAreaSelectorView(
-        context: android.content.Context
-    ) : View(context) {
-
-        var onSelectionComplete:
-                ((Rect) -> Unit)? = null
-
-        var onSelectionCancelled:
-                (() -> Unit)? = null
-
-        private val paint =
-            Paint(Paint.ANTI_ALIAS_FLAG)
-
-        private val borderPaint =
-            Paint(Paint.ANTI_ALIAS_FLAG)
-
-        private var startX = 0f
-        private var startY = 0f
-
-        private var currentX = 0f
-        private var currentY = 0f
-
-        private var selecting = false
-
-        init {
-
-            setBackgroundColor(
-                Color.argb(
-                    80,
-                    0,
-                    0,
-                    0
-                )
-            )
-
-            paint.color =
-                Color.argb(
-                    70,
-                    0,
-                    0,
-                    0
-                )
-
-            borderPaint.color =
-                Color.WHITE
-
-            borderPaint.style =
-                Paint.Style.STROKE
-
-            borderPaint.strokeWidth = 4f
-        }
-
-        override fun onDraw(
-            canvas: android.graphics.Canvas
-        ) {
-
-            super.onDraw(canvas)
-
-            if (!selecting) {
-
-                paint.color =
-                    Color.argb(
-                        70,
-                        0,
-                        0,
-                        0
-                    )
-
-                canvas.drawRect(
-                    0f,
-                    0f,
-                    width.toFloat(),
-                    height.toFloat(),
-                    paint
-                )
-
-                return
-            }
-
-            val left =
-                min(
-                    startX,
-                    currentX
-                )
-
-            val top =
-                min(
-                    startY,
-                    currentY
-                )
-
-            val right =
-                max(
-                    startX,
-                    currentX
-                )
-
-            val bottom =
-                max(
-                    startY,
-                    currentY
-                )
-
-            paint.color =
-                Color.argb(
-                    45,
-                    255,
-                    255,
-                    255
-                )
-
-            canvas.drawRect(
-                left,
-                top,
-                right,
-                bottom,
-                paint
-            )
-
-            canvas.drawRect(
-                left,
-                top,
-                right,
-                bottom,
-                borderPaint
-            )
-        }
-
-        override fun onTouchEvent(
-            event: MotionEvent
-        ): Boolean {
-
-            when (event.action) {
-
-                MotionEvent.ACTION_DOWN -> {
-
-                    startX =
-                        event.x
-
-                    startY =
-                        event.y
-
-                    currentX =
-                        event.x
-
-                    currentY =
-                        event.y
-
-                    selecting = true
-
-                    invalidate()
-
-                    return true
-                }
-
-                MotionEvent.ACTION_MOVE -> {
-
-                    currentX =
-                        event.x
-
-                    currentY =
-                        event.y
-
-                    invalidate()
-
-                    return true
-                }
-
-                MotionEvent.ACTION_UP -> {
-
-                    currentX =
-                        event.x
-
-                    currentY =
-                        event.y
-
-                    val left =
-                        min(
-                            startX,
-                            currentX
-                        ).toInt()
-
-                    val top =
-                        min(
-                            startY,
-                            currentY
-                        ).toInt()
-
-                    val right =
-                        max(
-                            startX,
-                            currentX
-                        ).toInt()
-
-                    val bottom =
-                        max(
-                            startY,
-                            currentY
-                        ).toInt()
-
-                    selecting = false
-
-                    invalidate()
-
-                    if (
-                        right - left >= 20 &&
-                        bottom - top >= 20
-                    ) {
-
-                        onSelectionComplete?.invoke(
-                            Rect(
-                                left,
-                                top,
-                                right,
-                                bottom
-                            )
-                        )
-
-                    } else {
-
-                        onSelectionCancelled?.invoke()
-                    }
-
-                    return true
-                }
-
-                MotionEvent.ACTION_CANCEL -> {
-
-                    selecting = false
-
-                    invalidate()
-
-                    onSelectionCancelled?.invoke()
-
-                    return true
-                }
-            }
-
-            return true
-        }
-    }
 }

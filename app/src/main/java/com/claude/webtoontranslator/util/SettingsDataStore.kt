@@ -26,6 +26,8 @@ class SettingsDataStore(private val context: Context) {
         private val KEY_MODELS_DOWNLOADED = booleanPreferencesKey("models_downloaded")
         private val KEY_TRANSLATION_MODE = stringPreferencesKey("translation_mode")
         private val KEY_PERFORMANCE_MODE = stringPreferencesKey("performance_mode")
+        private val KEY_LIVE_SCANNING = booleanPreferencesKey("live_scanning")
+        private val KEY_GLOSSARY = stringPreferencesKey("translation_glossary")
         private val KEY_ONLINE_TARGET_LANGUAGE = stringPreferencesKey("online_target_language")
         private val KEY_ONLINE_PROVIDER = stringPreferencesKey("online_provider")
         private val KEY_GEMINI_API_KEY = stringPreferencesKey("gemini_api_key")
@@ -72,6 +74,19 @@ class SettingsDataStore(private val context: Context) {
      */
     val translationMode: Flow<String> =
         context.dataStore.data.map { it[KEY_TRANSLATION_MODE] ?: "offline" }
+
+    val glossary: Flow<String> = context.dataStore.data.map { it[KEY_GLOSSARY] ?: "" }
+
+    suspend fun setGlossary(value: String) {
+        context.dataStore.edit { it[KEY_GLOSSARY] = value.take(4000) }
+    }
+
+    val liveScanning: Flow<Boolean> =
+        context.dataStore.data.map { it[KEY_LIVE_SCANNING] ?: false }
+
+    suspend fun setLiveScanning(value: Boolean) {
+        context.dataStore.edit { it[KEY_LIVE_SCANNING] = value }
+    }
 
     /** fast, balanced, or quality */
     val performanceMode: Flow<String> =

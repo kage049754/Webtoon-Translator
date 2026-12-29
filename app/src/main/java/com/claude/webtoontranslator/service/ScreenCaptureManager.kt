@@ -8,8 +8,9 @@ import android.media.projection.MediaProjection
 import android.os.Handler
 import android.os.Looper
 import android.util.DisplayMetrics
-import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
  * Wraps MediaProjection + ImageReader to grab a single screen frame on demand.
@@ -33,49 +34,57 @@ class ScreenCaptureManager(
         val reader = ImageReader.newInstance(width, height, android.graphics.PixelFormat.RGBA_8888, 2)
         imageReader = reader
 
-        virtualDisplay = mediaProjection.createVirtualDisplay(
-            "WebtoonTranslatorCapture",
-            width, height, density,
-            android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-            reader.surface, null, handler
-        )
+        try {
+            virtualDisplay = mediaProjection.createVirtualDisplay(
+                "WebtoonTranslatorCapture",
+                width, height, density,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                reader.surface, null, handler
+            )
+        } catch (e: Exception) {
+            reader.close()
+            imageReader = null
+            throw e
+        }
     }
 
-    suspend fun captureFrame(): Bitmap? = suspendCoroutine { cont ->
-        val reader = imageReader
-        if (reader == null) {
-            cont.resume(null)
-            return@suspendCoroutine
+    suspend fun captureFrame(): Bitmap? {
+        repeat(4) { attempt ->
+            currentCoroutineContext().ensureActive()
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { acquireFrame() }?.let { return it }
+            if (attempt < 3) delay(60)
         }
-        try {
-            // Drain to the freshest available frame.
-            var image = reader.acquireLatestImage()
-            if (image == null) {
-                cont.resume(null)
-                return@suspendCoroutine
-            }
-            val planes = image.planes
-            val buffer = planes[0].buffer
-            val pixelStride = planes[0].pixelStride
-            val rowStride = planes[0].rowStride
-            val rowPadding = rowStride - pixelStride * image.width
+        return null
+    }
 
-            val bitmap = Bitmap.createBitmap(
-                image.width + rowPadding / pixelStride,
-                image.height,
-                Bitmap.Config.ARGB_8888
-            )
-            bitmap.copyPixelsFromBuffer(buffer)
+    private fun acquireFrame(): Bitmap? {
+        val reader = imageReader ?: return null
+        val image = try { reader.acquireLatestImage() } catch (_: Exception) { null } ?: return null
+        return try {
+            val plane = image.planes.firstOrNull() ?: return null
+            if (plane.pixelStride != 4 || image.width <= 0 || image.height <= 0) return null
+            val width = image.width
+            val height = image.height
+            val rowBytes = width * 4
+            val source = plane.buffer.duplicate()
+            val originalLimit = source.limit()
+            val packed = java.nio.ByteBuffer.allocateDirect(rowBytes * height)
+            for (row in 0 until height) {
+                val offset = row * plane.rowStride
+                if (offset + rowBytes > originalLimit) return null
+                source.position(offset)
+                source.limit(offset + rowBytes)
+                packed.put(source)
+                source.limit(originalLimit)
+            }
+            packed.rewind()
+            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
+                copyPixelsFromBuffer(packed)
+            }
+        } catch (_: Exception) {
+            null
+        } finally {
             image.close()
-
-            val cropped = if (bitmap.width != metrics.widthPixels) {
-                Bitmap.createBitmap(bitmap, 0, 0, metrics.widthPixels, metrics.heightPixels)
-            } else {
-                bitmap
-            }
-            cont.resume(cropped)
-        } catch (e: Exception) {
-            cont.resume(null)
         }
     }
 

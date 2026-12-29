@@ -1,6 +1,6 @@
 package com.claude.webtoontranslator.ocr
 
-import com.google.mlkit.common.model.DownloadConditions
+import com.claude.webtoontranslator.util.ScriptLanguageHint
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.nl.translate.TranslateLanguage
@@ -8,9 +8,6 @@ import com.google.mlkit.nl.translate.TranslateRemoteModel
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.Translator
 import com.google.mlkit.nl.translate.TranslatorOptions
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -37,27 +34,6 @@ class TranslationManager {
         TranslateLanguage.ENGLISH
     )
 
-    suspend fun preDownloadModels() {
-        val conditions = DownloadConditions.Builder().build()
-        coroutineScope {
-            supportedSources
-                .filter { it != TranslateLanguage.ENGLISH }
-                .map { language ->
-                    async {
-                        try {
-                            getOrCreateTranslator(language)
-                                .downloadModelIfNeeded(conditions)
-                                .await()
-                            modelReady += language
-                        } catch (_: Exception) {
-                            // Retry lazily when this language is actually needed.
-                        }
-                    }
-                }
-                .awaitAll()
-        }
-    }
-
     private fun getOrCreateTranslator(sourceLanguage: String): Translator =
         translators.getOrPut(sourceLanguage) {
             val options = TranslatorOptions.Builder()
@@ -71,15 +47,20 @@ class TranslationManager {
         val cleanText = normalizeText(text)
         if (cleanText.isBlank()) return null
 
-        // Script detection is immediate and more reliable for short manga
-        // snippets. Use ML Kit language identification only for Latin text.
-        val language = detectScriptLanguage(cleanText) ?: run {
+        // Kana and Hangul provide strong hints. Identify Latin and Han text
+        // with ML Kit before falling back to the Han hint.
+        val script = ScriptLanguageHint.detect(cleanText)
+        val language = if (script == TranslateLanguage.JAPANESE || script == TranslateLanguage.KOREAN) {
+            script
+        } else {
             val detected = try {
                 languageIdentifier.identifyLanguage(cleanText).await()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Exception) {
                 "und"
             }
-            mapToMlKitLanguage(detected)
+            mapToMlKitLanguage(detected) ?: script?.takeIf { it == TranslateLanguage.CHINESE }
         } ?: return null
 
         if (language == TranslateLanguage.ENGLISH || language !in supportedSources) {
@@ -117,9 +98,13 @@ class TranslationManager {
                 translatedText = translated,
                 fromMemory = false
             )
+            if (memory.size >= 512) memory.keys.firstOrNull()?.let { memory.remove(it) }
             memory[key] = result
             result
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
+            modelReady.remove(language)
             null
         }
     }
@@ -138,30 +123,6 @@ class TranslationManager {
         "fr" -> TranslateLanguage.FRENCH
         "en" -> TranslateLanguage.ENGLISH
         else -> null
-    }
-
-    private fun detectScriptLanguage(text: String): String? {
-        var japanese = 0
-        var korean = 0
-        var chinese = 0
-        var latin = 0
-
-        for (c in text) {
-            when {
-                c in '\u3040'..'\u30FF' -> japanese++
-                c in '\uAC00'..'\uD7AF' -> korean++
-                c in '\u4E00'..'\u9FFF' -> chinese++
-                c.isLetter() && c.code < 0x0250 -> latin++
-            }
-        }
-
-        return when {
-            japanese > 0 -> TranslateLanguage.JAPANESE
-            korean > 0 -> TranslateLanguage.KOREAN
-            chinese > 0 -> TranslateLanguage.CHINESE
-            latin > 0 -> TranslateLanguage.ENGLISH
-            else -> null
-        }
     }
 
     fun clearMemory() {

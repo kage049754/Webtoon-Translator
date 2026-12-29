@@ -14,7 +14,9 @@ import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Semaphore
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.delay
 
 class OnlineTranslationManager {
 
@@ -57,7 +59,7 @@ class OnlineTranslationManager {
 
     // Re-scanning the same webtoon frame should not hit the public endpoint again.
     private val translationCache = ConcurrentHashMap<String, OnlineTranslationResult>()
-    private val requestSlots = Semaphore(MAX_CONCURRENT_REQUESTS, true)
+    private val requestSlots = Semaphore(MAX_CONCURRENT_REQUESTS)
 
     data class OnlineTranslationResult(
         val detectedSourceLanguage: String?,
@@ -139,15 +141,12 @@ class OnlineTranslationManager {
             val translatedParts = coroutineScope {
                 chunks.map { chunk ->
                     async(Dispatchers.IO) {
-                        requestSlots.acquire()
-                        try {
+                        requestSlots.withPermit {
                             translateChunk(
                                 text = chunk,
                                 sourceLanguage = sourceLanguage,
                                 targetLanguage = targetLanguage
                             )
-                        } finally {
-                            requestSlots.release()
                         }
                     }
                 }.awaitAll()
@@ -375,7 +374,7 @@ class OnlineTranslationManager {
     /**
      * Send one translation request to MyMemory.
      */
-    private fun translateChunk(
+    private suspend fun translateChunk(
         text: String,
         sourceLanguage: String,
         targetLanguage: String
@@ -451,7 +450,7 @@ class OnlineTranslationManager {
             }
 
             if (attempt < 2) {
-                Thread.sleep(350L * (attempt + 1))
+                delay(350L * (attempt + 1))
             }
         }
 

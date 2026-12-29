@@ -122,29 +122,21 @@ class TranslationOverlayView(context: Context) : View(context) {
     )
 
     private fun findFittingText(
-        text: String,
-        maxWidth: Float,
-        maxHeight: Float,
-        initial: Float
+        text: String, maxWidth: Float, maxHeight: Float, initial: Float
     ): FitResult {
-        var low = 10f
-        var high = initial
-        var best = FitResult(wrapText(text, maxWidth, high), low)
-
-        repeat(8) {
+        var low = 4f
+        var high = initial.coerceAtLeast(low)
+        var best = FitResult(wrapText(text, maxWidth, low), low)
+        repeat(10) {
             val mid = (low + high) / 2f
             val lines = wrapText(text, maxWidth, mid)
-            val lineHeight = Paint(textPaint).apply { textSize = mid }.fontSpacing
-            val fits = lines.size * lineHeight <= maxHeight
-
+            val fits = lines.size * textPaint.fontSpacing <= maxHeight &&
+                lines.all { textPaint.measureText(it) <= maxWidth }
             if (fits) {
                 best = FitResult(lines, mid)
                 low = mid
-            } else {
-                high = mid
-            }
+            } else high = mid
         }
-
         return best
     }
 
@@ -152,44 +144,29 @@ class TranslationOverlayView(context: Context) : View(context) {
         textPaint.textSize = size
         val normalized = text.replace(Regex("\\s{2,}"), " ").trim()
         if (normalized.isBlank()) return emptyList()
-
-        val tokens = if (containsCjk(normalized)) {
-            normalized.flatMap { c ->
-                if (c.isWhitespace()) listOf(" ") else listOf(c.toString())
-            }
-        } else {
-            normalized.split(" ")
-        }
-
+        val cjk = containsCjk(normalized)
+        val tokens = if (cjk) normalized.map { it.toString() } else normalized.split(" ")
         val lines = mutableListOf<String>()
-        var current = StringBuilder()
-
+        var current = ""
         for (token in tokens) {
-            val separator = if (containsCjk(normalized)) "" else if (current.isEmpty()) "" else " "
-            val candidate = current.toString() + separator + token
-
-            if (current.isNotEmpty() && textPaint.measureText(candidate) > maxWidth) {
-                lines += current.toString().trim()
-                current = StringBuilder(token.trim())
-            } else if (current.isEmpty() && textPaint.measureText(token) > maxWidth) {
-                // Force-break an unusually long word.
-                var piece = StringBuilder()
-                for (c in token) {
-                    val next = piece.toString() + c
-                    if (piece.isNotEmpty() && textPaint.measureText(next) > maxWidth) {
-                        lines += piece.toString()
-                        piece = StringBuilder(c.toString())
-                    } else {
-                        piece.append(c)
-                    }
-                }
-                current = piece
-            } else {
-                current.append(separator).append(token)
+            val separator = if (cjk || current.isEmpty()) "" else " "
+            val candidate = current + separator + token
+            if (textPaint.measureText(candidate) <= maxWidth) {
+                current = candidate
+                continue
+            }
+            if (current.isNotBlank()) lines += current.trim()
+            current = ""
+            // Break long words as well as ordinary line boundaries.
+            for (codePoint in token.codePoints().toArray()) {
+                val next = current + String(Character.toChars(codePoint))
+                if (current.isNotEmpty() && textPaint.measureText(next) > maxWidth) {
+                    lines += current.trim()
+                    current = String(Character.toChars(codePoint))
+                } else current = next
             }
         }
-
-        if (current.isNotEmpty()) lines += current.toString().trim()
+        if (current.isNotBlank()) lines += current.trim()
         return lines.filter { it.isNotBlank() }
     }
 
