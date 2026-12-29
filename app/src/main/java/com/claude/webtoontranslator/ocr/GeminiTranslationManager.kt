@@ -125,24 +125,32 @@ class GeminiTranslationManager {
             $items
         """.trimIndent()
 
-        val body = JSONObject()
-            .put(
-                "contents",
-                JSONArray().put(
-                    JSONObject().put(
-                        "parts",
-                        JSONArray().put(JSONObject().put("text", prompt))
+        fun encodeRequest(promptText: String): ByteArray =
+            JSONObject()
+                .put(
+                    "contents",
+                    JSONArray().put(
+                        JSONObject().put(
+                            "parts",
+                            JSONArray().put(JSONObject().put("text", promptText))
+                        )
                     )
                 )
-            )
-            .put(
-                "generationConfig",
-                JSONObject()
-                    .put("temperature", 0.25)
-                    .put("responseMimeType", "application/json")
-            )
+                .put(
+                    "generationConfig",
+                    JSONObject()
+                        .put("temperature", 0.25)
+                        .put("responseMimeType", "application/json")
+                )
+                .toString()
+                .toByteArray(Charsets.UTF_8)
 
-        val requestBytes = body.toString().toByteArray(Charsets.UTF_8)
+        var requestBytes = encodeRequest(prompt)
+        if (requestBytes.size > MAX_REQUEST_BYTES && neighboringContext.length() > 0) {
+            // Context is an optional quality improvement. Preserve the previous
+            // translation path if the extra neighbor text exhausts the byte cap.
+            requestBytes = encodeRequest(prompt.replace(neighboringContext.toString(), "[]"))
+        }
         if (requestBytes.size > MAX_REQUEST_BYTES) return@withContext null
 
         try {
@@ -152,7 +160,7 @@ class GeminiTranslationManager {
                 readTimeout = TIMEOUT_MS
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json")
-                setRequestProperty("x-goog-api-key", key)
+                setRequestProperty("x-goog-api-key", apiKey)
 
                 outputStream.use { it.write(requestBytes) }
 

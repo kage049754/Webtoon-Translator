@@ -1504,3 +1504,9 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Scope: Gemini online overlay only. MyMemory receives its existing source-language hint; offline ML Kit remains per-region because it has no page-context input.
 - CI: branch push/PR validation pending. Do not mark verified until JVM tests, zero-retention guard, and Android 16 instrumentation finish successfully.
 - Privacy: requests still contain OCR text only and are sent only when online consent is granted for the active overlay session; no screenshot upload or new persistence is introduced.
+
+
+### Gemini context branch — first CI failure and correction
+- Initial push run #1231 / ID `52582688164` failed during Kotlin compilation at `GeminiTranslationManager.kt:155`: the extracted chunk helper still referenced the former outer variable `key`. The exact failing reference has been changed to the helper's `apiKey` parameter.
+- The same fix batch adds a context-free request retry when the optional neighboring-context payload causes the request to exceed the existing 128 KiB byte limit. Requests still fail closed when the OCR items themselves exceed that limit.
+- Follow-up validation is pending; keep the context-aware roadmap subtask unverified until the retry workflow succeeds.
