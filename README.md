@@ -1,4 +1,4 @@
-# Webtoon Translator
+# IRISORA — Stories Beyond Language
 
 An Android app that reads text from the screen and displays translations over the original content. Use it with a webtoon, manga reader or browser.
 
@@ -13,8 +13,8 @@ An Android app that reads text from the screen and displays translations over th
 
 ## Getting started
 
-1. Install the debug APK from a successful GitHub Actions build.
-2. Open the app and choose your translation mode.
+1. Download the ARM APK matching your phone: `arm64-v8a` for most modern Android phones, or `armeabi-v7a` for 32-bit ARM devices.
+2. Install the APK and open IRISORA.
 3. For offline use, install the source language model in Settings. Models are never downloaded automatically when the overlay starts.
 4. Tap **Start Overlay** and grant display over other apps and screen capture permissions.
 5. Open your reader and tap the floating search button. Tap stop to cancel a running scan or clear the overlay. Hold the floating button for three seconds to close the service.
@@ -23,7 +23,7 @@ For Gemini, enter your own API key and an available model ID in Settings, then s
 
 ## Build and checks
 
-The project uses JDK 17, Android SDK 34 and Gradle 8.7. GitHub Actions runs unit tests, Android lint and the debug build on pushes. The workflow uploads the debug APK as an artifact.
+The project uses JDK 17, Android SDK 34 and Gradle 8.7. GitHub Actions runs unit tests, Android lint and the debug build on pushes. It creates separate ARM APKs to avoid including unused desktop CPU libraries in phone downloads.
 
 The repository can be built with an installed Gradle 8.7 using `gradle testDebugUnitTest lintDebug assembleDebug`. The app supports Android 7.0 and later.
 
