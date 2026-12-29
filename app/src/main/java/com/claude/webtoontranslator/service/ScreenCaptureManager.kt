@@ -22,7 +22,9 @@ class ScreenCaptureManager(
     private val mediaProjection: MediaProjection,
     private val metrics: DisplayMetrics
 ) {
-    private var imageReader: ImageReader? = null
+    @Volatile private var imageReader: ImageReader? = null
+    private var captureWidth = 0
+    private var captureHeight = 0
     private var virtualDisplay: VirtualDisplay? = null
     private val handler = Handler(Looper.getMainLooper())
 
@@ -30,6 +32,8 @@ class ScreenCaptureManager(
         val width = metrics.widthPixels
         val height = metrics.heightPixels
         val density = metrics.densityDpi
+        captureWidth = width
+        captureHeight = height
 
         val reader = ImageReader.newInstance(width, height, android.graphics.PixelFormat.RGBA_8888, 2)
         imageReader = reader
@@ -45,6 +49,31 @@ class ScreenCaptureManager(
             reader.close()
             imageReader = null
             throw e
+        }
+    }
+
+    /** Resize the existing virtual display when the physical display changes. */
+    fun resize(width: Int, height: Int, densityDpi: Int): Boolean {
+        if (width == captureWidth && height == captureHeight) return true
+        if (width <= 0 || height <= 0) return false
+        val display = virtualDisplay ?: return false
+        val replacement = try {
+            ImageReader.newInstance(width, height, android.graphics.PixelFormat.RGBA_8888, 2)
+        } catch (_: Exception) {
+            return false
+        }
+        val previous = imageReader
+        return try {
+            display.resize(width, height, densityDpi)
+            display.setSurface(replacement.surface)
+            imageReader = replacement
+            captureWidth = width
+            captureHeight = height
+            previous?.close()
+            true
+        } catch (_: Exception) {
+            replacement.close()
+            false
         }
     }
 

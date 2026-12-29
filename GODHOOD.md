@@ -46,3 +46,7 @@ The next round makes line grouping more conservative about spacing, alignment an
 ### Source language control
 
 The source language can be set explicitly when automatic detection is uncertain. The selection guides fast OCR and offline and MyMemory translation. Automatic detection remains the default.
+
+### Display changes
+
+The next round resizes the existing virtual display when the device display changes. It clears stale overlays and cancels active scans before resizing. Device validation remains necessary for rotation and app-only capture.

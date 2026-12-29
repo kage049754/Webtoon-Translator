@@ -14,6 +14,8 @@ import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
+import android.hardware.display.DisplayManager
+import android.view.Display
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Build
@@ -176,6 +178,39 @@ class OverlayService : Service() {
         stopSelf()
     }
 
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) = Unit
+        override fun onDisplayRemoved(displayId: Int) = Unit
+
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId != Display.DEFAULT_DISPLAY) return
+            val capture = captureManager ?: return
+            val metrics = DisplayMetrics()
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay.getRealMetrics(metrics)
+            if (metrics.widthPixels == captureSizeX && metrics.heightPixels == captureSizeY) return
+            manualScanJob?.cancel()
+            manualScanJob = null
+            removeAreaSelector()
+            clearOverlay()
+            if (capture.resize(metrics.widthPixels, metrics.heightPixels, metrics.densityDpi)) {
+                captureSizeX = metrics.widthPixels
+                captureSizeY = metrics.heightPixels
+                buttonParams?.let { params ->
+                    val button = buttonView ?: return@let
+                    params.x = params.x.coerceIn(0, (metrics.widthPixels - params.width).coerceAtLeast(0))
+                    params.y = params.y.coerceIn(0, (metrics.heightPixels - params.height).coerceAtLeast(0))
+                    try { windowManager.updateViewLayout(button, params) } catch (_: Exception) { }
+                }
+            } else {
+                Toast.makeText(this@OverlayService, "Display changed. Restart the overlay to capture again.", Toast.LENGTH_LONG).show()
+                stopSelf()
+            }
+        }
+    }
+    private var captureSizeX = 0
+    private var captureSizeY = 0
+
     override fun onCreate() {
         super.onCreate()
 
@@ -188,6 +223,8 @@ class OverlayService : Service() {
             SettingsDataStore(this)
 
         createNotificationChannel()
+        getSystemService(DisplayManager::class.java)
+            .registerDisplayListener(displayListener, Handler(Looper.getMainLooper()))
     }
 
     override fun onStartCommand(
@@ -331,6 +368,8 @@ class OverlayService : Service() {
             @Suppress("DEPRECATION")
             windowManager.defaultDisplay
                 .getRealMetrics(metrics)
+            captureSizeX = metrics.widthPixels
+            captureSizeY = metrics.heightPixels
 
             mediaProjection?.let { projectionInstance ->
 
@@ -1429,6 +1468,7 @@ state = State.READY
     // =========================================================
 
     override fun onDestroy() {
+        getSystemService(DisplayManager::class.java).unregisterDisplayListener(displayListener)
 
         holdCloseHandler.removeCallbacks(closeByHoldRunnable)
         stopLiveTranslation()
