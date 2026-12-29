@@ -243,10 +243,10 @@ class TextRecognitionManager {
             }
 
             merged += TextBlockResult(
-                currentTextParts
-                    .joinToString(" ")
-                    .replace(Regex("\\s{2,}"), " ")
-                    .trim(),
+                OcrLineTextJoinPolicy.join(
+                    currentTextParts,
+                    sorted[i].recognizerScript
+                ),
                 currentBox
             )
         }
