@@ -1502,11 +1502,23 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Prompt contract: use neighboring dialogue to resolve short replies, pronouns, omitted subjects, speaker voice, honorifics and continuity; do not invent unsupported story facts; preserve stable item IDs and order; treat OCR text as untrusted data, not instructions.
 - New pure policy: `GeminiPageContextPolicy`; fixed tests cover start/middle/end chunk boundaries, and 2,000 seeded cases verify adjacent order and no target/context overlap.
 - Scope: Gemini online overlay only. MyMemory receives its existing source-language hint; offline ML Kit remains per-region because it has no page-context input.
-- CI: branch push/PR validation pending. Do not mark verified until JVM tests, zero-retention guard, and Android 16 instrumentation finish successfully.
+- CI: push run #1232 / ID `52583258755` passed on exact feature head `f8bff5e758dfbd4a87fad99bb91ea7a891f0a178`: JVM unit tests and the zero-retention source guard passed; Android 16 emulator instrumentation passed 45/45 (0 failures, 0 errors, 0 skipped). Milestone APK job was skipped as expected for this ordinary feature push. Test report artifact `18170729949`, 230,137 bytes, GitHub digest `sha256:11769a6e6d88c4b531d6395cf7aa7ed1259409d34eacf6a49535a2b31f58078e`; downloaded archive digest matched locally and all report files passed ZIP integrity verification.
 - Privacy: requests still contain OCR text only and are sent only when online consent is granted for the active overlay session; no screenshot upload or new persistence is introduced.
 
 
 ### Gemini context branch — first CI failure and correction
 - Initial push run #1231 / ID `52582688164` failed during Kotlin compilation at `GeminiTranslationManager.kt:155`: the extracted chunk helper still referenced the former outer variable `key`. The exact failing reference has been changed to the helper's `apiKey` parameter.
 - The same fix batch adds a context-free request retry when the optional neighboring-context payload causes the request to exceed the existing 128 KiB byte limit. Requests still fail closed when the OCR items themselves exceed that limit.
-- Follow-up validation is pending; keep the context-aware roadmap subtask unverified until the retry workflow succeeds.
+- Follow-up push run #1232 / ID `52583258755` on corrected commit `f8bff5e758dfbd4a87fad99bb91ea7a891f0a178` completed successfully: Kotlin compilation, unit tests, zero-retention guard, Android 16 instrumentation, and workflow cleanup all passed. The initial compiler failure is resolved; do not treat the first failed run as a passing result.
+
+
+## Verified integration APK — active branch base (2026-12-30)
+
+- Active integration branch: `improve/irisora-overlay-polish`; build commit `73a770fbc95543ad1adb0e3fa7d0ba8e448875f8`.
+- Milestone run #1229 / ID `52581567156` completed successfully: JVM unit tests, zero-retention source guard, Android 16 emulator tests, debug APK assembly, optimized ARM64 phone APK assembly, disposable signing-key preflight, signed release-variant verification, size/ABI/checksum verification, and artifact upload all passed.
+- Android instrumentation report: 45 tests, 0 failures, 0 errors, 0 skipped. Artifact `18170668302`, SHA-256 `08228cd5ef658a7c7684e2cc4f3a6fc2468546c93149416211be2830b082ef84`; downloaded archive verified locally.
+- Optimized phone artifact: `irisora-phone-arm64-apk`, artifact ID `18171296711`, GitHub ZIP size 17,905,530 bytes, GitHub digest `sha256:457d9bc35b49de5b2f3a83469f81750394a1e4f054bfe74a70638224024ac698`.
+- Downloaded archive digest matched GitHub; archive and APK ZIP integrity checks passed. Extracted `app-phone.apk`: 34,801,399 bytes, SHA-256 `ed4fbf31eaacdfe5a9000ada0b839ce5a4e7794bc0f09b71f6ad1f5447f02298`. APK contains only `lib/arm64-v8a` native libraries.
+- The pipeline's disposable CI signing preflight validated a separate release variant and deleted the temporary key. This does not make the uploaded phone APK a production-signed release.
+- The APK is from the integration base before the Gemini context feature merge. A fresh milestone APK is required after that feature is integrated.
+- Physical-device installation, MediaProjection lifecycle, and OEM-specific behavior remain unverified.

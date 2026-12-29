@@ -1207,8 +1207,7 @@ state = State.READY
                 apiKey = apiKey,
                 blocks = geminiBlocks,
                 targetLanguage = targetLang,
-                // The confidence-gated page hint also helps Gemini resolve short dialogue.
-                sourceLanguageCode = sourceLanguageHint
+                sourceLanguageCode = sourceLanguageOverride
             ) ?: return emptyList()
 
             // A provider choice is explicit for this session. Do not silently

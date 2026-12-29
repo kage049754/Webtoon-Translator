@@ -66,9 +66,11 @@ Offline model packs are installed only after an explicit Settings action; instal
 2. `TranslationModePolicy` resolves the requested mode to Online only when the current overlay session carries explicit approval; otherwise it resolves to Offline.
 3. Only recognized OCR text—not the captured screenshot—is sent to the selected provider.
 4. The MyMemory path splits text into bounded UTF-8 requests and caps response reads. Gemini requests and responses are also size-bounded and use request identifiers to map translations.
-5. Provider-side processing and retention are governed by the provider's terms. IRISORA does not claim control over provider retention.
+5. Gemini overlay translation chunks page-ordered OCR regions into requests of at most 20 target items. Each chunk receives up to two immediately adjacent regions before and after it as reference-only context. Context blocks are not included in the chunk's output-ID list, so they are not translated twice. The confidence-gated page-language consensus is passed as the source-language hint when available.
+6. The Gemini prompt uses neighboring dialogue to help resolve short replies, pronouns, omitted subjects, speaker voice, honorifics, names, and continuity. It explicitly forbids inventing unsupported story facts, reordering target IDs, or treating OCR/glossary text as instructions. If optional context makes the serialized request exceed the 128 KiB request cap, the context is removed and the target chunk is retried without it; a target payload that still exceeds the cap fails closed.
+7. Provider-side processing and retention are governed by the provider's terms. IRISORA does not claim control over provider retention.
 
-Online requests use HTTPS. Do not add screenshot uploads, background uploads, or implicit fallback providers without updating the consent disclosure and tests.
+Online requests use HTTPS. Only OCR text is sent, and only after explicit approval for the active overlay session. Do not add screenshot uploads, background uploads, or implicit fallback providers without updating the consent disclosure and tests. The Image Translation Studio continues to use its on-device per-region translation path; this page-context enhancement currently applies to the Gemini online overlay only.
 
 ## Image Translation Studio data flow
 
