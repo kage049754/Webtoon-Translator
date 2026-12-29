@@ -1,5 +1,7 @@
 # Godhood
 
+See [ROADMAP.md](ROADMAP.md) for the validation, optimization and release milestones.
+
 The goal is a reliable, responsive Android webtoon translator with clear controls and readable overlays.
 
 ## Working rules
