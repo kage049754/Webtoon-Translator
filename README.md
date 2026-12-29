@@ -4,7 +4,7 @@ An Android app that reads text from the screen and displays translations over th
 
 ## Features
 
-- Korean, Japanese, Chinese and Latin text recognition through ML Kit
+- Korean, Japanese, Chinese and Latin text recognition through ML Kit, with script-aware language selection
 - Offline translation into English using language models installed in Settings
 - Online translation through MyMemory or Gemini, with a free fallback
 - Manual scans, optional live refresh and a saved scan area

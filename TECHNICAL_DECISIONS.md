@@ -21,6 +21,7 @@
 - Kana and Hangul script evidence override an incorrect Latin language-ID result.
 - Han-only text is ambiguous. Accept a Chinese/Japanese ML Kit identification; do not force an English result when the script is Han.
 - Automatic fast mode rotates CJK recognizers and periodically runs all recognizers.
+- Dialogue line grouping requires stronger overlap and alignment; CJK line text is concatenated without artificial spaces.
 - Explicit source-language selection takes precedence over automatic detection.
 
 ## Screen capture

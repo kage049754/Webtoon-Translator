@@ -8,17 +8,17 @@ Updated: 2026-12-29
 - Active branch: `fix/irisora-branding-apk`
 - Base branch: `main`
 - Pull request: [#89 — Fix IRISORA branding and Android APK compatibility](https://github.com/kage049754/Webtoon-Translator/pull/89) (draft; not merged)
-- Latest source commit: `b1cea91170b149618a241d31c172000ea953df56`
+- Latest source commit: `fcdc034e8a0badcb8dc7964ef7c5b0c5f4f490d4`
 
 ## Latest CI evidence
 
-- Workflow: [run #1222](https://github.com/kage049754/Webtoon-Translator/actions/runs/52534766064)
-- Run ID: `52534766064`
-- Job ID: `162537068958`
-- Commit: `b1cea91170b149618a241d31c172000ea953df56`
+- Workflow: [run #1225](https://github.com/kage049754/Webtoon-Translator/actions/runs/52538152109)
+- Run ID: `52538152109`
+- Job ID: `162548674795`
+- Commit: `fcdc034e8a0badcb8dc7964ef7c5b0c5f4f490d4`
 - Result: success
 - Passed: unit tests, Android lint, ARM64/ARMv7 debug APK assembly, APK existence/checksum verification and artifact upload.
-- Artifact ID: `18151490986`
+- Artifact ID: `18151499391`
 - Artifact name: `irisora-arm-debug-apks`
 - Artifact expires: 2027-03-29
 
@@ -40,7 +40,9 @@ Both APKs were downloaded from the uploaded artifact, extracted and checked loca
 - Edge-to-edge safe drawing insets, keyboard resize behavior and MediaProjection captured-content resize handling.
 - Language policy prioritizes kana/Hangul evidence and rejects false English for Han-only ambiguous text.
 - Automatic fast OCR rotates CJK recognizer coverage instead of remaining Latin-only.
-- Unit tests cover the new language and recognizer-selection policies.
+- Dialogue line grouping uses stricter geometry to reduce cross-bubble joins.
+- Japanese and Chinese line joining avoids artificial spaces.
+- Unit tests cover language selection, recognizer scheduling, line grouping and multilingual line joining.
 
 ## Resolved CI failures
 
@@ -52,7 +54,7 @@ Both APKs were downloaded from the uploaded artifact, extracted and checked loca
 
 ## Remaining validation / next action
 
-1. Improve speech-bubble boundary detection, line grouping and translated-text fitting.
+1. Improve speech-bubble boundary detection, original-text removal, background reconstruction and translated-text fitting.
 2. Validate screen capture, orientation changes, MediaProjection resize callbacks, edge-to-edge and overlay alignment on physical Android 13–16 devices.
 3. Profile speed, memory and battery on low-end phones and tablets.
 4. Add representative multilingual OCR regression samples.

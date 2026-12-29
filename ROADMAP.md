@@ -15,12 +15,14 @@ Status is based on source changes and GitHub Actions evidence. CI success does n
 - [x] Treat Han-only text as ambiguous rather than silently accepting an English prediction.
 - [x] Prevent automatic fast OCR from becoming permanently Latin-only; rotate CJK recognizer coverage.
 - [x] Add unit tests for language selection and fast recognizer scheduling.
+- [x] Tighten dialogue line grouping to reduce accidental joins across neighboring bubbles.
+- [x] Preserve Japanese/Chinese line continuity without inserting artificial spaces.
 
 ## Next implementation milestones
 
 1. **Text-region quality**
-   - Improve speech-bubble boundary detection.
-   - Avoid joining separate bubbles and preserve vertical dialogue order.
+   - Improve speech-bubble boundary detection and separate nearby bubble regions.
+   - Preserve vertical dialogue order and improve vertical-script region association.
    - Reconstruct bubble backgrounds without damaging nearby artwork.
    - Fit translated text to the original region with safe padding and no overlap.
 

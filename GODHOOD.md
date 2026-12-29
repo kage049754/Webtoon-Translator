@@ -72,6 +72,9 @@ The current upgrade adds distinct OCR strategies, opt-in live scanning, improved
 - Han-only text is treated as ambiguous: only an ML Kit Chinese/Japanese result is accepted; an English guess no longer silently wins.
 - Automatic fast mode no longer locks to Latin-only recognition after an English frame. It rotates a second CJK recognizer and keeps periodic full-recognizer scans.
 - Added pure unit tests for language selection and recognizer scheduling. CI run #1222 passed unit tests and Android lint.
+- Line grouping now applies stricter overlap/center alignment and vertical-gap thresholds to reduce accidental merging of adjacent bubbles.
+- Japanese and Chinese OCR lines are joined without artificial spaces; Korean and Latin line joins retain word separators.
+- CI run [52537101465](https://github.com/kage049754/Webtoon-Translator/actions/runs/52537101465) (run #1224) verified line grouping; run #1225 [52538152109](https://github.com/kage049754/Webtoon-Translator/actions/runs/52538152109) verified CJK joining. Both passed unit tests, lint and ARM APK builds.
 - These are detection-policy safeguards, not proof of end-to-end OCR accuracy. Representative page and device testing remains required.
 
 ## Latest functional improvements
