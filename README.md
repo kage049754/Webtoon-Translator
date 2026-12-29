@@ -19,7 +19,7 @@ An Android app that reads text from the screen and displays translations over th
 4. Tap **Start Overlay** and grant display over other apps and screen capture permissions.
 5. Open your reader and tap the floating search button. Tap stop to cancel a running scan or clear the overlay. Hold the floating button for three seconds to close the service.
 
-For Gemini, enter your own API key in Settings and select Gemini in the online engine menu. The glossary accepts one `source = translation` pair per line. Online modes send recognized text to the selected translation provider.
+For Gemini, enter your own API key and an available model ID in Settings, then select Gemini in the online engine menu. The glossary accepts one `source = translation` pair per line. Online modes send recognized text to the selected translation provider.
 
 ## Build and checks
 

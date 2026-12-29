@@ -54,3 +54,7 @@ The next round resizes the existing virtual display when the device display chan
 ### Scan planning
 
 Changed-region expansion is now a separate, unit tested planner. It preserves complete intersecting bubbles and falls back to a full scan for large changes.
+
+### Gemini model selection
+
+The Gemini model ID is now configurable in Settings. The source language hint also reaches Gemini. Model availability depends on the user's provider account.

@@ -29,6 +29,7 @@ class SettingsDataStore(private val context: Context) {
         private val KEY_LIVE_SCANNING = booleanPreferencesKey("live_scanning")
         private val KEY_GLOSSARY = stringPreferencesKey("translation_glossary")
         private val KEY_SOURCE_LANGUAGE = stringPreferencesKey("source_language")
+        private val KEY_GEMINI_MODEL = stringPreferencesKey("gemini_model")
         private val KEY_ONLINE_TARGET_LANGUAGE = stringPreferencesKey("online_target_language")
         private val KEY_ONLINE_PROVIDER = stringPreferencesKey("online_provider")
         private val KEY_GEMINI_API_KEY = stringPreferencesKey("gemini_api_key")
@@ -75,6 +76,13 @@ class SettingsDataStore(private val context: Context) {
      */
     val translationMode: Flow<String> =
         context.dataStore.data.map { it[KEY_TRANSLATION_MODE] ?: "offline" }
+
+    val geminiModel: Flow<String> = context.dataStore.data.map { it[KEY_GEMINI_MODEL] ?: "gemini-3.8-flash" }
+
+    suspend fun setGeminiModel(value: String) {
+        val model = value.trim().takeIf { it.matches(Regex("[A-Za-z0-9._-]+")) } ?: "gemini-3.8-flash"
+        context.dataStore.edit { it[KEY_GEMINI_MODEL] = model }
+    }
 
     val sourceLanguage: Flow<String> = context.dataStore.data.map { it[KEY_SOURCE_LANGUAGE] ?: "auto" }
 

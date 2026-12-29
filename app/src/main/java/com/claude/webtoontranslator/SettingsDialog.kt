@@ -46,6 +46,8 @@ fun SettingsDialog(settingsDataStore: SettingsDataStore, onDismiss: () -> Unit) 
     val geminiApiKey by settingsDataStore.geminiApiKey.collectAsState(initial = "")
     val performanceMode by settingsDataStore.performanceMode.collectAsState(initial = "balanced")
     val hasSavedArea by settingsDataStore.hasSavedArea.collectAsState(initial = false)
+    val geminiModel by settingsDataStore.geminiModel.collectAsState(initial = "gemini-3.8-flash")
+    var modelInput by remember(geminiModel) { mutableStateOf(geminiModel) }
     val sourceLanguage by settingsDataStore.sourceLanguage.collectAsState(initial = "auto")
     var sourceMenu by remember { mutableStateOf(false) }
     val sourceOptions = listOf("auto" to "Automatic", "ko" to "Korean", "ja" to "Japanese",
@@ -227,6 +229,15 @@ fun SettingsDialog(settingsDataStore: SettingsDataStore, onDismiss: () -> Unit) 
                                     }
                                 }
                             }
+                            OutlinedTextField(
+                                value = modelInput, onValueChange = { modelInput = it.trim() },
+                                label = { Text("Gemini model ID") }, singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedButton(
+                                onClick = { scope.launch { settingsDataStore.setGeminiModel(modelInput) } },
+                                enabled = modelInput.matches(Regex("[A-Za-z0-9._-]+"))
+                            ) { Text("Save model") }
                             Text("Translation glossary", fontWeight = FontWeight.SemiBold)
                             Text("For Gemini, enter one source = translation pair per line.",
                                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -1200,7 +1200,9 @@ state = State.READY
                     apiKey = apiKey,
                     blocks = geminiBlocks,
                     targetLanguage = targetLang,
-                    seriesGlossary = com.claude.webtoontranslator.util.GlossaryParser.parse(settingsDataStore.glossary.first())
+                    seriesGlossary = com.claude.webtoontranslator.util.GlossaryParser.parse(settingsDataStore.glossary.first()),
+                    model = settingsDataStore.geminiModel.first(),
+                    sourceHint = sourceHint
                 )
 
             if (!results.isNullOrEmpty()) {

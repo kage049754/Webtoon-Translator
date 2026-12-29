@@ -9,9 +9,8 @@ import java.net.URL
 
 class GeminiTranslationManager {
     companion object {
-        private const val MODEL = "gemini-3.8-flash"
-        private const val ENDPOINT =
-            "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent"
+        const val DEFAULT_MODEL = "gemini-3.8-flash"
+        private const val MODEL_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/"
         private const val TIMEOUT_MS = 20_000
         private const val MAX_BLOCKS_PER_REQUEST = 20
     }
@@ -23,7 +22,9 @@ class GeminiTranslationManager {
         apiKey: String,
         blocks: List<InputBlock>,
         targetLanguage: String,
-        seriesGlossary: Map<String, String> = emptyMap()
+        seriesGlossary: Map<String, String> = emptyMap(),
+        model: String = DEFAULT_MODEL,
+        sourceHint: String = "auto"
     ): List<Result>? = withContext(Dispatchers.IO) {
         val key = apiKey.trim()
         if (key.isBlank() || blocks.isEmpty()) return@withContext null
@@ -38,7 +39,9 @@ class GeminiTranslationManager {
                         apiKey = key,
                         blocks = chunk,
                         targetLanguage = targetLanguage,
-                        seriesGlossary = seriesGlossary
+                        seriesGlossary = seriesGlossary,
+                        model = model,
+                        sourceHint = sourceHint
                     ) ?: emptyList()
                 }
         }
@@ -59,6 +62,7 @@ class GeminiTranslationManager {
             Translate every dialogue/narration item into $targetLanguage.
             Preserve meaning, tone, honorific intent, character voice, and natural
             comic-style wording. Do not explain the translation.
+            Source language hint: $sourceHint (auto means detect the language).
             Keep names and recurring terms consistent with the glossary.
             Return ONLY a JSON array. Each item must contain id and translation.
 
@@ -88,7 +92,8 @@ class GeminiTranslationManager {
 
         var connection: HttpURLConnection? = null
         try {
-            connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
+            val modelId = model.takeIf { it.matches(Regex("[A-Za-z0-9._-]+")) } ?: DEFAULT_MODEL
+            connection = (URL(MODEL_ENDPOINT + modelId + ":generateContent").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = TIMEOUT_MS
                 readTimeout = TIMEOUT_MS
