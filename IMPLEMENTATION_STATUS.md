@@ -1522,3 +1522,9 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - The pipeline's disposable CI signing preflight validated a separate release variant and deleted the temporary key. This does not make the uploaded phone APK a production-signed release.
 - The APK is from the integration base before the Gemini context feature merge. A fresh milestone APK is required after that feature is integrated.
 - Physical-device installation, MediaProjection lifecycle, and OEM-specific behavior remain unverified.
+
+
+### Git tree correction before PR — 2026-12-30
+- Diff review found that documentation commit `c9215b29c8c9f123e5d1e362fd254e25afd2a4a5` was mistakenly created from the integration-base tree rather than the feature implementation tree. This made the latest branch snapshot omit the Gemini source and test files even though the implementation commit `f8bff5e758dfbd4a87fad99bb91ea7a891f0a178` and its run #1232 passed.
+- The feature branch snapshot is being restored from the verified implementation tree `4d6360e7bfa69203da0472568e48c10cddf3ef65`, with the current Architecture, Roadmap, and Status documentation reapplied. The duplicate unchecked roadmap bullet is removed; the single verified Gemini-online subtask remains checked, while the broader context-aware translation parent remains incomplete because offline ML Kit is still per-region.
+- Run #1233 / ID `52584997074` tested the temporary documentation-only snapshot. It is superseded by the restoration commit and is not accepted as feature validation. The replacement push run must pass unit tests, the zero-retention guard, and Android 16 instrumentation before PR creation.
