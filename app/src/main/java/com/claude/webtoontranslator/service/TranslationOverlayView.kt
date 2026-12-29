@@ -7,7 +7,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.Typeface
+import android.text.StaticLayout
 import android.view.View
 import kotlin.math.max
 import kotlin.math.min
@@ -40,14 +40,17 @@ class TranslationOverlayView(context: Context) : View(context) {
     var backgroundStyle: String = "lens"
 
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        isSubpixelText = true
-    }
-    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        style = Paint.Style.STROKE
-        strokeJoin = Paint.Join.ROUND
+    private data class LayoutKey(
+        val text: String, val width: Int, val height: Int, val initial: Float,
+        val family: String, val style: String
+    )
+    private val layouts = LinkedHashMap<LayoutKey, StaticLayout>(128, 0.75f, true)
+
+    private fun layoutFor(key: LayoutKey): StaticLayout = layouts[key] ?: run {
+        val layout = OverlayTextLayout.create(key.text, key.width, key.height, key.initial, key.family, key.style)
+        if (layouts.size >= 128) layouts.keys.firstOrNull()?.let { layouts.remove(it) }
+        layouts[key] = layout
+        layout
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -84,121 +87,26 @@ class TranslationOverlayView(context: Context) : View(context) {
 
         val light = isColorLight(chosenBackground)
         val foreground = if (backgroundStyle == "transparent") Color.WHITE else if (light) Color.BLACK else Color.WHITE
-        textPaint.color = foreground
-        textPaint.typeface = Typeface.create(
-            when (fontFamily) { "sans" -> "sans-serif"; "serif" -> "serif"; "monospace" -> "monospace"; else -> "sans-serif" },
-            when (fontStyle) { "bold" -> Typeface.BOLD; "italic" -> Typeface.ITALIC; "bold_italic" -> Typeface.BOLD_ITALIC; else -> Typeface.NORMAL }
-        )
-        strokePaint.typeface = textPaint.typeface
-        strokePaint.color = if (light) Color.WHITE else Color.BLACK
-        strokePaint.alpha = 145
-
         val horizontalPadding = max(8f, rect.width() * 0.06f)
         val verticalPadding = max(5f, rect.height() * 0.08f)
-        val maxWidth = (rect.width() - horizontalPadding * 2).coerceAtLeast(20f)
-        val maxHeight = (rect.height() - verticalPadding * 2).coerceAtLeast(16f)
-
+        val maxWidth = (rect.width() - horizontalPadding * 2).toInt().coerceAtLeast(1)
+        val maxHeight = (rect.height() - verticalPadding * 2).toInt().coerceAtLeast(1)
         val initial = (rect.height() * 0.42f * fontScale).coerceIn(12f, 64f)
-        val fitted = findFittingText(item.translatedText, maxWidth, maxHeight, initial)
-
-        textPaint.textSize = fitted.size
-        strokePaint.textSize = fitted.size
-        strokePaint.strokeWidth = max(1f, fitted.size * 0.045f)
-
-        val lineHeight = textPaint.fontSpacing
-        val totalHeight = lineHeight * fitted.lines.size
-        var baseline = rect.centerY() - totalHeight / 2f - textPaint.ascent()
-
-        for (line in fitted.lines) {
-            canvas.drawText(line, rect.centerX(), baseline, strokePaint)
-            canvas.drawText(line, rect.centerX(), baseline, textPaint)
-            baseline += lineHeight
-        }
+        val layout = layoutFor(LayoutKey(item.translatedText, maxWidth, maxHeight, initial, fontFamily, fontStyle))
+        val paint = layout.paint
+        val checkpoint = canvas.save()
+        canvas.clipRect(rect)
+        canvas.translate(rect.centerX() - maxWidth / 2f, rect.centerY() - layout.height / 2f)
+        paint.style = Paint.Style.STROKE
+        paint.strokeJoin = Paint.Join.ROUND
+        paint.strokeWidth = max(1f, paint.textSize * 0.045f)
+        paint.color = if (light) Color.argb(145, 255, 255, 255) else Color.argb(145, 0, 0, 0)
+        layout.draw(canvas)
+        paint.style = Paint.Style.FILL
+        paint.color = foreground
+        layout.draw(canvas)
+        canvas.restoreToCount(checkpoint)
     }
-
-    private data class FitResult(
-        val lines: List<String>,
-        val size: Float
-    )
-
-    private fun findFittingText(
-        text: String,
-        maxWidth: Float,
-        maxHeight: Float,
-        initial: Float
-    ): FitResult {
-        var low = 10f
-        var high = initial
-        var best = FitResult(wrapText(text, maxWidth, high), low)
-
-        repeat(8) {
-            val mid = (low + high) / 2f
-            val lines = wrapText(text, maxWidth, mid)
-            val lineHeight = Paint(textPaint).apply { textSize = mid }.fontSpacing
-            val fits = lines.size * lineHeight <= maxHeight
-
-            if (fits) {
-                best = FitResult(lines, mid)
-                low = mid
-            } else {
-                high = mid
-            }
-        }
-
-        return best
-    }
-
-    private fun wrapText(text: String, maxWidth: Float, size: Float): List<String> {
-        textPaint.textSize = size
-        val normalized = text.replace(Regex("\\s{2,}"), " ").trim()
-        if (normalized.isBlank()) return emptyList()
-
-        val tokens = if (containsCjk(normalized)) {
-            normalized.flatMap { c ->
-                if (c.isWhitespace()) listOf(" ") else listOf(c.toString())
-            }
-        } else {
-            normalized.split(" ")
-        }
-
-        val lines = mutableListOf<String>()
-        var current = StringBuilder()
-
-        for (token in tokens) {
-            val separator = if (containsCjk(normalized)) "" else if (current.isEmpty()) "" else " "
-            val candidate = current.toString() + separator + token
-
-            if (current.isNotEmpty() && textPaint.measureText(candidate) > maxWidth) {
-                lines += current.toString().trim()
-                current = StringBuilder(token.trim())
-            } else if (current.isEmpty() && textPaint.measureText(token) > maxWidth) {
-                // Force-break an unusually long word.
-                var piece = StringBuilder()
-                for (c in token) {
-                    val next = piece.toString() + c
-                    if (piece.isNotEmpty() && textPaint.measureText(next) > maxWidth) {
-                        lines += piece.toString()
-                        piece = StringBuilder(c.toString())
-                    } else {
-                        piece.append(c)
-                    }
-                }
-                current = piece
-            } else {
-                current.append(separator).append(token)
-            }
-        }
-
-        if (current.isNotEmpty()) lines += current.toString().trim()
-        return lines.filter { it.isNotBlank() }
-    }
-
-    private fun containsCjk(text: String): Boolean =
-        text.any {
-            it in '\u3040'..'\u30FF' ||
-                it in '\uAC00'..'\uD7AF' ||
-                it in '\u4E00'..'\u9FFF'
-        }
 
     private fun isColorLight(color: Int): Boolean {
         val luminance =

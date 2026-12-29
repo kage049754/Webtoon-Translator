@@ -1,4 +1,4 @@
-name: Build Debug APK
+name: Build Debug APKs
 
 on:
   push:
@@ -20,20 +20,49 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.14.9'
 
-      - name: Build debug APK
-        run: gradle clean assembleDebug --no-daemon --stacktrace
-
-      - name: Verify APK
+      - name: Install Android 16 SDK
         shell: bash
         run: |
-          test -s app/build/outputs/apk/debug/app-debug.apk
-          ls -lh app/build/outputs/apk/debug/app-debug.apk
-          sha256sum app/build/outputs/apk/debug/app-debug.apk
+          set -eu
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          sdkmanager="$(find "$sdk_root/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          if [[ -z "$sdkmanager" ]]; then
+            echo "sdkmanager was not found under $sdk_root/cmdline-tools"
+            exit 1
+          fi
+          # sdkmanager exits successfully after accepting licenses; the
+          # yes process receives SIGPIPE when sdkmanager closes stdin.
+          set +o pipefail
+          yes | "$sdkmanager" --sdk_root="$sdk_root" --licenses >/dev/null
+          set -o pipefail
+          "$sdkmanager" --sdk_root="$sdk_root" "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Upload APK artifact
+      - name: Run unit tests
+        run: gradle testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Run Android lint
+        run: gradle lintDebug --no-daemon --stacktrace
+
+      - name: Build ARM debug APKs
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Verify APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          arm64="app/build/outputs/apk/debug/app-arm64-v8a-debug.apk"
+          arm32="app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk"
+          test -s "$arm64"
+          test -s "$arm32"
+          ls -lh "$arm64" "$arm32"
+          sha256sum "$arm64" "$arm32"
+
+      - name: Upload ARM APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: webtoon-translator-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: irisora-arm-debug-apks
+          path: |
+            app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+            app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk
