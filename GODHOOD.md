@@ -62,3 +62,7 @@ The Gemini model ID is now configurable in Settings. The source language hint al
 ### Translation fallback
 
 Missing Gemini results now use the free fallback concurrently, subject to its request limit. This reduces delays on partially translated pages.
+
+### Multilingual typesetting
+
+Overlay text now uses Android StaticLayout for shaping, bidirectional text and line breaking. Fitted layouts are cached, with an ellipsis fallback for text that cannot fit at the minimum size. Font fitting has unit tests.
