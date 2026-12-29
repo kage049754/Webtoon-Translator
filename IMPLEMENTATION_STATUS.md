@@ -1468,3 +1468,28 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - No APK was produced by #1179. The previous phone APK is from an older milestone and is not an artifact of this merge commit.
 - Next action: poll workflow #1180/job `162147864397`; inspect logs and artifact if it completes. On failure, diagnose from logs, fix, and rerun. After post-merge validation, continue with the next device-independent roadmap item; physical-device MediaProjection stop/lock/process-death, OCR performance/accuracy, OEM provider, TalkBack, large-screen and battery/memory tests remain hardware gates.
 - Source review: archive buffers are zeroed on success/failure/cancellation paths while successfully returned selected-page bytes remain available only to the caller's active in-memory operation. Generated tests use synthetic content; no user comic material is logged or persisted.
+
+
+## ARISE checkpoint — OCR invariant reconciliation and current integration APK (2026-12-30)
+
+### Active integration branch
+- Repository: `kage049754/Webtoon-Translator`.
+- Active branch: `improve/irisora-overlay-polish`.
+- Starting HEAD for this checkpoint: `6edc8c01bdbcebddd5f0eade8a66c73615f69a42`.
+- PR #87 is merged into this branch. The branch is distinct from older overlay-only draft PR #89.
+
+### Resolved OCR and archive verification
+- The stale roadmap parent for generated HTTP/archive/OCR-language/cancellation properties is now marked complete.
+- PR #87 added `GeneratedLanguageIdentificationInvariantTest`: 1,000 confidence-order samples, 1,000 page-consensus samples, 500 confident-disagreement samples, 1,000 script-precedence samples, 250 exact cancellation-propagation samples, and 250 ordinary-failure fallback samples.
+- PR #87 push run #1179 / ID `52334956650`: success; fast validation passed; Android 16 emulator instrumentation passed 45/45 with zero failures, errors, or skips. APK job skipped because the change was test/resource-cleanup only.
+- The post-merge run #1183 / ID `52418420792` was cancelled on branch advancement. The current branch-head run #1184 / ID `52418482648` completed successfully on `6edc8c01bdbcebddd5f0eade8a66c73615f69a42`: fast validation job `162148189347` passed unit tests and the zero-retention guard; Android 16 emulator job `162149382818` passed; APK job `162152768992` skipped. Report artifact #`18101922515`, 234,854 bytes, GitHub digest `sha256:887986962c53ce6401295f64d45f951f938acbc47e072b73a9b84ee11e3b9389`.
+- No new APK was produced by #1184. The last verified APK on the active integration line remains run #1150 artifact `17984603383` from older source commit `a74633284a6b2936918d5bbeb7eb553e39c16031`; it is not an APK built from the current integration head.
+
+### Separate draft branch — recorded but not integrated
+- Draft PR #89, branch `fix/irisora-branding-apk`, remains open and unmerged; it is not the active integration line.
+- A vertical OCR grouping experiment was committed there as `b4b7f1018c39a065f0a919043c0a5a03bdfade89`. It was not ported to the active integration branch because the current integration branch already has its own `TextRegionSegmentationPolicy` vertical grouping and text-rendering implementation.
+- That exact draft-branch commit passed workflow #1228 / ID `52580008920`: unit tests, Android lint, ARM debug APK builds, APK verification, and artifact upload all succeeded. Artifact #`18168993817`, name `irisora-arm-debug-apks`, size 56,387,132 bytes, GitHub digest `sha256:f761a80ac471a559264179eec84c132a35d0366584dea8f4055172afde22ba85`.
+- The downloaded ZIP was locally verified against the GitHub artifact digest. It contains `app-arm64-v8a-debug.apk` (46,571,832 bytes; SHA-256 `1711710797150dc16e0cf2f390346f820a5c9ea5f105dfcb98acff5584312ecd`) and `app-armeabi-v7a-debug.apk` (37,117,394 bytes; SHA-256 `fa2d45c9b2480e0ddba4deb92f80dea839be4c2a79f0763d521346bed7579e56`). Both APK ZIP containers passed integrity checks and each contains only its matching native ABI. These are debug APKs from the separate draft branch, not the current integration branch and not a production-signed release.
+
+### Next action
+- Trigger a milestone build from the active integration branch using the `[build-apk]` commit marker. Wait for fast validation, Android 16 instrumentation, APK assembly, CI signing preflight, ABI/size checks, and artifact upload. Verify the downloaded integration-branch phone APK and record its checksum. Physical-device installation/runtime tests remain blocked by lack of a connected device and must not be claimed.

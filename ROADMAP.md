@@ -216,7 +216,9 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - [x] Bound OCR tile-grid allocation to 4,096 tiles before allocating coordinate lists.
 - [x] Repair Int overflow in OCR tile start/end calculations and reading-order center/overlap arithmetic; retain explicit near-limit counterexamples.
 - [x] Cache overlay replacement geometry between data/size changes and reuse compiled whitespace regex patterns on hot paths.
-- [ ] Expand generated tests to HTTP response boundaries, archive limit combinations, OCR script/language consensus, and coroutine cancellation interleavings.
+- [x] Expand generated tests to HTTP response boundaries, archive limit combinations, OCR script/language consensus, and coroutine cancellation interleavings.
+  - [x] OCR language/script/cancellation properties: `GeneratedLanguageIdentificationInvariantTest` covers 1,000 confidence-candidate samples with permutation invariance, 1,000 page-consensus samples, 500 minority-disagreement cases, 1,000 script-precedence samples, 250 cancellation propagation cases, and 250 ordinary-failure fallback cases. PR #87 push workflow #1179 / ID `52334956650` passed fast validation and all 45 Android 16 emulator tests.
+
   - [x] Add and verify seeded HTTP-response boundary properties for exact UTF-8 byte limits, multibyte payloads, and short-reading InputStreams. The 300-case deterministic property suite passed JVM fast validation and Android 16 run #1157 / ID `52325505270` on commit `efa4896bf1a42ec9d05183e5eb0c50dc47b548d4` (45/45 instrumentation tests also passed).
   - [x] Add seeded archive-limit combinations for compressed bytes, entry/page count, expanded byte budgets, and entry-name lengths. The 120-case deterministic ZIP property suite passed JVM fast validation and Android 16 run #1159 / ID `52327059879` on commit `c27c9368740f7490d654e2ad8fbed11bcb659d5a` (45/45 instrumentation tests also passed).
 - [ ] Add benchmark harnesses for cold/warm OCR, provider translation, overlay frame time, peak Java/native memory, and battery; do not claim 100× until measured on representative devices.
@@ -339,6 +341,15 @@ Always fix regressions and security/lifecycle issues before adding major feature
   - Rationale: ML Kit documents that image resolution/focus affect accuracy and that smaller inputs can reduce latency, but recommends retaining enough pixel detail (roughly 16–24 pixels per character). Measure the existing policy before changing image scale or recognizer selection. Reference: https://developers.google.com/ml-kit/vision/text-recognition/v2/android.
   - Emulator evidence: run #1154 / API 36, synthetic in-memory fixtures only. Initial Fast / warm Fast / Full (ms): Latin 602/381/341; Korean 388/88/326; Japanese 423/114/472; Chinese 333/340/218; Devanagari 356/259/260. Across five fixtures, arithmetic means were 420.4/236.4/323.4 ms and medians were 388/259/326 ms. These are runner-specific emulator observations, not thresholds, real-comic accuracy results, or physical-device performance claims.
 
+
+
+
+## Latest integration verification — branch-head CI (2026-12-29)
+
+- Integration branch head: `6edc8c01bdbcebddd5f0eade8a66c73615f69a42`.
+- Post-merge run #1183 / ID `52418420792` on the PR #87 merge commit was cancelled by the branch update. It is not treated as a test failure or as a pass.
+- Branch-head run #1184 / ID `52418482648` on the exact integration head completed successfully: fast validation job `162148189347` passed unit tests and the zero-retention source guard; Android 16 emulator job `162149382818` passed; milestone APK job `162152768992` was skipped because this was a documentation checkpoint.
+- Android test artifact: ID `18101922515`, size 234,854 bytes, GitHub digest `sha256:887986962c53ce6401295f64d45f951f938acbc47e072b73a9b84ee11e3b9389`. The artifact is present and unexpired; this record does not claim a local download or checksum verification.
 
 ## Verified — OCR language invariants and archive buffer retirement (2026-12-29)
 
