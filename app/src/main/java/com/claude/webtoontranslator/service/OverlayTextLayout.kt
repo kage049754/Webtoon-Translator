@@ -1,6 +1,7 @@
 package com.claude.webtoontranslator.service
 
 import android.graphics.Paint
+import android.graphics.text.LineBreaker
 import android.graphics.Typeface
 import android.text.Layout
 import android.text.StaticLayout
@@ -32,7 +33,7 @@ object OverlayTextLayout {
             val builder = StaticLayout.Builder.obtain(text, 0, text.length, paint, width.coerceAtLeast(1))
                 .setAlignment(Layout.Alignment.ALIGN_CENTER)
                 .setIncludePad(false)
-                .setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
+                .setBreakStrategy(LineBreaker.BREAK_STRATEGY_HIGH_QUALITY)
             if (maxLines != Int.MAX_VALUE) {
                 builder.setMaxLines(maxLines).setEllipsize(TextUtils.TruncateAt.END)
             }
