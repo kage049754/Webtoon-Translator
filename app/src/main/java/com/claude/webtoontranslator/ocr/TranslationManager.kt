@@ -58,20 +58,23 @@ class TranslationManager {
         // Kana and Hangul provide strong hints. Identify Latin and Han text
         // with ML Kit before falling back to the Han hint.
         val script = ScriptLanguageHint.detect(cleanText)
-        val language = (if (sourceHint != "auto") {
-            mapToMlKitLanguage(sourceHint)
-        } else if (script == TranslateLanguage.JAPANESE || script == TranslateLanguage.KOREAN) {
-            script
-        } else {
-            val detected = try {
+        val identifiedLanguage = if (sourceHint.equals("auto", ignoreCase = true)) {
+            try {
                 languageIdentifier.identifyLanguage(cleanText).await()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (_: Exception) {
-                "und"
+                null
             }
-            mapToMlKitLanguage(detected) ?: script?.takeIf { it == TranslateLanguage.CHINESE }
-        }) ?: return null
+        } else {
+            sourceHint
+        }
+        val resolvedCode = LanguageDetectionPolicy.resolve(
+            sourceHint = sourceHint,
+            identifiedLanguage = identifiedLanguage,
+            scriptHint = script
+        ) ?: return null
+        val language = mapToMlKitLanguage(resolvedCode) ?: return null
 
         if (language == TranslateLanguage.ENGLISH || language !in supportedSources) {
             return null

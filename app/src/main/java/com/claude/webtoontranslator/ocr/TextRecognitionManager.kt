@@ -63,9 +63,13 @@ class TextRecognitionManager {
             "es", "fr", "en" -> "latin"
             else -> preferredScript
         }
-        val selected = if (performanceMode == "fast" && preferred != null && scanCount % 4 != 0) {
-            recognizers.filter { it.first == preferred || it.first == "latin" }
-        } else recognizers
+        val selectedScripts = OcrRecognizerSelectionPolicy.select(
+            performanceMode = performanceMode,
+            sourceHint = sourceHint,
+            preferredScript = preferred,
+            scanCount = scanCount
+        )
+        val selected = recognizers.filter { it.first in selectedScripts }
 
         suspend fun runRecognizers(selectedRecognizers: List<Pair<String, TextRecognizer>>): List<TextBlockResult> =
             coroutineScope {

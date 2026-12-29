@@ -1,6 +1,7 @@
 package com.claude.webtoontranslator.ocr
 
 import com.google.mlkit.nl.languageid.LanguageIdentification
+import com.claude.webtoontranslator.util.ScriptLanguageHint
 import com.claude.webtoontranslator.util.Utf8TextSplitter
 import com.claude.webtoontranslator.util.BoundedCache
 import com.claude.webtoontranslator.util.HtmlEntityDecoder
@@ -106,9 +107,11 @@ class OnlineTranslationManager {
              * ko-KR    -> ko
              */
             val sourceLanguage =
-                normalizeLanguage(detectedLanguage)
-                    ?: detectScriptLanguage(cleanText)
-                    ?: return@withContext null
+                LanguageDetectionPolicy.resolve(
+                    sourceHint = sourceHint,
+                    identifiedLanguage = detectedLanguage,
+                    scriptHint = ScriptLanguageHint.detect(cleanText)
+                ) ?: return@withContext null
 
             val targetLanguage =
                 normalizeLanguage(targetLanguageCode)
@@ -196,67 +199,6 @@ class OnlineTranslationManager {
 
         return normalized.takeIf {
             it.length == 2
-        }
-    }
-
-    /**
-     * Fallback language detection for short manga text.
-     *
-     * ML Kit can sometimes return "und" when the OCR text
-     * is very short, such as:
-     *
-     * "こんにちは"
-     * "ありがとう"
-     * "안녕"
-     * "你好"
-     */
-    private fun detectScriptLanguage(
-        text: String
-    ): String? {
-
-        var japaneseCount = 0
-        var koreanCount = 0
-        var chineseCount = 0
-
-        for (character in text) {
-
-            when {
-
-                // Hiragana
-                character in '\u3040'..'\u309F' -> {
-                    japaneseCount++
-                }
-
-                // Katakana
-                character in '\u30A0'..'\u30FF' -> {
-                    japaneseCount++
-                }
-
-                // Hangul
-                character in '\uAC00'..'\uD7AF' -> {
-                    koreanCount++
-                }
-
-                // CJK Unified Ideographs
-                character in '\u4E00'..'\u9FFF' -> {
-                    chineseCount++
-                }
-            }
-        }
-
-        return when {
-
-            japaneseCount > 0 ->
-                "ja"
-
-            koreanCount > 0 ->
-                "ko"
-
-            chineseCount > 0 ->
-                "zh"
-
-            else ->
-                null
         }
     }
 
