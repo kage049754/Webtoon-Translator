@@ -1,6 +1,6 @@
 # Godhood
 
-The goal is a reliable, responsive Android webtoon translator with clear controls and readable overlays.
+The goal is a reliable, responsive Android webtoon translator with clear controls and readable overlays, branded as **IRISORA — Stories Beyond Language**.
 
 ## Working rules
 
@@ -19,7 +19,8 @@ When the user says **arise**, continue through successive improvement rounds dur
 3. Make performance modes deliver distinct OCR behavior.
 4. Preserve dialogue grouping and fit translated text within the overlay.
 5. Keep settings and scan orchestration easy to maintain.
-6. Use GitHub Actions for automated checks and APK builds.
+6. Keep the installed app name, launcher identity and visible product branding consistent with IRISORA.
+7. Use GitHub Actions for automated checks and APK builds.
 
 ## Upgrade status
 
@@ -34,6 +35,10 @@ Check live capture, rotation, text placement and translation quality on represen
 Live scans now reuse unchanged overlays and rescan the changed region when it is small enough. Periodic full scans recover changes missed by sampling. The floating stop button can cancel an active scan. Frame comparison has unit tests.
 
 Next priorities include device validation of capture and rotation, better bubble boundaries, and translation quality measurements.
+
+### IRISORA branding correction
+
+The previous debug APK was built from source that still declared the installed app name as "Webtoon Translator" and used the original generic purple speech-bubble launcher artwork. This round replaces the app label, notification identity and both adaptive and legacy launcher artwork with a monochrome IRISORA identity. Build and inspect the new APK before distributing it. Android may retain the previous launcher icon cache until the app is reinstalled or the launcher refreshes.
 
 ### Translation text handling
 
