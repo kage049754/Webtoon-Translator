@@ -25,7 +25,7 @@ jobs:
       - name: Install Android 16 SDK
         shell: bash
         run: |
-          set -euo pipefail
+          set -eu
           sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           sdkmanager="$(find "$sdk_root/cmdline-tools" -type f -name sdkmanager -print -quit)"
           if [[ -z "$sdkmanager" ]]; then
