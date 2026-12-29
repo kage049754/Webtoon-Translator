@@ -35,9 +35,19 @@ The current upgrade adds distinct OCR strategies, opt-in live scanning, improved
 - The APK SHA-256 from the build log was `c7539419006da5b0f8515542e9d7fdfa9a6b3b20b6ce945955e1c555cebc17ac`; the downloaded APK matched it. APK string resources included IRISORA identity.
 - Physical-device installation and launcher-cache refresh are not verified. Reinstall the updated app to refresh a previously cached launcher icon.
 
-## APK size reduction round — in progress
+## Verified APK size reduction round — 2026-12-29
 
-The next build is configured to produce separate ARM APKs for `arm64-v8a` and `armeabi-v7a`, rather than bundling x86 and x86_64 native libraries into one universal APK. This retains support for modern 64-bit and older 32-bit ARM phones while reducing the APK selected for a phone. Do not claim a size reduction until the new CI build completes and the actual APK sizes are measured.
+- GitHub Actions run [52529862875](https://github.com/kage049754/Webtoon-Translator/actions/runs/52529862875) (run #1211) passed unit tests, Android lint, ARM APK assembly, explicit file checks, SHA-256 verification and artifact upload.
+- ARM64 APK: 43,753,524 bytes (about 41.7 MiB), SHA-256 `56a7577f9029b630b8afa0ee0ed7e56ee24c474e5d1597355568f9f80c5053bf`.
+- ARMv7 APK: 34,299,084 bytes (about 32.7 MiB), SHA-256 `e482765413e1664a518b985f51dae35d0e9fe003054bf1e13282be4ed7d51dc2`.
+- Compared with the 123,359,163-byte (about 117.6 MiB) universal APK, the ARM64 download is about 64.5% smaller and the ARMv7 download about 72.2% smaller.
+- The downloaded artifact ZIP was extracted and both APKs matched the build-log SHA-256 values. Each APK contains only its matching ARM native library directory and includes IRISORA branding strings.
+- Artifact: [irisora-arm-debug-apks](https://github.com/kage049754/Webtoon-Translator/actions/runs/52529862875/artifacts/18146903971).
+- Physical-device installation remains unverified.
+
+## In-app branding consistency round — in progress
+
+The built APK review found that the home screen still displayed the old "Webtoon Translator" heading and a Japanese-character placeholder, and the overlay close toast still used the old product name. This round replaces those remaining user-visible strings and reuses the new IRISORA launcher mark in the home screen. Rebuild and inspect the APK before treating branding as complete.
 
 ## Remaining validation
 
@@ -56,7 +66,7 @@ The codebase also includes Unicode-aware translation chunking, conservative dial
 
 ## Next engineering priorities
 
-1. Validate the architecture-specific APKs and compare their sizes.
+1. Verify the in-app IRISORA heading, logo and overlay feedback in the next APK.
 2. Migrate compile/target SDK and the Android Gradle toolchain for Android 16/API 36 after checking compatibility.
 3. Validate screen capture, rotation, overlay placement and cancellation on physical devices.
 4. Improve bubble-boundary detection and evaluate translation quality on representative manga/webtoon pages.
