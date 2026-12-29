@@ -1,0 +1,42 @@
+# Webtoon Translator
+
+An Android app that reads text from the screen and displays translations over the original content. Use it with a webtoon, manga reader or browser.
+
+## Features
+
+- Korean, Japanese, Chinese and Latin text recognition through ML Kit
+- Offline translation into English using language models installed in Settings
+- Online translation through MyMemory or Gemini, with a free fallback
+- Manual scans, optional live refresh and a saved scan area
+- Adjustable overlay text, background and opacity
+- A glossary for consistent names and terms when using Gemini
+
+## Getting started
+
+1. Install the debug APK from a successful GitHub Actions build.
+2. Open the app and choose your translation mode.
+3. For offline use, install the source language model in Settings. Models are never downloaded automatically when the overlay starts.
+4. Tap **Start Overlay** and grant display over other apps and screen capture permissions.
+5. Open your reader and tap the floating search button. Tap stop to cancel a running scan or clear the overlay. Hold the floating button for three seconds to close the service.
+
+For Gemini, enter your own API key and an available model ID in Settings, then select Gemini in the online engine menu. The glossary accepts one `source = translation` pair per line. Online modes send recognized text to the selected translation provider.
+
+## Build and checks
+
+The project uses JDK 17, Android SDK 34 and Gradle 8.7. GitHub Actions runs unit tests, Android lint and the debug build on pushes. The workflow uploads the debug APK as an artifact.
+
+The repository can be built with an installed Gradle 8.7 using `gradle testDebugUnitTest lintDebug assembleDebug`. The app supports Android 7.0 and later.
+
+## Behavior and limitations
+
+OCR and translation accuracy depend on image quality and language detection. Han characters alone can be ambiguous between Chinese and Japanese. Live scanning rescans changed regions where possible, periodically refreshes the full selected area, and may briefly hide the overlay during capture. Some apps prevent screen capture. Android may offer app-only capture, whose coordinate behavior can vary by device.
+
+## Project layout
+
+- `MainActivity` handles permission and service startup.
+- `HomeScreen` and `SettingsDialog` provide the Compose interface.
+- `ocr/` contains recognition and translation providers.
+- `service/` manages screen capture, scanning and overlay drawing.
+- `util/` contains preferences and reusable text helpers.
+
+See [GODHOOD.md](GODHOOD.md) for project goals and working rules.

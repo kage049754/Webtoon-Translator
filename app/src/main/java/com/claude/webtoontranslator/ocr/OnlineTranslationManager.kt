@@ -1,6 +1,9 @@
 package com.claude.webtoontranslator.ocr
 
 import com.google.mlkit.nl.languageid.LanguageIdentification
+import com.claude.webtoontranslator.util.Utf8TextSplitter
+import com.claude.webtoontranslator.util.BoundedCache
+import com.claude.webtoontranslator.util.HtmlEntityDecoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -12,9 +15,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
-import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Semaphore
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.delay
 
 class OnlineTranslationManager {
 
@@ -56,8 +59,8 @@ class OnlineTranslationManager {
         LanguageIdentification.getClient()
 
     // Re-scanning the same webtoon frame should not hit the public endpoint again.
-    private val translationCache = ConcurrentHashMap<String, OnlineTranslationResult>()
-    private val requestSlots = Semaphore(MAX_CONCURRENT_REQUESTS, true)
+    private val translationCache = BoundedCache<String, OnlineTranslationResult>(512)
+    private val requestSlots = Semaphore(MAX_CONCURRENT_REQUESTS)
 
     data class OnlineTranslationResult(
         val detectedSourceLanguage: String?,
@@ -69,7 +72,8 @@ class OnlineTranslationManager {
      */
     suspend fun translate(
         text: String,
-        targetLanguageCode: String
+        targetLanguageCode: String,
+        sourceHint: String = "auto"
     ): OnlineTranslationResult? =
         withContext(Dispatchers.IO) {
 
@@ -84,10 +88,10 @@ class OnlineTranslationManager {
             /*
              * First try ML Kit language identification.
              */
-            val detectedLanguage = try {
-                languageIdentifier
-                    .identifyLanguage(cleanText)
-                    .await()
+            val detectedLanguage = if (sourceHint != "auto") sourceHint else try {
+                languageIdentifier.identifyLanguage(cleanText).await()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Exception) {
                 null
             }
@@ -118,17 +122,14 @@ class OnlineTranslationManager {
                 return@withContext null
             }
 
-            val cacheKey = "${sourceLanguage}|${targetLanguage}|${cleanText.lowercase(Locale.ROOT)}"
+            val cacheKey = "${sourceLanguage}|${targetLanguage}|${cleanText}"
             translationCache[cacheKey]?.let { return@withContext it }
 
             /*
              * MyMemory has a byte limit, so split large OCR results.
              */
             val chunks =
-                splitByUtf8Bytes(
-                    text = cleanText,
-                    maxBytes = MAX_QUERY_BYTES
-                )
+                Utf8TextSplitter.split(cleanText, MAX_QUERY_BYTES)
 
             if (chunks.isEmpty()) {
                 return@withContext null
@@ -139,15 +140,12 @@ class OnlineTranslationManager {
             val translatedParts = coroutineScope {
                 chunks.map { chunk ->
                     async(Dispatchers.IO) {
-                        requestSlots.acquire()
-                        try {
+                        requestSlots.withPermit {
                             translateChunk(
                                 text = chunk,
                                 sourceLanguage = sourceLanguage,
                                 targetLanguage = targetLanguage
                             )
-                        } finally {
-                            requestSlots.release()
                         }
                     }
                 }.awaitAll()
@@ -159,14 +157,17 @@ class OnlineTranslationManager {
 
             val result = OnlineTranslationResult(
                 detectedSourceLanguage = sourceLanguage,
-                translatedText = translatedParts
-                    .joinToString(" ")
-                    .trim()
+                translatedText = buildString {
+                    translatedParts.forEachIndexed { index, part ->
+                        if (index > 0) {
+                            val hasBoundarySpace = chunks[index - 1].lastOrNull()?.isWhitespace() == true ||
+                                chunks[index].firstOrNull()?.isWhitespace() == true
+                            if (sourceLanguage !in setOf("ja", "zh") || hasBoundarySpace) append(' ')
+                        }
+                        append(part.orEmpty().trim())
+                    }
+                }.trim()
             )
-            if (translationCache.size >= 512) {
-                val oldestKey = translationCache.keys.firstOrNull()
-                if (oldestKey != null) translationCache.remove(oldestKey)
-            }
             translationCache[cacheKey] = result
             result
         }
@@ -260,122 +261,9 @@ class OnlineTranslationManager {
     }
 
     /**
-     * Split text without exceeding the UTF-8 byte limit.
-     *
-     * This is important for Japanese, Korean and Chinese
-     * because one character can use multiple UTF-8 bytes.
-     */
-    private fun splitByUtf8Bytes(
-        text: String,
-        maxBytes: Int
-    ): List<String> {
-
-        val result = mutableListOf<String>()
-
-        var current = StringBuilder()
-
-        fun flushCurrent() {
-
-            val value =
-                current
-                    .toString()
-                    .trim()
-
-            if (value.isNotBlank()) {
-                result += value
-            }
-
-            current = StringBuilder()
-        }
-
-        /*
-         * First try splitting around whitespace.
-         */
-        val pieces =
-            text.split(
-                Regex("(?<=\\s)|(?=\\s)")
-            )
-
-        for (piece in pieces) {
-
-            val candidate =
-                current.toString() + piece
-
-            val candidateBytes =
-                candidate
-                    .toByteArray(StandardCharsets.UTF_8)
-                    .size
-
-            if (candidateBytes <= maxBytes) {
-
-                current.append(piece)
-
-            } else {
-
-                flushCurrent()
-
-                val pieceBytes =
-                    piece
-                        .toByteArray(StandardCharsets.UTF_8)
-                        .size
-
-                if (pieceBytes <= maxBytes) {
-
-                    current.append(piece)
-
-                } else {
-
-                    /*
-                     * CJK text often has no spaces.
-                     * Split character-by-character when needed.
-                     */
-                    var smallPart = StringBuilder()
-
-                    for (character in piece) {
-
-                        val next =
-                            smallPart
-                                .toString() + character
-
-                        val nextBytes =
-                            next
-                                .toByteArray(StandardCharsets.UTF_8)
-                                .size
-
-                        if (nextBytes > maxBytes) {
-
-                            if (smallPart.isNotEmpty()) {
-                                result +=
-                                    smallPart
-                                        .toString()
-                                        .trim()
-                            }
-
-                            smallPart =
-                                StringBuilder()
-                        }
-
-                        smallPart.append(character)
-                    }
-
-                    if (smallPart.isNotEmpty()) {
-                        current.append(smallPart)
-                    }
-                }
-            }
-        }
-
-        flushCurrent()
-
-        return result.filter {
-            it.isNotBlank()
-        }
-    }
-
-    /**
      * Send one translation request to MyMemory.
      */
-    private fun translateChunk(
+    private suspend fun translateChunk(
         text: String,
         sourceLanguage: String,
         targetLanguage: String
@@ -383,7 +271,7 @@ class OnlineTranslationManager {
 
         val encodedText =
             URLEncoder.encode(
-                text,
+                text.trim(),
                 StandardCharsets.UTF_8.name()
             )
 
@@ -432,6 +320,7 @@ class OnlineTranslationManager {
                     val translated =
                         json.optJSONObject("responseData")
                             ?.optString("translatedText", "")
+                            ?.let(HtmlEntityDecoder::decode)
                             ?.trim()
 
                     return if (!translated.isNullOrBlank()) translated else null
@@ -451,7 +340,7 @@ class OnlineTranslationManager {
             }
 
             if (attempt < 2) {
-                Thread.sleep(350L * (attempt + 1))
+                delay(350L * (attempt + 1))
             }
         }
 

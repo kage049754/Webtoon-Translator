@@ -14,12 +14,12 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
-import kotlin.math.abs
 
 /** A merged OCR region ready for translation and overlay rendering. */
 data class TextBlockResult(
     val text: String,
-    val boundingBox: Rect
+    val boundingBox: Rect,
+    val recognizerScript: String? = null
 )
 
 /**
@@ -41,52 +41,84 @@ class TextRecognitionManager {
     private val minConfidentLength = 1
     @Volatile private var preferredScript: String? = null
 
-    suspend fun recognize(bitmap: Bitmap, performanceMode: String = "balanced"): List<TextBlockResult> {
-        val image = InputImage.fromBitmap(bitmap, 0)
-        val allLines = mutableListOf<TextBlockResult>()
+    private var scanCount = 0
 
-        val selected = selectRecognizers(performanceMode)
-        coroutineScope {
-            selected.map { (_, recognizer) ->
-                async {
-                    try {
-                        extractLines(recognizer.process(image).await())
-                    } catch (_: Exception) {
-                        emptyList()
-                    }
-                }
-            }.awaitAll().forEach { allLines += it }
+    suspend fun recognize(
+        bitmap: Bitmap, performanceMode: String = "balanced", sourceHint: String = "auto"
+    ): List<TextBlockResult> {
+        // Quality mode enlarges modest images to help with small lettering.
+        val scale = if (performanceMode == "quality" &&
+            bitmap.width.toLong() * bitmap.height <= 2_000_000L &&
+            maxOf(bitmap.width, bitmap.height) <= 1600
+        ) 1.5f else 1f
+        val inputBitmap = if (scale == 1f) bitmap else Bitmap.createScaledBitmap(
+            bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(), true
+        )
+        val image = InputImage.fromBitmap(inputBitmap, 0)
+        scanCount++
+        val preferred = when (sourceHint) {
+            "ko" -> "korean"
+            "ja" -> "japanese"
+            "zh" -> "chinese"
+            "es", "fr", "en" -> "latin"
+            else -> preferredScript
         }
+        val selected = if (performanceMode == "fast" && preferred != null && scanCount % 4 != 0) {
+            recognizers.filter { it.first == preferred || it.first == "latin" }
+        } else recognizers
 
-        if (allLines.isEmpty()) return emptyList()
+        suspend fun runRecognizers(selectedRecognizers: List<Pair<String, TextRecognizer>>): List<TextBlockResult> =
+            coroutineScope {
+                selectedRecognizers.map { (script, recognizer) ->
+                    async {
+                        try {
+                            extractLines(recognizer.process(image).await(), script)
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            emptyList()
+                        }
+                    }
+                }.awaitAll().flatten()
+            }
 
-        val cleaned = allLines
-            .mapNotNull { normalize(it) }
-            // OCR sometimes returns random punctuation/digits/box artifacts.
-            // They are not translatable dialogue, so never send them to a
-            // translator or draw an overlay for them.
+        var allLines = runRecognizers(selected)
+        if (selected.size < recognizers.size && allLines.none { isPlausibleText(it.text) }) {
+            allLines = runRecognizers(recognizers)
+        }
+        if (scale != 1f) {
+            allLines = allLines.map { block ->
+                val box = block.boundingBox
+                block.copy(boundingBox = Rect(
+                    (box.left / scale).toInt().coerceIn(0, bitmap.width),
+                    (box.top / scale).toInt().coerceIn(0, bitmap.height),
+                    kotlin.math.ceil(box.right / scale).toInt().coerceIn(0, bitmap.width),
+                    kotlin.math.ceil(box.bottom / scale).toInt().coerceIn(0, bitmap.height)
+                ))
+            }
+        }
+        val cleaned = allLines.mapNotNull { normalize(it) }
             .filter { isPlausibleText(it.text) }
             .filter { it.text.replace("\\s".toRegex(), "").length >= minConfidentLength }
-
-        val deduplicated = deduplicateOverlapping(cleaned)
-        val merged = mergeNearbyLines(deduplicated)
+        val explicitScript = if (sourceHint == "auto") null else preferred
+        val merged = mergeNearbyLines(deduplicateOverlapping(cleaned, explicitScript))
         updatePreferredScript(merged)
-
-        // Manga: right-to-left within the same vertical band, then top-to-bottom.
-        return merged.sortedWith(
-            compareBy<TextBlockResult> { it.boundingBox.top / 80 }
-                .thenByDescending { it.boundingBox.left }
-                .thenBy { it.boundingBox.top }
-        )
+        return if (preferredScript == "japanese") {
+            merged.sortedWith(compareBy<TextBlockResult> { it.boundingBox.top / 80 }
+                .thenByDescending { it.boundingBox.left }.thenBy { it.boundingBox.top })
+        } else {
+            merged.sortedWith(compareBy<TextBlockResult> { it.boundingBox.top / 80 }
+                .thenBy { it.boundingBox.left }.thenBy { it.boundingBox.top })
+        }
     }
 
-    private fun extractLines(text: Text): List<TextBlockResult> {
+    private fun extractLines(text: Text, script: String): List<TextBlockResult> {
         val lines = mutableListOf<TextBlockResult>()
         for (block in text.textBlocks) {
             for (line in block.lines) {
                 val box = line.boundingBox ?: continue
                 if (line.text.isNotBlank()) {
-                    lines += TextBlockResult(line.text, Rect(box))
+                    lines += TextBlockResult(line.text, Rect(box), script)
                 }
             }
         }
@@ -100,7 +132,7 @@ class TextRecognitionManager {
             .replace(Regex("\\s{2,}"), " ")
             .trim()
         if (text.isBlank()) return null
-        return TextBlockResult(text, Rect(block.boundingBox))
+        return block.copy(text = text, boundingBox = Rect(block.boundingBox))
     }
 
     /**
@@ -108,11 +140,12 @@ class TextRecognitionManager {
      * Prefer the more information-rich text while preserving its geometry.
      */
     private fun deduplicateOverlapping(
-        blocks: List<TextBlockResult>
+        blocks: List<TextBlockResult>, preferred: String?
     ): List<TextBlockResult> {
         val result = mutableListOf<TextBlockResult>()
 
-        for (candidate in blocks.sortedByDescending { it.text.length }) {
+        fun score(block: TextBlockResult) = OcrCandidateScorer.score(block.text, block.recognizerScript, preferred)
+        for (candidate in blocks.sortedByDescending { score(it) }) {
             val duplicateIndex = result.indexOfFirst { existing ->
                 iou(existing.boundingBox, candidate.boundingBox) >= 0.55f ||
                     (horizontalOverlapRatio(existing.boundingBox, candidate.boundingBox) >= 0.75f &&
@@ -123,25 +156,14 @@ class TextRecognitionManager {
                 result += candidate
             } else {
                 val existing = result[duplicateIndex]
-                val chosen = chooseBetterText(existing, candidate)
+                val chosen = if (score(candidate) > score(existing)) candidate else existing
                 val union = Rect(existing.boundingBox)
                 union.union(candidate.boundingBox)
-                result[duplicateIndex] = TextBlockResult(chosen, union)
+                result[duplicateIndex] = chosen.copy(boundingBox = union)
             }
         }
 
         return result
-    }
-
-    private fun chooseBetterText(a: TextBlockResult, b: TextBlockResult): String {
-        val aa = a.text.replace("\\s".toRegex(), "")
-        val bb = b.text.replace("\\s".toRegex(), "")
-        return when {
-            bb.length > aa.length -> b.text
-            aa.length > bb.length -> a.text
-            containsTargetScript(bb) && !containsTargetScript(aa) -> b.text
-            else -> a.text
-        }
     }
 
     /**
@@ -167,16 +189,6 @@ class TextRecognitionManager {
         return true
     }
 
-    private fun selectRecognizers(performanceMode: String): List<Pair<String, TextRecognizer>> {
-        // The old Fast mode locked onto the previous page's detected script.
-        // A Chinese page after a Korean page could therefore be missed entirely.
-        // Keep every script recognizer available in all modes; the ML Kit calls
-        // run concurrently. The preferred script is retained for ordering only.
-        val preferred = preferredScript
-        return if (preferred == null) recognizers
-        else recognizers.sortedBy { if (it.first == preferred) 0 else 1 }
-    }
-
     private fun updatePreferredScript(blocks: List<TextBlockResult>) {
         if (blocks.isEmpty()) return
         val counts = mutableMapOf("japanese" to 0, "korean" to 0, "chinese" to 0, "latin" to 0)
@@ -193,13 +205,6 @@ class TextRecognitionManager {
         preferredScript = counts.maxByOrNull { it.value }?.key
     }
 
-    private fun containsTargetScript(text: String): Boolean =
-        text.any {
-            it in '\u3040'..'\u30FF' ||
-                it in '\uAC00'..'\uD7AF' ||
-                it in '\u4E00'..'\u9FFF'
-        }
-
     private fun mergeNearbyLines(lines: List<TextBlockResult>): List<TextBlockResult> {
         if (lines.isEmpty()) return emptyList()
 
@@ -210,7 +215,8 @@ class TextRecognitionManager {
         for (i in sorted.indices) {
             if (used[i]) continue
 
-            var currentBox = Rect(sorted[i].boundingBox)
+            val currentBox = Rect(sorted[i].boundingBox)
+            var lastLineBox = Rect(sorted[i].boundingBox)
             val currentTextParts = mutableListOf(sorted[i].text)
             used[i] = true
 
@@ -222,29 +228,9 @@ class TextRecognitionManager {
                     if (used[j]) continue
 
                     val box = sorted[j].boundingBox
-                    val gap = box.top - currentBox.bottom
-                    val lineHeight = currentBox.height().coerceAtLeast(1)
-                    val overlap = horizontalOverlapRatio(currentBox, box)
-
-                    val horizontalGap = when {
-                        box.left > currentBox.right -> box.left - currentBox.right
-                        currentBox.left > box.right -> currentBox.left - box.right
-                        else -> 0
-                    }
-                    val maxHorizontalGap = (lineHeight * 1.5f).toInt()
-
-                    // Join only lines that plausibly belong to the same bubble:
-                    // they must be vertically close, share enough horizontal span,
-                    // and must not be separated by a large side-to-side gap.
-                    val verticallyClose =
-                        gap in -lineHeight..(lineHeight * 1.1f).toInt()
-                    val horizontallyAligned =
-                        overlap >= 0.45f
-                    val sideGapAcceptable =
-                        horizontalGap <= maxHorizontalGap
-
-                    if (verticallyClose && horizontallyAligned && sideGapAcceptable) {
+                    if (LineGroupingPolicy.canJoin(lastLineBox.toLineBounds(), box.toLineBounds())) {
                         currentBox.union(box)
+                        lastLineBox = Rect(box)
                         currentTextParts += sorted[j].text
                         used[j] = true
                         changed = true
@@ -263,6 +249,8 @@ class TextRecognitionManager {
 
         return merged
     }
+
+    private fun Rect.toLineBounds() = LineBounds(left, top, right, bottom)
 
     private fun iou(a: Rect, b: Rect): Float {
         val left = maxOf(a.left, b.left)
