@@ -15,6 +15,18 @@ android {
         versionName = "1.0"
     }
 
+    // Ship phone-appropriate APKs instead of bundling every CPU architecture
+    // into one 118 MB universal package. Keep both modern 64-bit and older
+    // 32-bit ARM devices supported.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
