@@ -46,6 +46,10 @@ fun SettingsDialog(settingsDataStore: SettingsDataStore, onDismiss: () -> Unit) 
     val geminiApiKey by settingsDataStore.geminiApiKey.collectAsState(initial = "")
     val performanceMode by settingsDataStore.performanceMode.collectAsState(initial = "balanced")
     val hasSavedArea by settingsDataStore.hasSavedArea.collectAsState(initial = false)
+    val sourceLanguage by settingsDataStore.sourceLanguage.collectAsState(initial = "auto")
+    var sourceMenu by remember { mutableStateOf(false) }
+    val sourceOptions = listOf("auto" to "Automatic", "ko" to "Korean", "ja" to "Japanese",
+        "zh" to "Chinese", "es" to "Spanish", "fr" to "French", "en" to "English")
     val savedGlossary by settingsDataStore.glossary.collectAsState(initial = "")
     var glossaryInput by remember(savedGlossary) { mutableStateOf(savedGlossary) }
     val fontScale by settingsDataStore.fontScale.collectAsState(initial = 1f)
@@ -101,6 +105,22 @@ fun SettingsDialog(settingsDataStore: SettingsDataStore, onDismiss: () -> Unit) 
                                         label = { Text(label) },
                                         modifier = Modifier.weight(1f)
                                     )
+                                }
+                            }
+                            Text("Source language", fontWeight = FontWeight.SemiBold)
+                            Text("Choose a language when automatic detection is uncertain.",
+                                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Box {
+                                OutlinedButton(onClick = { sourceMenu = true }) {
+                                    Text(sourceOptions.firstOrNull { it.first == sourceLanguage }?.second ?: "Automatic")
+                                }
+                                DropdownMenu(expanded = sourceMenu, onDismissRequest = { sourceMenu = false }) {
+                                    sourceOptions.forEach { (code, label) ->
+                                        DropdownMenuItem(text = { Text(label) }, onClick = {
+                                            sourceMenu = false
+                                            scope.launch { settingsDataStore.setSourceLanguage(code) }
+                                        })
+                                    }
                                 }
                             }
                             Text("Overlay appearance", fontWeight = FontWeight.SemiBold)

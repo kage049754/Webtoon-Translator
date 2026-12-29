@@ -43,14 +43,16 @@ class TranslationManager {
             Translation.getClient(options)
         }
 
-    suspend fun detectAndTranslate(text: String): TranslationResult? {
+    suspend fun detectAndTranslate(text: String, sourceHint: String = "auto"): TranslationResult? {
         val cleanText = normalizeText(text)
         if (cleanText.isBlank()) return null
 
         // Kana and Hangul provide strong hints. Identify Latin and Han text
         // with ML Kit before falling back to the Han hint.
         val script = ScriptLanguageHint.detect(cleanText)
-        val language = if (script == TranslateLanguage.JAPANESE || script == TranslateLanguage.KOREAN) {
+        val language = if (sourceHint != "auto") {
+            mapToMlKitLanguage(sourceHint)
+        } else if (script == TranslateLanguage.JAPANESE || script == TranslateLanguage.KOREAN) {
             script
         } else {
             val detected = try {

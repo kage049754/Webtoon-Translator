@@ -28,6 +28,7 @@ class SettingsDataStore(private val context: Context) {
         private val KEY_PERFORMANCE_MODE = stringPreferencesKey("performance_mode")
         private val KEY_LIVE_SCANNING = booleanPreferencesKey("live_scanning")
         private val KEY_GLOSSARY = stringPreferencesKey("translation_glossary")
+        private val KEY_SOURCE_LANGUAGE = stringPreferencesKey("source_language")
         private val KEY_ONLINE_TARGET_LANGUAGE = stringPreferencesKey("online_target_language")
         private val KEY_ONLINE_PROVIDER = stringPreferencesKey("online_provider")
         private val KEY_GEMINI_API_KEY = stringPreferencesKey("gemini_api_key")
@@ -74,6 +75,16 @@ class SettingsDataStore(private val context: Context) {
      */
     val translationMode: Flow<String> =
         context.dataStore.data.map { it[KEY_TRANSLATION_MODE] ?: "offline" }
+
+    val sourceLanguage: Flow<String> = context.dataStore.data.map { it[KEY_SOURCE_LANGUAGE] ?: "auto" }
+
+    suspend fun setSourceLanguage(value: String) {
+        context.dataStore.edit {
+            it[KEY_SOURCE_LANGUAGE] = value.takeIf { code ->
+                code in setOf("auto", "ko", "ja", "zh", "es", "fr", "en")
+            } ?: "auto"
+        }
+    }
 
     val glossary: Flow<String> = context.dataStore.data.map { it[KEY_GLOSSARY] ?: "" }
 

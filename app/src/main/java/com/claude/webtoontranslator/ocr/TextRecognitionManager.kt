@@ -43,7 +43,9 @@ class TextRecognitionManager {
 
     private var scanCount = 0
 
-    suspend fun recognize(bitmap: Bitmap, performanceMode: String = "balanced"): List<TextBlockResult> {
+    suspend fun recognize(
+        bitmap: Bitmap, performanceMode: String = "balanced", sourceHint: String = "auto"
+    ): List<TextBlockResult> {
         // Quality mode enlarges modest images to help with small lettering.
         val scale = if (performanceMode == "quality" &&
             bitmap.width.toLong() * bitmap.height <= 2_000_000L &&
@@ -54,7 +56,13 @@ class TextRecognitionManager {
         )
         val image = InputImage.fromBitmap(inputBitmap, 0)
         scanCount++
-        val preferred = preferredScript
+        val preferred = when (sourceHint) {
+            "ko" -> "korean"
+            "ja" -> "japanese"
+            "zh" -> "chinese"
+            "es", "fr", "en" -> "latin"
+            else -> preferredScript
+        }
         val selected = if (performanceMode == "fast" && preferred != null && scanCount % 4 != 0) {
             recognizers.filter { it.first == preferred || it.first == "latin" }
         } else recognizers
@@ -236,28 +244,7 @@ class TextRecognitionManager {
                     if (used[j]) continue
 
                     val box = sorted[j].boundingBox
-                    val gap = box.top - lastLineBox.bottom
-                    val lineHeight = lastLineBox.height().coerceAtLeast(1)
-                    val overlap = horizontalOverlapRatio(lastLineBox, box)
-
-                    val horizontalGap = when {
-                        box.left > currentBox.right -> box.left - currentBox.right
-                        currentBox.left > box.right -> currentBox.left - box.right
-                        else -> 0
-                    }
-                    val maxHorizontalGap = (lineHeight * 1.5f).toInt()
-
-                    // Join only lines that plausibly belong to the same bubble:
-                    // they must be vertically close, share enough horizontal span,
-                    // and must not be separated by a large side-to-side gap.
-                    val verticallyClose =
-                        gap in -lineHeight..(lineHeight * 1.1f).toInt()
-                    val horizontallyAligned =
-                        overlap >= 0.45f
-                    val sideGapAcceptable =
-                        horizontalGap <= maxHorizontalGap
-
-                    if (verticallyClose && horizontallyAligned && sideGapAcceptable) {
+                    if (LineGroupingPolicy.canJoin(lastLineBox.toLineBounds(), box.toLineBounds())) {
                         currentBox.union(box)
                         lastLineBox = Rect(box)
                         currentTextParts += sorted[j].text
@@ -278,6 +265,8 @@ class TextRecognitionManager {
 
         return merged
     }
+
+    private fun Rect.toLineBounds() = LineBounds(left, top, right, bottom)
 
     private fun iou(a: Rect, b: Rect): Float {
         val left = maxOf(a.left, b.left)

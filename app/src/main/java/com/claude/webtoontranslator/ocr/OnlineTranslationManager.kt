@@ -72,7 +72,8 @@ class OnlineTranslationManager {
      */
     suspend fun translate(
         text: String,
-        targetLanguageCode: String
+        targetLanguageCode: String,
+        sourceHint: String = "auto"
     ): OnlineTranslationResult? =
         withContext(Dispatchers.IO) {
 
@@ -87,10 +88,10 @@ class OnlineTranslationManager {
             /*
              * First try ML Kit language identification.
              */
-            val detectedLanguage = try {
-                languageIdentifier
-                    .identifyLanguage(cleanText)
-                    .await()
+            val detectedLanguage = if (sourceHint != "auto") sourceHint else try {
+                languageIdentifier.identifyLanguage(cleanText).await()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Exception) {
                 null
             }

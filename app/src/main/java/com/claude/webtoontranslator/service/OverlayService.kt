@@ -816,11 +816,12 @@ state = State.READY
         cacheOffsetY: Int = offsetY
     ) {
         val performanceMode = settingsDataStore.performanceMode.first()
+        val sourceHint = settingsDataStore.sourceLanguage.first()
         val ocrBitmap = bitmap
 
         val blocks =
             withContext(Dispatchers.Default) {
-                textRecognitionManager.recognize(ocrBitmap, performanceMode)
+                textRecognitionManager.recognize(ocrBitmap, performanceMode, sourceHint)
             }
 
         /*
@@ -866,14 +867,16 @@ state = State.READY
                 buildOnlineOverlayItems(
                     adjustedBlocks,
                     fullBitmap,
-                    targetLang
+                    targetLang,
+                    sourceHint
                 )
 
             } else {
 
                 buildOfflineOverlayItems(
                     adjustedBlocks,
-                    fullBitmap
+                    fullBitmap,
+                    sourceHint
                 )
             }
 
@@ -1110,7 +1113,8 @@ state = State.READY
 
     private suspend fun buildOfflineOverlayItems(
         blocks: List<TextBlockResult>,
-        bitmap: Bitmap
+        bitmap: Bitmap,
+        sourceHint: String
     ): List<OverlayItem> {
 
         // OCR blocks are independent. Translate them concurrently so a page
@@ -1121,7 +1125,7 @@ state = State.READY
                 .map { block ->
                     async(Dispatchers.Default) {
                         val result =
-                            translationManager.detectAndTranslate(block.text)
+                            translationManager.detectAndTranslate(block.text, sourceHint)
                                 ?: return@async null
 
                         if (!TranslationTextValidator.isUsable(block.text, result.translatedText)) {
@@ -1150,7 +1154,8 @@ state = State.READY
     private suspend fun buildOnlineOverlayItems(
         blocks: List<TextBlockResult>,
         bitmap: Bitmap,
-        targetLang: String
+        targetLang: String,
+        sourceHint: String
     ): List<OverlayItem> {
 
         val provider =
@@ -1187,7 +1192,7 @@ state = State.READY
                             geminiTranslation
                         } else {
                             onlineTranslationManager
-                                .translate(block.text, targetLang)
+                                .translate(block.text, targetLang, sourceHint)
                                 ?.translatedText
                                 ?.takeIf { TranslationTextValidator.isUsable(block.text, it) }
                         }
@@ -1215,7 +1220,7 @@ state = State.READY
                 .filter { it.text.any(Char::isLetter) }
                 .map { block ->
                     async(Dispatchers.IO) {
-                        val result = onlineTranslationManager.translate(block.text, targetLang)
+                        val result = onlineTranslationManager.translate(block.text, targetLang, sourceHint)
                             ?: return@async null
                         if (!TranslationTextValidator.isUsable(block.text, result.translatedText)) {
                             return@async null

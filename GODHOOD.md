@@ -38,3 +38,11 @@ Next priorities include device validation of capture and rotation, better bubble
 ### Translation text handling
 
 The next round replaces byte splitting with a Unicode aware splitter and preserves appropriate spacing when joining translated chunks. Tests cover multilingual text and emoji boundaries.
+
+### Bubble grouping
+
+The next round makes line grouping more conservative about spacing, alignment and text size. Geometry rules have unit tests. Vertical text and actual bubble boundaries remain areas for device evaluation.
+
+### Source language control
+
+The source language can be set explicitly when automatic detection is uncertain. The selection guides fast OCR and offline and MyMemory translation. Automatic detection remains the default.
