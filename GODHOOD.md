@@ -56,14 +56,23 @@ The current upgrade adds distinct OCR strategies, opt-in live scanning, improved
 - An intermediate commit's old workflow failed because it still expected the former universal `app-debug.apk` after ABI splitting. The workflow was updated to check both architecture-specific output names; the final HEAD build above passed.
 - Physical-device installation and visual launcher verification remain unverified.
 
-## Remaining validation
+## Android 16/API 36 migration — verified in CI
 
-- Verify both architecture-specific APKs build, pass unit tests/lint and are uploaded.
-- Compare the actual ARM APK sizes against the 118 MiB universal baseline.
-- Verify installation and launcher appearance on physical Android devices; GitHub Actions cannot prove device capture behavior.
-- Check live capture, rotation, text placement, bubble boundaries and translation quality on representative Android devices.
-- Verify provider availability and behavior with real language models and API credentials.
-- Consider Android 16/API 36 compatibility as a separate migration task; this branch still targets API 34.
+- Compile SDK and target SDK are 36.
+- Toolchain: Android Gradle Plugin 8.13.2, Kotlin 2.3.20, Compose BOM 2026.04.01, Gradle 8.14.9, JDK 17.
+- Activity uses edge-to-edge with safe-drawing insets; the main activity uses adjustResize for keyboard handling.
+- MediaProjection now handles captured-content resize callbacks and avoids fighting those resizes with physical-display metrics.
+- GitHub Actions run [52533417542](https://github.com/kage049754/Webtoon-Translator/actions/runs/52533417542) (run #1221) passed unit tests, lint, ARM APK builds, verification and artifact upload.
+- The current OCR regression round [52534766064](https://github.com/kage049754/Webtoon-Translator/actions/runs/52534766064) (run #1222) also passed all checks after adding the language/recognizer policies below.
+- CI verifies build compatibility, not physical-device behavior. Screen capture, rotation, insets, overlay placement and Android 16 lifecycle still require device tests.
+
+## OCR language-selection round — verified in CI
+
+- Strong kana and Hangul evidence now overrides an incorrect ML Kit Latin/English prediction.
+- Han-only text is treated as ambiguous: only an ML Kit Chinese/Japanese result is accepted; an English guess no longer silently wins.
+- Automatic fast mode no longer locks to Latin-only recognition after an English frame. It rotates a second CJK recognizer and keeps periodic full-recognizer scans.
+- Added pure unit tests for language selection and recognizer scheduling. CI run #1222 passed unit tests and Android lint.
+- These are detection-policy safeguards, not proof of end-to-end OCR accuracy. Representative page and device testing remains required.
 
 ## Latest functional improvements
 
@@ -73,6 +82,7 @@ The codebase also includes Unicode-aware translation chunking, conservative dial
 
 ## Next engineering priorities
 
-1. Migrate compile/target SDK and the Android Gradle toolchain for Android 16/API 36 after checking compatibility.
-2. Validate screen capture, rotation, overlay placement and cancellation on physical devices.
-3. Improve bubble-boundary detection and evaluate translation quality on representative manga/webtoon pages.
+1. Improve bubble-boundary detection, dialogue grouping and text replacement on representative manga/webtoon pages.
+2. Validate screen capture, rotation, app-window resize callbacks and overlay placement on physical Android 13–16 devices.
+3. Profile OCR and translation latency/memory on low-end phones and tablets.
+4. Expand script coverage only where a real recognizer/model is available and add regression samples for every reported language bug.
