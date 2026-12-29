@@ -3,6 +3,7 @@ package com.claude.webtoontranslator.ocr
 import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.claude.webtoontranslator.util.Utf8TextSplitter
 import com.claude.webtoontranslator.util.BoundedCache
+import com.claude.webtoontranslator.util.HtmlEntityDecoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -319,6 +320,7 @@ class OnlineTranslationManager {
                     val translated =
                         json.optJSONObject("responseData")
                             ?.optString("translatedText", "")
+                            ?.let(HtmlEntityDecoder::decode)
                             ?.trim()
 
                     return if (!translated.isNullOrBlank()) translated else null

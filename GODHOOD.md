@@ -82,3 +82,7 @@ Overlapping OCR candidates are ranked using their recognizer's script match, tex
 ### Capture memory reuse
 
 Screen capture reuses its packed pixel buffer across frames and coordinates buffer access with display resizing and shutdown. Device profiling remains necessary to measure memory use.
+
+### Translation response formatting
+
+The free translation provider's HTML entities are decoded once before rendering, including numeric Unicode entities. Unit tests cover malformed and nested entities.
