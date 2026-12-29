@@ -92,6 +92,7 @@ fun MainScreen(
             modifier =
                 Modifier
                     .fillMaxSize()
+                    .safeDrawingPadding()
                     .padding(24.dp)
                     .verticalScroll(
                         rememberScrollState()

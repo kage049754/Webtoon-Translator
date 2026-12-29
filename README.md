@@ -23,9 +23,9 @@ For Gemini, enter your own API key and an available model ID in Settings, then s
 
 ## Build and checks
 
-The project uses JDK 17, Android SDK 34 and Gradle 8.7. GitHub Actions runs unit tests, Android lint and the debug build on pushes. It creates separate ARM APKs to avoid including unused desktop CPU libraries in phone downloads.
+The project uses JDK 17, Android SDK 36, Android Gradle Plugin 8.11.1, Kotlin 2.2.21 and Gradle 8.14.9. GitHub Actions installs the Android 16 SDK, runs unit tests and Android lint, then builds and verifies the ARM debug APKs on pushes. It creates separate ARM APKs to avoid including unused desktop CPU libraries in phone downloads.
 
-The repository can be built with an installed Gradle 8.7 using `gradle testDebugUnitTest lintDebug assembleDebug`. The app supports Android 7.0 and later.
+The repository can be built with an installed Gradle 8.14.9 using `gradle testDebugUnitTest lintDebug assembleDebug`. The app supports Android 7.0 and later.
 
 ## Behavior and limitations
 

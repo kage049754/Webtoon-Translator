@@ -184,6 +184,7 @@ class OverlayService : Service() {
 
         override fun onDisplayChanged(displayId: Int) {
             if (displayId != Display.DEFAULT_DISPLAY) return
+            if (capturedContentResizeHandled) return
             val capture = captureManager ?: return
             val metrics = DisplayMetrics()
             @Suppress("DEPRECATION")
@@ -210,6 +211,9 @@ class OverlayService : Service() {
     }
     private var captureSizeX = 0
     private var captureSizeY = 0
+    // Once Android reports captured-content dimensions, let MediaProjection own
+    // resize events (important when the user shares a single app window).
+    private var capturedContentResizeHandled = false
 
     override fun onCreate() {
         super.onCreate()
@@ -356,6 +360,24 @@ class OverlayService : Service() {
 
                     override fun onStop() {
                         stopSelf()
+                    }
+
+                    override fun onCapturedContentResize(width: Int, height: Int) {
+                        if (width <= 0 || height <= 0) return
+                        val capture = captureManager ?: return
+                        capturedContentResizeHandled = true
+                        manualScanJob?.cancel()
+                        manualScanJob = null
+                        removeAreaSelector()
+                        clearOverlay()
+                        if (!capture.resize(width, height, resources.displayMetrics.densityDpi)) {
+                            Toast.makeText(
+                                this@OverlayService,
+                                "Shared content resized. Restart the overlay to continue scanning.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                            stopSelf()
+                        }
                     }
 
                 },
