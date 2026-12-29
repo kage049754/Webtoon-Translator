@@ -8,17 +8,17 @@ Updated: 2026-12-29
 - Active branch: `fix/irisora-branding-apk`
 - Base branch: `main`
 - Pull request: [#89 — Fix IRISORA branding and Android APK compatibility](https://github.com/kage049754/Webtoon-Translator/pull/89) (draft; not merged)
-- Latest source commit: `fcdc034e8a0badcb8dc7964ef7c5b0c5f4f490d4`
+- Latest source commit: `db8ed6c784ef435637be2c027a8739f60ad3d6be`
 
 ## Latest CI evidence
 
-- Workflow: [run #1225](https://github.com/kage049754/Webtoon-Translator/actions/runs/52538152109)
-- Run ID: `52538152109`
-- Job ID: `162548674795`
-- Commit: `fcdc034e8a0badcb8dc7964ef7c5b0c5f4f490d4`
+- Workflow: [run #1226](https://github.com/kage049754/Webtoon-Translator/actions/runs/52539129525)
+- Run ID: `52539129525`
+- Job ID: `162552036168`
+- Commit: `db8ed6c784ef435637be2c027a8739f60ad3d6be`
 - Result: success
 - Passed: unit tests, Android lint, ARM64/ARMv7 debug APK assembly, APK existence/checksum verification and artifact upload.
-- Artifact ID: `18151499391`
+- Artifact ID: `18151418236`
 - Artifact name: `irisora-arm-debug-apks`
 - Artifact expires: 2027-03-29
 
@@ -29,7 +29,7 @@ Updated: 2026-12-29
 | ARM64 | 46,571,832 bytes | `a0449a380396f07800f34a70c6534d63e28802821b08c023dfc2f7407f36e238` |
 | ARMv7 | 37,117,394 bytes | `9bff75e62e93dc6e6e5b38868e6a9706d72467d65510cae4858282c6197a7050` |
 
-Both APKs were downloaded from the uploaded artifact, extracted and checked locally. Each contains only its intended ARM native libraries and includes IRISORA branding. These are debug APKs, not a signed production release.
+Both APKs were downloaded from the uploaded artifact, extracted and checked locally. Each contains only its intended ARM native libraries and includes IRISORA branding. These are debug APKs, not a signed production release. The source changes were built in run #1225; run #1226 rebuilt the documentation-updated HEAD with the same checks passing.
 
 ## Verified implementation
 
