@@ -13,14 +13,21 @@ object LineGroupingPolicy {
         val maxHeight = maxOf(previous.height, next.height).toFloat()
         if (maxHeight > minHeight * 2.2f) return false
         if (next.top < previous.top + minHeight * 0.45f) return false
+
         val gap = next.top - previous.bottom
-        if (gap < -minHeight * 0.2f || gap > minHeight * 0.9f) return false
-        val overlap = (minOf(previous.right, next.right) - maxOf(previous.left, next.left)).coerceAtLeast(0)
+        if (gap < -minHeight * 0.2f || gap > minHeight * 0.8f) return false
+
+        val overlap = (minOf(previous.right, next.right) - maxOf(previous.left, next.left))
+            .coerceAtLeast(0)
         val overlapRatio = overlap.toFloat() / minOf(previous.width, next.width)
-        if (overlapRatio < 0.55f) return false
-        val centerDistance = kotlin.math.abs(
-            (previous.left.toFloat() + previous.right) / 2 - (next.left.toFloat() + next.right) / 2
-        )
-        return centerDistance <= maxOf(previous.width, next.width) * 0.65f
+        if (overlapRatio < 0.6f) return false
+
+        val previousCenter = (previous.left.toFloat() + previous.right) / 2f
+        val nextCenter = (next.left.toFloat() + next.right) / 2f
+        val centerDistance = kotlin.math.abs(previousCenter - nextCenter)
+
+        // Short lines may be left-aligned, but a narrow line far to one side
+        // is more likely to belong to a neighboring bubble.
+        return centerDistance <= maxOf(previous.width, next.width) * 0.4f
     }
 }
