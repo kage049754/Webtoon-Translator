@@ -1,4 +1,4 @@
-name: Build Debug APK
+name: Build Debug APKs
 
 on:
   push:
@@ -28,18 +28,24 @@ jobs:
       - name: Run Android lint
         run: gradle lintDebug --no-daemon --stacktrace
 
-      - name: Build debug APK
+      - name: Build ARM debug APKs
         run: gradle assembleDebug --no-daemon --stacktrace
 
-      - name: Verify APK
+      - name: Verify APKs
         shell: bash
         run: |
-          test -s app/build/outputs/apk/debug/app-debug.apk
-          ls -lh app/build/outputs/apk/debug/app-debug.apk
-          sha256sum app/build/outputs/apk/debug/app-debug.apk
+          set -euo pipefail
+          arm64="app/build/outputs/apk/debug/app-arm64-v8a-debug.apk"
+          arm32="app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk"
+          test -s "$arm64"
+          test -s "$arm32"
+          ls -lh "$arm64" "$arm32"
+          sha256sum "$arm64" "$arm32"
 
-      - name: Upload APK artifact
+      - name: Upload ARM APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: webtoon-translator-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: irisora-arm-debug-apks
+          path: |
+            app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+            app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk
