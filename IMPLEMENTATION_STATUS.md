@@ -60,3 +60,13 @@ Both APKs were downloaded from the uploaded artifact, extracted and checked loca
 4. Add representative multilingual OCR regression samples.
 
 Physical-device installation and real-world OCR accuracy have not been verified in this environment. The LMArena challenger was not contacted because no LMArena connector is available in this session; ChatGPT performed implementation and CI verification.
+
+
+## ARISE checkpoint — vertical writing OCR grouping (2026-12-30)
+
+- Repository: `kage049754/Webtoon-Translator`; branch: `fix/irisora-branding-apk`; PR #89 remains a draft and is not merged.
+- Base commit before this batch: `e557303bc33fa1e50f4c3d6f92188066c62e3d9a`.
+- Batch: classify tall OCR boxes as vertical columns, group adjacent vertical columns right-to-left with overlap/spacing guards, preserve horizontal left-to-right grouping, and retain writing orientation on merged OCR regions.
+- Regression coverage: synthetic geometry tests for orientation classification, right-to-left adjacency, wrong-direction rejection, distant-bubble separation, insufficient vertical overlap, mixed orientations, and unchanged horizontal ordering.
+- CI state: awaiting the push workflow for this batch; do not mark verified until unit tests, Android lint and the workflow result complete.
+- Physical-device validation of vertical manga/manhwa OCR and overlay placement remains outstanding.

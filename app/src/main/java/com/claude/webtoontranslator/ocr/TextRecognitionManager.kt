@@ -19,7 +19,8 @@ import kotlinx.coroutines.tasks.await
 data class TextBlockResult(
     val text: String,
     val boundingBox: Rect,
-    val recognizerScript: String? = null
+    val recognizerScript: String? = null,
+    val writingOrientation: WritingOrientation? = null
 )
 
 /**
@@ -107,13 +108,14 @@ class TextRecognitionManager {
         val explicitScript = if (sourceHint == "auto") null else preferred
         val merged = mergeNearbyLines(deduplicateOverlapping(cleaned, explicitScript))
         updatePreferredScript(merged)
-        return if (preferredScript == "japanese") {
-            merged.sortedWith(compareBy<TextBlockResult> { it.boundingBox.top / 80 }
-                .thenByDescending { it.boundingBox.left }.thenBy { it.boundingBox.top })
-        } else {
-            merged.sortedWith(compareBy<TextBlockResult> { it.boundingBox.top / 80 }
-                .thenBy { it.boundingBox.left }.thenBy { it.boundingBox.top })
-        }
+        return merged.sortedWith(
+            compareBy<TextBlockResult> { it.boundingBox.top / 80 }
+                .thenBy { block ->
+                    val bounds = block.boundingBox.toLineBounds()
+                    LineGroupingPolicy.readingOrderX(bounds, block.writingOrientation)
+                }
+                .thenBy { it.boundingBox.top }
+        )
     }
 
     private fun extractLines(text: Text, script: String): List<TextBlockResult> {
@@ -212,7 +214,33 @@ class TextRecognitionManager {
     private fun mergeNearbyLines(lines: List<TextBlockResult>): List<TextBlockResult> {
         if (lines.isEmpty()) return emptyList()
 
-        val sorted = lines.sortedWith(compareBy({ it.boundingBox.top }, { it.boundingBox.left }))
+        val horizontal = lines.filter {
+            LineGroupingPolicy.orientationOf(it.boundingBox.toLineBounds()) == WritingOrientation.HORIZONTAL
+        }
+        val vertical = lines.filter {
+            LineGroupingPolicy.orientationOf(it.boundingBox.toLineBounds()) == WritingOrientation.VERTICAL
+        }
+
+        // Horizontal rows are read left-to-right; vertical columns are read
+        // right-to-left. Keep the two geometries separate while grouping so a
+        // tall merged vertical region cannot be misclassified by its union box.
+        return mergeOrientedLines(horizontal, WritingOrientation.HORIZONTAL) +
+            mergeOrientedLines(vertical, WritingOrientation.VERTICAL)
+    }
+
+    private fun mergeOrientedLines(
+        lines: List<TextBlockResult>,
+        orientation: WritingOrientation
+    ): List<TextBlockResult> {
+        if (lines.isEmpty()) return emptyList()
+
+        val sorted = when (orientation) {
+            WritingOrientation.HORIZONTAL ->
+                lines.sortedWith(compareBy({ it.boundingBox.top }, { it.boundingBox.left }))
+            WritingOrientation.VERTICAL ->
+                lines.sortedWith(compareByDescending<TextBlockResult> { it.boundingBox.left }
+                    .thenBy { it.boundingBox.top })
+        }
         val used = BooleanArray(sorted.size)
         val merged = mutableListOf<TextBlockResult>()
 
@@ -232,7 +260,12 @@ class TextRecognitionManager {
                     if (used[j]) continue
 
                     val box = sorted[j].boundingBox
-                    if (LineGroupingPolicy.canJoin(lastLineBox.toLineBounds(), box.toLineBounds())) {
+                    if (LineGroupingPolicy.canJoin(
+                            lastLineBox.toLineBounds(),
+                            box.toLineBounds(),
+                            orientation
+                        )
+                    ) {
                         currentBox.union(box)
                         lastLineBox = Rect(box)
                         currentTextParts += sorted[j].text
@@ -243,11 +276,10 @@ class TextRecognitionManager {
             }
 
             merged += TextBlockResult(
-                OcrLineTextJoinPolicy.join(
-                    currentTextParts,
-                    sorted[i].recognizerScript
-                ),
-                currentBox
+                text = OcrLineTextJoinPolicy.join(currentTextParts, sorted[i].recognizerScript),
+                boundingBox = currentBox,
+                recognizerScript = sorted[i].recognizerScript,
+                writingOrientation = orientation
             )
         }
 

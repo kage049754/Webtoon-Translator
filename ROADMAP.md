@@ -22,6 +22,7 @@ Status is based on source changes and GitHub Actions evidence. CI success does n
 
 1. **Text-region quality**
    - Improve speech-bubble boundary detection and separate nearby bubble regions.
+   - Detect tall OCR columns as vertical writing and group adjacent columns right-to-left; keep horizontal runs left-to-right.
    - Preserve vertical dialogue order and improve vertical-script region association.
    - Reconstruct bubble backgrounds without damaging nearby artwork.
    - Fit translated text to the original region with safe padding and no overlap.
