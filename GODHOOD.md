@@ -5,7 +5,7 @@ The goal is a reliable, responsive Android webtoon translator with clear control
 ## Working rules
 
 - Make repository changes through GitHub when the user requests GitHub-only work.
-- Do not clone, download, or create a copy of this repository on the user's PC. Use the GitHub connection for reading and editing. Do not use local build tools for this project without a new explicit request.
+- Do not clone, download, or create a copy of this repository on the user's PC. Use the GitHub connection and GitHub Actions.
 - Keep changes on a review branch and describe limitations and verification results in the pull request.
 
 ## Continuous improvement rule
@@ -20,74 +20,43 @@ When the user says **arise**, continue through successive improvement rounds dur
 4. Preserve dialogue grouping and fit translated text within the overlay.
 5. Keep settings and scan orchestration easy to maintain.
 6. Keep the installed app name, launcher identity and visible product branding consistent with IRISORA.
-7. Use GitHub Actions for automated checks and APK builds.
+7. Keep APK downloads appropriate to device architecture and reduce unnecessary package size.
+8. Use GitHub Actions for automated checks and APK builds.
 
 ## Upgrade status
 
 The current upgrade adds distinct OCR strategies, opt-in live scanning, improved line grouping and text fitting, configurable overlay appearance, a Gemini glossary and clearer scan feedback. It separates the home screen, settings dialog and area selector into their own files. Unit tests and Android lint run in GitHub Actions.
 
+## Verified branding round — 2026-12-29
+
+- Updated the installed app label, notification identity, adaptive launcher icon and legacy launcher icon to IRISORA.
+- GitHub Actions run [52528564248](https://github.com/kage049754/Webtoon-Translator/actions/runs/52528564248) passed unit tests, Android lint, debug APK assembly, APK existence/checksum verification and artifact upload.
+- The verified universal debug APK was 118 MiB on disk. Its contents showed large native ML Kit translation/OCR libraries duplicated for four ABIs (armeabi-v7a, arm64-v8a, x86 and x86_64).
+- The APK SHA-256 from the build log was `c7539419006da5b0f8515542e9d7fdfa9a6b3b20b6ce945955e1c555cebc17ac`; the downloaded APK matched it. APK string resources included IRISORA identity.
+- Physical-device installation and launcher-cache refresh are not verified. Reinstall the updated app to refresh a previously cached launcher icon.
+
+## APK size reduction round — in progress
+
+The next build is configured to produce separate ARM APKs for `arm64-v8a` and `armeabi-v7a`, rather than bundling x86 and x86_64 native libraries into one universal APK. This retains support for modern 64-bit and older 32-bit ARM phones while reducing the APK selected for a phone. Do not claim a size reduction until the new CI build completes and the actual APK sizes are measured.
+
 ## Remaining validation
 
-Check live capture, rotation, text placement and translation quality on representative Android devices. Verify provider availability and behavior with real language models and API credentials. The GitHub Actions build does not exercise device capture or translation quality.
+- Verify both architecture-specific APKs build, pass unit tests/lint and are uploaded.
+- Compare the actual ARM APK sizes against the 118 MiB universal baseline.
+- Verify installation and launcher appearance on physical Android devices; GitHub Actions cannot prove device capture behavior.
+- Check live capture, rotation, text placement, bubble boundaries and translation quality on representative Android devices.
+- Verify provider availability and behavior with real language models and API credentials.
+- Consider Android 16/API 36 compatibility as a separate migration task; this branch still targets API 34.
 
-## Latest round
+## Latest functional improvements
 
 Live scans now reuse unchanged overlays and rescan the changed region when it is small enough. Periodic full scans recover changes missed by sampling. The floating stop button can cancel an active scan. Frame comparison has unit tests.
 
-Next priorities include device validation of capture and rotation, better bubble boundaries, and translation quality measurements.
+The codebase also includes Unicode-aware translation chunking, conservative dialogue line grouping, source-language hints, display-change handling, changed-region scan planning, configurable Gemini model selection, translation fallback, multilingual StaticLayout typesetting, bounded offline translation concurrency, translation memory, OCR candidate scoring, capture buffer reuse and HTML entity decoding. Unit tests cover several pure policy/helper components. Device validation remains necessary.
 
-### IRISORA branding correction
+## Next engineering priorities
 
-The previous debug APK was built from source that still declared the installed app name as "Webtoon Translator" and used the original generic purple speech-bubble launcher artwork. This round replaces the app label, notification identity and both adaptive and legacy launcher artwork with a monochrome IRISORA identity. Build and inspect the new APK before distributing it. Android may retain the previous launcher icon cache until the app is reinstalled or the launcher refreshes.
-
-### Translation text handling
-
-The next round replaces byte splitting with a Unicode aware splitter and preserves appropriate spacing when joining translated chunks. Tests cover multilingual text and emoji boundaries.
-
-### Bubble grouping
-
-The next round makes line grouping more conservative about spacing, alignment and text size. Geometry rules have unit tests. Vertical text and actual bubble boundaries remain areas for device evaluation.
-
-### Source language control
-
-The source language can be set explicitly when automatic detection is uncertain. The selection guides fast OCR and offline and MyMemory translation. Automatic detection remains the default.
-
-### Display changes
-
-The next round resizes the existing virtual display when the device display changes. It clears stale overlays and cancels active scans before resizing. Device validation remains necessary for rotation and app-only capture.
-
-### Scan planning
-
-Changed-region expansion is now a separate, unit tested planner. It preserves complete intersecting bubbles and falls back to a full scan for large changes.
-
-### Gemini model selection
-
-The Gemini model ID is now configurable in Settings. The source language hint also reaches Gemini. Model availability depends on the user's provider account.
-
-### Translation fallback
-
-Missing Gemini results now use the free fallback concurrently, subject to its request limit. This reduces delays on partially translated pages.
-
-### Multilingual typesetting
-
-Overlay text now uses Android StaticLayout for shaping, bidirectional text and line breaking. Fitted layouts are cached, with an ellipsis fallback for text that cannot fit at the minimum size. Font fitting has unit tests.
-
-### Offline translation concurrency
-
-Translator clients are created once per language, model checks are coordinated per language, and concurrent on-device translation tasks are bounded. Cancellation propagates through model checks.
-
-### Translation memory
-
-Translation caches now evict the least recently used entry and preserve source text case. Unit tests cover eviction, clearing and case distinctions.
-
-### OCR candidate selection
-
-Overlapping OCR candidates are ranked using their recognizer's script match, text quality and an explicit source language preference. Unit tests cover script mismatches and noise.
-
-### Capture memory reuse
-
-Screen capture reuses its packed pixel buffer across frames and coordinates buffer access with display resizing and shutdown. Device profiling remains necessary to measure memory use.
-
-### Translation response formatting
-
-The free translation provider's HTML entities are decoded once before rendering, including numeric Unicode entities. Unit tests cover malformed and nested entities.
+1. Validate the architecture-specific APKs and compare their sizes.
+2. Migrate compile/target SDK and the Android Gradle toolchain for Android 16/API 36 after checking compatibility.
+3. Validate screen capture, rotation, overlay placement and cancellation on physical devices.
+4. Improve bubble-boundary detection and evaluate translation quality on representative manga/webtoon pages.
