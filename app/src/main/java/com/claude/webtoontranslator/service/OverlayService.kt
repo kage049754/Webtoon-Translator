@@ -172,7 +172,7 @@ class OverlayService : Service() {
         holdCloseTriggered = true
         Toast.makeText(
             this,
-            "Closing Webtoon Translator",
+            "Closing IRISORA",
             Toast.LENGTH_SHORT
         ).show()
         stopSelf()
