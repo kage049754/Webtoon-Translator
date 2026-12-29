@@ -45,9 +45,16 @@ The current upgrade adds distinct OCR strategies, opt-in live scanning, improved
 - Artifact: [irisora-arm-debug-apks](https://github.com/kage049754/Webtoon-Translator/actions/runs/52529862875/artifacts/18146903971).
 - Physical-device installation remains unverified.
 
-## In-app branding consistency round — in progress
+## Verified in-app branding round — 2026-12-29
 
-The built APK review found that the home screen still displayed the old "Webtoon Translator" heading and a Japanese-character placeholder, and the overlay close toast still used the old product name. This round replaces those remaining user-visible strings and reuses the new IRISORA launcher mark in the home screen. Rebuild and inspect the APK before treating branding as complete.
+- Replaced the home screen's old "Webtoon Translator" heading with IRISORA and the "Stories Beyond Language" tagline.
+- Replaced the Japanese-character placeholder with the actual monochrome IRISORA launcher mark.
+- Updated the overlay close feedback to say IRISORA.
+- GitHub Actions run [52530544120](https://github.com/kage049754/Webtoon-Translator/actions/runs/52530544120) (run #1214) passed unit tests, Android lint, ARM APK assembly, file verification and artifact upload.
+- Downloaded the artifact and verified both APK SHA-256 values: ARM64 `1e910e88c56fb4cc532e606c3654dd32f7c91e5978173987a8892f6206f8d618`; ARMv7 `c720db7e8ee24aa1b8c7e3f1729eaa4477657fae48ef4c0eb130c897bd10ceca`.
+- Inspected both APKs: each contains only its intended ARM ABI libraries; the app resources contain IRISORA branding and no remaining visible "Webtoon Translator" or Japanese-character placeholder strings.
+- An intermediate commit's old workflow failed because it still expected the former universal `app-debug.apk` after ABI splitting. The workflow was updated to check both architecture-specific output names; the final HEAD build above passed.
+- Physical-device installation and visual launcher verification remain unverified.
 
 ## Remaining validation
 
@@ -66,7 +73,6 @@ The codebase also includes Unicode-aware translation chunking, conservative dial
 
 ## Next engineering priorities
 
-1. Verify the in-app IRISORA heading, logo and overlay feedback in the next APK.
-2. Migrate compile/target SDK and the Android Gradle toolchain for Android 16/API 36 after checking compatibility.
-3. Validate screen capture, rotation, overlay placement and cancellation on physical devices.
-4. Improve bubble-boundary detection and evaluate translation quality on representative manga/webtoon pages.
+1. Migrate compile/target SDK and the Android Gradle toolchain for Android 16/API 36 after checking compatibility.
+2. Validate screen capture, rotation, overlay placement and cancellation on physical devices.
+3. Improve bubble-boundary detection and evaluate translation quality on representative manga/webtoon pages.
