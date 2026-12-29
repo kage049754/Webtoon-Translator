@@ -1,6 +1,7 @@
 package com.claude.webtoontranslator.ocr
 
 import com.claude.webtoontranslator.util.ScriptLanguageHint
+import com.claude.webtoontranslator.util.BoundedCache
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.nl.translate.TranslateLanguage
@@ -9,7 +10,10 @@ import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.Translator
 import com.google.mlkit.nl.translate.TranslatorOptions
 import kotlinx.coroutines.tasks.await
-import java.util.Locale
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -23,7 +27,7 @@ class TranslationManager {
     private val languageIdentifier = LanguageIdentification.getClient()
     private val translators = ConcurrentHashMap<String, Translator>()
     private val modelReady = ConcurrentHashMap.newKeySet<String>()
-    private val memory = ConcurrentHashMap<String, TranslationResult>()
+    private val memory = BoundedCache<String, TranslationResult>(512)
 
     private val supportedSources = setOf(
         TranslateLanguage.KOREAN,
@@ -34,7 +38,10 @@ class TranslationManager {
         TranslateLanguage.ENGLISH
     )
 
-    private fun getOrCreateTranslator(sourceLanguage: String): Translator =
+    private val modelLocks = supportedSources.associateWith { Mutex() }
+    private val translationSlots = Semaphore(4)
+
+    private fun getOrCreateTranslator(sourceLanguage: String): Translator = synchronized(translators) {
         translators.getOrPut(sourceLanguage) {
             val options = TranslatorOptions.Builder()
                 .setSourceLanguage(sourceLanguage)
@@ -42,6 +49,7 @@ class TranslationManager {
                 .build()
             Translation.getClient(options)
         }
+    }
 
     suspend fun detectAndTranslate(text: String, sourceHint: String = "auto"): TranslationResult? {
         val cleanText = normalizeText(text)
@@ -69,27 +77,28 @@ class TranslationManager {
             return null
         }
 
-        val key = "${language}|${cleanText.lowercase(Locale.ROOT)}"
+        val key = "${language}|${cleanText}"
         memory[key]?.let { return it.copy(fromMemory = true) }
 
         return try {
-            val translator = getOrCreateTranslator(language)
-
-            if (language !in modelReady) {
-                // Respect the user's per-language offline model choices. Do not
-                // silently download a model that was never installed or removed.
-                val installed = try {
-                    RemoteModelManager.getInstance()
-                        .isModelDownloaded(TranslateRemoteModel.Builder(language).build())
-                        .await()
-                } catch (_: Exception) {
-                    false
+            val installed = if (language in modelReady) true else modelLocks.getValue(language).withLock {
+                if (language in modelReady) true else {
+                    val downloaded = try {
+                        RemoteModelManager.getInstance()
+                            .isModelDownloaded(TranslateRemoteModel.Builder(language).build()).await()
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        false
+                    }
+                    if (downloaded) modelReady += language
+                    downloaded
                 }
-                if (!installed) return null
-                modelReady += language
             }
+            if (!installed) return null
 
-            val translated = translator.translate(cleanText).await()
+            val translator = getOrCreateTranslator(language)
+            val translated = translationSlots.withPermit { translator.translate(cleanText).await() }
                 .replace(Regex("\\s{2,}"), " ")
                 .trim()
 
@@ -100,7 +109,6 @@ class TranslationManager {
                 translatedText = translated,
                 fromMemory = false
             )
-            if (memory.size >= 512) memory.keys.firstOrNull()?.let { memory.remove(it) }
             memory[key] = result
             result
         } catch (e: kotlinx.coroutines.CancellationException) {

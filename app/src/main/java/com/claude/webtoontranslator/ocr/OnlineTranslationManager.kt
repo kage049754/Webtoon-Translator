@@ -2,6 +2,7 @@ package com.claude.webtoontranslator.ocr
 
 import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.claude.webtoontranslator.util.Utf8TextSplitter
+import com.claude.webtoontranslator.util.BoundedCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -13,8 +14,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
-import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.delay
@@ -59,7 +58,7 @@ class OnlineTranslationManager {
         LanguageIdentification.getClient()
 
     // Re-scanning the same webtoon frame should not hit the public endpoint again.
-    private val translationCache = ConcurrentHashMap<String, OnlineTranslationResult>()
+    private val translationCache = BoundedCache<String, OnlineTranslationResult>(512)
     private val requestSlots = Semaphore(MAX_CONCURRENT_REQUESTS)
 
     data class OnlineTranslationResult(
@@ -122,7 +121,7 @@ class OnlineTranslationManager {
                 return@withContext null
             }
 
-            val cacheKey = "${sourceLanguage}|${targetLanguage}|${cleanText.lowercase(Locale.ROOT)}"
+            val cacheKey = "${sourceLanguage}|${targetLanguage}|${cleanText}"
             translationCache[cacheKey]?.let { return@withContext it }
 
             /*
@@ -168,10 +167,6 @@ class OnlineTranslationManager {
                     }
                 }.trim()
             )
-            if (translationCache.size >= 512) {
-                val oldestKey = translationCache.keys.firstOrNull()
-                if (oldestKey != null) translationCache.remove(oldestKey)
-            }
             translationCache[cacheKey] = result
             result
         }

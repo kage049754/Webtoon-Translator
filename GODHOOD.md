@@ -66,3 +66,11 @@ Missing Gemini results now use the free fallback concurrently, subject to its re
 ### Multilingual typesetting
 
 Overlay text now uses Android StaticLayout for shaping, bidirectional text and line breaking. Fitted layouts are cached, with an ellipsis fallback for text that cannot fit at the minimum size. Font fitting has unit tests.
+
+### Offline translation concurrency
+
+Translator clients are created once per language, model checks are coordinated per language, and concurrent on-device translation tasks are bounded. Cancellation propagates through model checks.
+
+### Translation memory
+
+Translation caches now evict the least recently used entry and preserve source text case. Unit tests cover eviction, clearing and case distinctions.
