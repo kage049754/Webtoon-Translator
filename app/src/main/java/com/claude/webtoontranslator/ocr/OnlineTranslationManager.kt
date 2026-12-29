@@ -1,6 +1,7 @@
 package com.claude.webtoontranslator.ocr
 
 import com.google.mlkit.nl.languageid.LanguageIdentification
+import com.claude.webtoontranslator.util.Utf8TextSplitter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -127,10 +128,7 @@ class OnlineTranslationManager {
              * MyMemory has a byte limit, so split large OCR results.
              */
             val chunks =
-                splitByUtf8Bytes(
-                    text = cleanText,
-                    maxBytes = MAX_QUERY_BYTES
-                )
+                Utf8TextSplitter.split(cleanText, MAX_QUERY_BYTES)
 
             if (chunks.isEmpty()) {
                 return@withContext null
@@ -158,9 +156,16 @@ class OnlineTranslationManager {
 
             val result = OnlineTranslationResult(
                 detectedSourceLanguage = sourceLanguage,
-                translatedText = translatedParts
-                    .joinToString(" ")
-                    .trim()
+                translatedText = buildString {
+                    translatedParts.forEachIndexed { index, part ->
+                        if (index > 0) {
+                            val hasBoundarySpace = chunks[index - 1].lastOrNull()?.isWhitespace() == true ||
+                                chunks[index].firstOrNull()?.isWhitespace() == true
+                            if (sourceLanguage !in setOf("ja", "zh") || hasBoundarySpace) append(' ')
+                        }
+                        append(part.orEmpty().trim())
+                    }
+                }.trim()
             )
             if (translationCache.size >= 512) {
                 val oldestKey = translationCache.keys.firstOrNull()
@@ -259,119 +264,6 @@ class OnlineTranslationManager {
     }
 
     /**
-     * Split text without exceeding the UTF-8 byte limit.
-     *
-     * This is important for Japanese, Korean and Chinese
-     * because one character can use multiple UTF-8 bytes.
-     */
-    private fun splitByUtf8Bytes(
-        text: String,
-        maxBytes: Int
-    ): List<String> {
-
-        val result = mutableListOf<String>()
-
-        var current = StringBuilder()
-
-        fun flushCurrent() {
-
-            val value =
-                current
-                    .toString()
-                    .trim()
-
-            if (value.isNotBlank()) {
-                result += value
-            }
-
-            current = StringBuilder()
-        }
-
-        /*
-         * First try splitting around whitespace.
-         */
-        val pieces =
-            text.split(
-                Regex("(?<=\\s)|(?=\\s)")
-            )
-
-        for (piece in pieces) {
-
-            val candidate =
-                current.toString() + piece
-
-            val candidateBytes =
-                candidate
-                    .toByteArray(StandardCharsets.UTF_8)
-                    .size
-
-            if (candidateBytes <= maxBytes) {
-
-                current.append(piece)
-
-            } else {
-
-                flushCurrent()
-
-                val pieceBytes =
-                    piece
-                        .toByteArray(StandardCharsets.UTF_8)
-                        .size
-
-                if (pieceBytes <= maxBytes) {
-
-                    current.append(piece)
-
-                } else {
-
-                    /*
-                     * CJK text often has no spaces.
-                     * Split character-by-character when needed.
-                     */
-                    var smallPart = StringBuilder()
-
-                    for (character in piece) {
-
-                        val next =
-                            smallPart
-                                .toString() + character
-
-                        val nextBytes =
-                            next
-                                .toByteArray(StandardCharsets.UTF_8)
-                                .size
-
-                        if (nextBytes > maxBytes) {
-
-                            if (smallPart.isNotEmpty()) {
-                                result +=
-                                    smallPart
-                                        .toString()
-                                        .trim()
-                            }
-
-                            smallPart =
-                                StringBuilder()
-                        }
-
-                        smallPart.append(character)
-                    }
-
-                    if (smallPart.isNotEmpty()) {
-                        current.append(smallPart)
-                    }
-                }
-            }
-        }
-
-        flushCurrent()
-
-        return result.filter {
-            it.isNotBlank()
-        }
-    }
-
-    /**
      * Send one translation request to MyMemory.
      */
     private suspend fun translateChunk(
@@ -382,7 +274,7 @@ class OnlineTranslationManager {
 
         val encodedText =
             URLEncoder.encode(
-                text,
+                text.trim(),
                 StandardCharsets.UTF_8.name()
             )
 

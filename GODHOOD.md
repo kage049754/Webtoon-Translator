@@ -34,3 +34,7 @@ Check live capture, rotation, text placement and translation quality on represen
 Live scans now reuse unchanged overlays and rescan the changed region when it is small enough. Periodic full scans recover changes missed by sampling. The floating stop button can cancel an active scan. Frame comparison has unit tests.
 
 Next priorities include device validation of capture and rotation, better bubble boundaries, and translation quality measurements.
+
+### Translation text handling
+
+The next round replaces byte splitting with a Unicode aware splitter and preserves appropriate spacing when joining translated chunks. Tests cover multilingual text and emoji boundaries.
