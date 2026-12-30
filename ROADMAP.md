@@ -33,6 +33,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 ## Phase 3 — Translation quality
 - [x] Translate independent image-studio bubbles concurrently while retaining the two-request ML Kit gate and original OCR reading order (PR #31; run #502 passed).
 - [ ] Context-aware translation using neighboring bubbles and reading order.
+  - [x] Gemini online overlay context enhancement merged in PR #90 (integration commit `2ba27fd3e7958832389ca0d0f1c00af336f08287`); PR workflow #1235 passed 45/45 Android 16 emulator instrumentation tests and fast validation. Offline ML Kit remains per-region, and provider-side scene-continuity quality plus physical-device behavior remain open.
   - [x] Gemini online overlay sends up to two adjacent OCR regions on each side of each 20-item request chunk as reference-only context, with the confidence-gated page-language hint. The prompt requires stable output IDs, original reading order, and treats OCR/glossary strings as untrusted data. Oversized context is dropped before failing the request. JVM tests and Android 16 emulator validation passed in run #1232; provider-side scene continuity and live quality still need evaluation. Offline ML Kit remains per-region.
 
 
