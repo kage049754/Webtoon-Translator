@@ -33,6 +33,9 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 ## Phase 3 — Translation quality
 - [x] Translate independent image-studio bubbles concurrently while retaining the two-request ML Kit gate and original OCR reading order (PR #31; run #502 passed).
 - [ ] Context-aware translation using neighboring bubbles and reading order.
+  - [x] Gemini online overlay sends up to two adjacent OCR regions on each side of each 20-item request chunk as reference-only context, with the confidence-gated page-language hint. The prompt requires stable output IDs, original reading order, and treats OCR/glossary strings as untrusted data. Oversized context is dropped before failing the request. JVM tests and Android 16 emulator validation passed in run #1232; provider-side scene continuity and live quality still need evaluation. Offline ML Kit remains per-region.
+
+
 - [x] Add session-only preferred terminology overrides with case-insensitive literal matching, longest-phrase precedence, and original-translation recomputation (PR #32 merged; run #518 fast validation passed).
 - [x] Keep OCR corrections and terminology edits in active session memory only; discard them when the session ends (PRs #30 and #32; zero-retention guard passed).
 - [ ] Complete Unicode text layout: vertical writing, CJK line breaking, and mixed scripts (code-point-safe wrapping merged in PR #34; grapheme-cluster-safe wrapping for combining marks and emoji sequences merged in PR #36 and verified by runs #555/#557; vertical writing and physical-device visual verification remain).
