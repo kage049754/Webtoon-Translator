@@ -1558,3 +1558,40 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Roadmap documentation now records the generated regression test as pending CI verification; it is not marked complete until the test executes on the branch-head workflow.
 - Current expected verification: push workflow for `9a4739ef1ae00395cf0a2672a5ac84d031c741b7`. Last query immediately after push did not yet return a workflow run. Re-query branch Actions and commit-associated push runs; when available, inspect fast-validation and Android 16 jobs/logs. If the generated test fails, retrieve the job log, diagnose whether the confidence model or test generator is at fault, fix in a focused commit, and rerun.
 - No APK was requested or produced for this test-only batch. The latest APK recorded in this file predates this commit. Physical-device MediaProjection, OEM lifecycle, TalkBack, and production signing remain unverified.
+
+
+## ARISE execution — vertical CJK multi-column layout and post-merge validation (2026-12-31)
+
+### Active integration state
+- Repository: `kage049754/Webtoon-Translator`.
+- Branch: `improve/irisora-overlay-polish`.
+- Verified source HEAD: `203fc8e88210619e1c394c503151a78994340719`.
+- This checkpoint supersedes the older pending/cancelled-workflow notes above. The active branch now contains the 500-case textured-artwork fallback regression and its successful branch-head verification.
+
+### Implemented vertical CJK layout
+- Commit `d60fdbfdc3caea4c799753bc2820c6ed6c49d03d` adds grapheme-preserving multi-column vertical CJK rendering in the floating overlay, a pure `VerticalTextLayoutPolicy`, and the matching Image Translation Studio preview/font-fit behavior.
+- Commit `e2bb6baa2839004aeae8fe3fe7bfa11171cef9dd` fixes the Studio cross-package policy import and forces its column container to LTR so right-to-left column ordering remains stable on RTL system locales.
+- Commit `203fc8e88210619e1c394c503151a78994340719` updates the prior single-column font-fit test to assert multi-column continuation, readable size, and content-width fit.
+- Scope is intentionally bounded: grapheme clusters are not split and long dialogue no longer has to be forced into a single vertical column. UAX #50 mixed-script orientation, vertical punctuation/kinsoku, and physical-page visual checks remain open.
+
+### CI failure and correction history
+- Run #1243 / ID `52922360999` on `d60fdbfdc3caea4c799753bc2820c6ed6c49d03d` failed Kotlin compilation. The log identified the missing `VerticalTextLayoutPolicy` import in `ImageTranslationStudioDialog.kt`; no test or APK result is claimed from this run.
+- Run #1244 / ID `52922711547` on `e2bb6baa2839004aeae8fe3fe7bfa11171cef9dd` compiled Kotlin successfully but failed one obsolete unit assertion: the former `verticalTextFitsByGlyphCountAndAvailableHeight` test expected long CJK text to shrink into a single column. 287 JVM tests executed, one failed; the failure was corrected by changing the test to assert the new multi-column contract.
+- Run #1245 / ID `52923114290` on the exact source HEAD `203fc8e88210619e1c394c503151a78994340719` completed successfully:
+  - Fast validation job `163847725107`: success. JVM unit suite passed; zero-retention guard passed.
+  - Zero-retention evidence: 66 production Kotlin files scanned, 21 reviewed settings keys, no prohibited page-content persistence or logging APIs detected.
+  - Android 16 emulator job `163848760358`: success. JUnit XML confirms 45 tests, 0 failures, 0 errors, 0 skipped.
+  - Android test artifact `18312013564`, `irisora-android-test-results`, 251,285 bytes, GitHub digest `sha256:381af36cfacf854b876781b57659eb4547a4f92cf8381f3ca2dbe41f231e599a`. Downloaded archive SHA-256 matched the GitHub digest; `unzip -t` reported no errors.
+  - Milestone APK job `163852108734` was skipped; this run produced no APK. Do not treat the previous integration APK as including the vertical CJK changes.
+
+### Latest verified privacy and rendering review
+- The six-file source diff from `846b9df97e07f821530ff39cc6a1febe4da33575` to `203fc8e88210619e1c394c503151a78994340719` changes only the overlay/studio text-layout renderers, a pure layout helper, the studio fit policy, and tests.
+- No screenshot upload, OCR-content persistence, translation history, page-data cache, provider behavior, or new network path was added. Offline OCR/translation remains on-device; online OCR text remains gated by explicit session approval.
+- The existing background restoration implementation remains conservative perimeter-fit linear gradients; uncertain/high-frequency texture remains transparent fallback. It is not texture-aware inpainting.
+
+### Next action — milestone APK
+- Create a single documentation checkpoint commit with the `[build-apk]` marker to trigger the milestone pipeline from this verified source state.
+- Wait for fast validation, Android 16 instrumentation, ARM64 phone APK assembly, disposable CI signing preflight, ABI/size/checksum validation, and artifact upload. Download the artifact, verify ZIP digest and APK SHA-256, inspect APK ZIP integrity and included native ABI before recording or sharing it.
+- Any APK produced by CI's disposable signing preflight is a debug/test candidate, not a production-signed release.
+- Physical-device validation remains a user-only gate: install and exercise the APK on Android 13–16 hardware, including system Stop/lock/unlock/rotation, OCR and text placement on representative comics, OEM display-capture behavior, IME/insets, TalkBack, low-end latency/memory/battery, and tablet/foldable layout.
+- Other release work remains open: true texture-aware inpainting, mixed-script vertical orientation/kinsoku, dedicated reader UX, production signing, and physical-device regression evidence.

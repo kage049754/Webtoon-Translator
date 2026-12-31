@@ -39,10 +39,12 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 
 - [x] Add session-only preferred terminology overrides with case-insensitive literal matching, longest-phrase precedence, and original-translation recomputation (PR #32 merged; run #518 fast validation passed).
 - [x] Keep OCR corrections and terminology edits in active session memory only; discard them when the session ends (PRs #30 and #32; zero-retention guard passed).
-- [ ] Complete Unicode text layout: vertical writing, CJK line breaking, and mixed scripts (code-point-safe wrapping merged in PR #34; grapheme-cluster-safe wrapping for combining marks and emoji sequences merged in PR #36 and verified by runs #555/#557; vertical writing and physical-device visual verification remain).
+- [ ] Complete Unicode text layout: vertical writing, CJK line breaking, and mixed scripts (code-point-safe and grapheme-cluster-safe wrapping are merged; multi-column vertical CJK now renders top-to-bottom and right-to-left in both the floating overlay and Image Translation Studio, verified by integration run #1245 on Android 16; mixed Latin/CJK vertical orientation, vertical punctuation/kinsoku, and physical-device visual verification remain).
+  - [x] Wrap long vertical CJK dialogue into grapheme-safe columns in both renderers without dropping text; preserve right-to-left column order on RTL device locales. Commit `203fc8e88210619e1c394c503151a78994340719`; run #1245 / ID `52923114290` passed fast validation, zero-retention guard, and 45/45 Android 16 emulator tests (0 failures, 0 errors, 0 skipped).
+  - [ ] Add mixed-script vertical orientation (UAX #50), vertical punctuation placement, and Japanese line-breaking/kinsoku constraints; validate on physical pages and devices.
 - [ ] Advanced background restoration/inpainting with a safe fallback.
-  - [ ] In progress: fit conservative horizontal/vertical linear gradients from a 20-point perimeter sample and render them in both the floating overlay and Image Translation Studio.
-  - [ ] Verify uniform-fill and smooth-gradient reconstruction, horizontal/vertical gradient axis selection, and textured-artwork transparent fallback through JVM tests and Android 16 instrumentation. A deterministic 500-case generated high-frequency texture regression test was added at `9a4739ef1ae00395cf0a2672a5ac84d031c741b7`; CI verification is pending.
+  - [x] Fit conservative horizontal/vertical linear gradients from a 20-point perimeter sample and render them in both the floating overlay and Image Translation Studio; uncertain/high-frequency textured regions use transparent fallback.
+  - [x] Verify uniform-fill and smooth-gradient reconstruction, horizontal/vertical gradient axis selection, and textured-artwork transparent fallback through JVM tests and Android 16 instrumentation. The deterministic 500-case generated high-frequency texture regression test from `9a4739ef1ae00395cf0a2672a5ac84d031c741b7` passed branch-head workflow #1242 / ID `52872068982` (fast validation, zero-retention guard, Android 16 emulator). The updated integration head also passed these gates in #1245 / ID `52923114290`.
   - [ ] Future: texture-aware inpainting that preserves line art and nearby artwork; do not claim this is solved by gradient reconstruction.
 
 
@@ -363,3 +365,13 @@ Always fix regressions and security/lifecycle issues before adding major feature
 - Push workflow #1179 / run ID `52334956650` on PR head `a2adc59e31e2c2cb8131f406138ec86f550438c3`: terminal success. Fast validation job `161869031002` passed; Android 16 emulator job `161870445796` passed; 45/45 instrumentation tests, 0 failures/errors/skips. APK job `161874524190` skipped because this is a test/resource-cleanup batch.
 - Test report artifact `18068870294`, GitHub SHA-256 `3cf9f6aee6810241976dc7bf3a6aacb088883f036e2cf8f2587e25328a59a0d7`. No APK was produced by #1179.
 - Physical-device archive memory/cancellation behavior and real-world multilingual OCR accuracy remain unverified; emulator/JVM tests do not satisfy those gates.
+
+
+## Integration checkpoint — vertical CJK wrapping verified (2026-12-31)
+
+- Integration branch: `improve/irisora-overlay-polish`; verified source HEAD: `203fc8e88210619e1c394c503151a78994340719`.
+- Long vertical CJK dialogue now flows into multiple top-to-bottom, right-to-left columns in the floating overlay and Image Translation Studio. Grapheme clusters are kept intact; the studio preview forces an LTR container direction so RTL system locale settings do not reverse column placement.
+- Regression coverage: four new `VerticalTextLayoutPolicyTest` cases plus updated `TextRegionLayoutPolicyTest` asserts multi-column continuation and width fit.
+- Run #1245 / ID `52923114290` completed successfully on the exact source HEAD: fast validation and zero-retention guard passed; Android 16 emulator instrumentation passed 45/45 (0 failures, 0 errors, 0 skipped). Report artifact `18312013564`, ZIP SHA-256 `381af36cfacf854b876781b57659eb4547a4f92cf8381f3ca2dbe41f231e599a`; downloaded archive checksum matched GitHub and ZIP integrity passed.
+- Run #1245 milestone APK job `163852108734` was skipped because this code/test commit did not request an APK. The next documentation checkpoint must trigger a fresh milestone build before any current-branch APK is claimed.
+- Remaining release gates: textured-artwork inpainting (gradient reconstruction and conservative transparent fallback are not inpainting), mixed-script vertical typography and line breaking, physical-device MediaProjection/OEM/IME/TalkBack/performance validation, and production signing.
