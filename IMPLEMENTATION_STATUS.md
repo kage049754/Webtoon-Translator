@@ -1546,3 +1546,15 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Status documentation commit `36c0bfdf96310c66dce1af1f3abeab8bdc2873b4` superseded #1236 and was itself superseded by roadmap commit/current HEAD `5080f9f75c35c09396733aa555cff003051a683d`; workflow #1237 / run ID `52648239336` was cancelled by that subsequent branch update.
 - Current exact branch HEAD: `5080f9f75c35c09396733aa555cff003051a683d`. Its push workflow #1238 / run ID `52648247844` is pending; last observed job: fast validation `162926832001` queued. No test result or artifact is available yet.
 - Next action: poll #1238 and job `162926832001`; verify unit tests and zero-retention guard. Inspect any additional jobs/artifacts once they appear. If cancelled or failed, use the latest branch-head run and inspect logs before retrying. The PR #90 feature head itself already passed #1235 (45/45 Android 16 instrumentation tests), but this does not substitute for post-merge branch validation.
+
+
+## ARISE checkpoint — generated textured-artwork fallback regression (2026-12-31)
+
+- Active integration branch: `improve/irisora-overlay-polish`.
+- Verified starting HEAD: `113f5d78e9aed4b7155bd64fe50a8d224eaeb697`.
+- Starting branch-head workflow #1238 / run ID `52648284491` completed successfully on the exact starting HEAD. Fast validation job `162926971518` passed unit tests and the zero-retention source guard. Android 16 emulator job `162928222926` passed. Milestone APK job `162931300686` was skipped. Test artifact `18197609239`, 234,120 bytes, GitHub digest `sha256:db7820ab116dd0f4655c483a7c554f5c465735570ba938d22fe74a2e66cdd5f0`; artifact expires 2027-01-13.
+- New test commit: `9a4739ef1ae00395cf0a2672a5ac84d031c741b7`. Adds 500 deterministic generated high-frequency perimeter-texture samples to `BackgroundPatchPolicyTest`; every sample must remain below the conservative 0.55 confidence threshold and select transparent fallback. No production rendering, capture, network, or persistence code changed.
+- The previous status checkpoint's claim that #1238 was pending was stale: the actual workflow completed successfully as above.
+- Roadmap documentation now records the generated regression test as pending CI verification; it is not marked complete until the test executes on the branch-head workflow.
+- Current expected verification: push workflow for `9a4739ef1ae00395cf0a2672a5ac84d031c741b7`. Last query immediately after push did not yet return a workflow run. Re-query branch Actions and commit-associated push runs; when available, inspect fast-validation and Android 16 jobs/logs. If the generated test fails, retrieve the job log, diagnose whether the confidence model or test generator is at fault, fix in a focused commit, and rerun.
+- No APK was requested or produced for this test-only batch. The latest APK recorded in this file predates this commit. Physical-device MediaProjection, OEM lifecycle, TalkBack, and production signing remain unverified.
