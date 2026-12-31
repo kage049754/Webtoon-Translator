@@ -26,15 +26,25 @@ class TextRegionLayoutPolicyTest {
         assertTrue(large > small)
     }
 
-    @Test fun verticalTextFitsByGlyphCountAndAvailableHeight() {
+    @Test fun verticalTextWrapsIntoColumnsBeforeShrinkingReadableGlyphs() {
         val short = TextRegionLayoutPolicy.fontSizeSp(
             "日本語", 60f, 120f, 1f, 1f, true
         )
+        val text = "日本語の縦書き"
         val long = TextRegionLayoutPolicy.fontSizeSp(
-            "日本語の縦書き", 60f, 120f, 1f, 1f, true
+            text, 60f, 120f, 1f, 1f, true
         )
-        assertTrue(short > long)
+        val contentWidth = 56f
+        val contentHeight = 118f
+        val rowsPerColumn = (contentHeight / long).toInt().coerceAtLeast(1)
+        val columns = kotlin.math.ceil(
+            text.codePointCount(0, text.length).toFloat() / rowsPerColumn
+        ).toInt().coerceAtLeast(1)
+
+        assertTrue(short >= long)
         assertTrue(long >= 7f)
+        assertTrue("Long dialogue should continue in another vertical column", columns > 1)
+        assertTrue("The measured columns must fit the text region", columns * long * 1.08f <= contentWidth + 0.5f)
     }
 
     @Test fun veryLongDialogueShrinksBelowTheFormerSixLineClamp() {
