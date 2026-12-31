@@ -1595,3 +1595,38 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Any APK produced by CI's disposable signing preflight is a debug/test candidate, not a production-signed release.
 - Physical-device validation remains a user-only gate: install and exercise the APK on Android 13–16 hardware, including system Stop/lock/unlock/rotation, OCR and text placement on representative comics, OEM display-capture behavior, IME/insets, TalkBack, low-end latency/memory/battery, and tablet/foldable layout.
 - Other release work remains open: true texture-aware inpainting, mixed-script vertical orientation/kinsoku, dedicated reader UX, production signing, and physical-device regression evidence.
+
+
+## ARISE execution — mixed-script vertical typography verified; APK checkpoint queued (2027-01-01)
+
+### Exact branch state
+- Repository: `kage049754/Webtoon-Translator`.
+- Branch: `improve/irisora-overlay-polish`.
+- Verified source HEAD: `2b29fc8e96cc92dc4c8c81855d7f28328315ee0e`.
+- Workflow #1248 / run ID `52929200386`: terminal success on the exact source head. Workflow URL: https://github.com/kage049754/Webtoon-Translator/actions/runs/52929200386.
+
+### Mixed-script vertical orientation
+- Commit `8fd5106db488df7ac0ba6ed3d68f784fbe8b6c30` introduced UAX #50 orientation grouping and Android ICU resolution.
+- Commit `2b29fc8e96cc92dc4c8c81855d7f28328315ee0e` fixed the compiler issues, preserved spaces inside sideways Latin runs, and added regression coverage.
+- Floating overlay and Image Translation Studio now group adjacent rotated Latin/digit graphemes into sideways runs, keep Han/Kana/Hangul and upright punctuation vertical, and pack complete runs into top-to-bottom, right-to-left columns. API 29+ uses Android ICU `Vertical_Orientation`; API 24–28 use a local conservative fallback.
+- The source diff is restricted to vertical orientation/layout policies, the floating overlay and studio renderers, and related unit/instrumentation tests. No page-data storage, logging, provider, upload, screenshot, or network behavior changed.
+
+### CI evidence — workflow #1248 / run ID `52929200386`
+- Fast validation job `163867600270`: success. `testDebugUnitTest` completed successfully; retry-helper self-test passed.
+- Zero-retention guard: passed; 67 production Kotlin files and 21 reviewed settings keys scanned. No prohibited page-content persistence/logging APIs found.
+- Android 16 instrumentation job `163868541299`: success. JUnit XML suite reports 47 tests, 0 failures, 0 errors, 0 skipped. Both ICU orientation tests passed.
+- Test artifact `18315630941`, `irisora-android-test-results`, 265,626 bytes; GitHub digest `sha256:a1fb17f4cf10eee3af2c7f6eeb69a4bdc76b66d7b6043319da28feefa32c22b3`. Downloaded archive SHA-256 matches the GitHub digest; `unzip -t` passed.
+- Milestone APK job `163871770613`: skipped because the code commit did not contain `[build-apk]`. No APK from #1248.
+- Previous APK run #1246 / artifact `18313517391` is from code head `d71f03045a248268a7a0fbce3f70503b1c2706d9`, before mixed-script orientation. It is not the current build.
+
+### Earlier APK evidence — run #1246 (not current after the orientation change)
+- Artifact ZIP size 17,909,219 bytes; GitHub and downloaded ZIP SHA-256 `1946a5660b2fa864d037df9a3bddd0fa75d01d8a12827fb439d05233da0cd043`.
+- Contained `app-phone.apk`, 34,801,399 bytes; APK SHA-256 from the CI job log `383ac59a0600a575ee2c900f9f0f8724df4b58159c550139570506c73aa14b6a`.
+- CI verified the phone artifact contains only `arm64-v8a` native libraries. The separately built 34 MiB disposable signed release APK passed v2 signature preflight, but its CI-only key was deleted; it is not a production-signed release.
+- Downloaded ZIP digest matched GitHub; `unzip -t` passed.
+
+### Next action
+- This documentation checkpoint commit will include `[build-apk]` to trigger a fresh milestone build for `2b29fc8e96cc92dc4c8c81855d7f28328315ee0e`.
+- Wait for fast validation, Android 16 instrumentation, optimized ARM64 phone APK assembly, signing preflight, size/ABI/checksum checks, and artifact upload. Download and verify the exact APK artifact before declaring it current.
+- Continue with Japanese kinsoku line breaking and vertical punctuation after this milestone. Preserve grapheme clusters and word-level rotated runs.
+- Remaining independent gates: API 24–28 fallback on physical hardware; real comic/page visual checks; Japanese kinsoku and transformed punctuation; texture-aware inpainting; physical MediaProjection/OEM/IME/TalkBack/memory/battery tests; production signing.
