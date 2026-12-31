@@ -96,9 +96,30 @@ internal object VerticalTextLayoutPolicy {
         runs.forEach { run ->
             val runExtent = extentForRun(run).coerceAtLeast(0f)
             if (currentRuns.isNotEmpty() && currentExtent + runExtent > limit) {
-                columns += VerticalTextColumn(currentRuns.toList(), currentExtent)
-                currentRuns = mutableListOf()
-                currentExtent = 0f
+                val carryStart = KinsokuLineBreakPolicy.carryStartForBreak(
+                    currentRuns.map { it.text },
+                    run.text
+                )
+                when {
+                    carryStart == currentRuns.size -> {
+                        columns += VerticalTextColumn(currentRuns.toList(), currentExtent)
+                        currentRuns = mutableListOf()
+                        currentExtent = 0f
+                    }
+                    carryStart > 0 -> {
+                        val prefix = currentRuns.take(carryStart)
+                        var prefixExtent = 0f
+                        prefix.forEach { prefixExtent += extentForRun(it).coerceAtLeast(0f) }
+                        columns += VerticalTextColumn(prefix, prefixExtent)
+                        currentRuns = currentRuns.drop(carryStart).toMutableList()
+                        currentExtent = 0f
+                        currentRuns.forEach { currentExtent += extentForRun(it).coerceAtLeast(0f) }
+                    }
+                    // No legal boundary exists in this suffix. Keep it intact
+                    // and let font fitting reduce the run size rather than
+                    // putting a small kana/closer at the top of the next column.
+                    else -> Unit
+                }
             }
             currentRuns += run
             currentExtent += runExtent

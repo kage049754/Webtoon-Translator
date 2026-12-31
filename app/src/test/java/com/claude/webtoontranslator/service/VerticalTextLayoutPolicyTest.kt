@@ -89,6 +89,32 @@ class VerticalTextLayoutPolicyTest {
     }
 
     @Test
+    fun verticalColumnsKeepSmallKanaWithItsPrecedingCharacter() {
+        val runs = listOf("あ", "い", "ゃ").map {
+            VerticalTextRun(it, VerticalTextOrientation.UPRIGHT)
+        }
+        val columns = VerticalTextLayoutPolicy.packColumns(runs, 20f) { 10f }
+
+        assertEquals(listOf(listOf("あ"), listOf("い", "ゃ")), columns.map { column ->
+            column.runs.map { it.text }
+        })
+        assertTrue(columns.none { column ->
+            column.runs.firstOrNull()?.text?.let { KinsokuLineBreakPolicy.hasLineStartViolation(it) } == true
+        })
+    }
+
+    @Test
+    fun verticalColumnsDoNotEndAnOpeningBracketWhenNoSafeBreakExists() {
+        val runs = listOf("「", "あ", "、").map {
+            VerticalTextRun(it, VerticalTextOrientation.UPRIGHT)
+        }
+        val columns = VerticalTextLayoutPolicy.packColumns(runs, 20f) { 10f }
+
+        assertEquals(1, columns.size)
+        assertEquals(listOf("「", "あ", "、"), columns.single().runs.map { it.text })
+    }
+
+    @Test
     fun packsCompleteRunsIntoTopToBottomColumnsWithoutSplitting() {
         val runs = listOf(
             VerticalTextRun("日", VerticalTextOrientation.UPRIGHT),

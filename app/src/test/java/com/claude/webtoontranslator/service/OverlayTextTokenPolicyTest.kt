@@ -32,4 +32,12 @@ class OverlayTextTokenPolicyTest {
     fun handlesEmptyScriptDetection() {
         assertFalse(OverlayTextTokenPolicy.containsCjk(""))
     }
+
+    @Test
+    fun selectsTargetScriptLocaleForCjkLineBreaking() {
+        assertTrue(OverlayTextTokenPolicy.lineBreakLanguageTag("こんにちは") == "ja-JP")
+        assertTrue(OverlayTextTokenPolicy.lineBreakLanguageTag("안녕하세요") == "ko-KR")
+        assertTrue(OverlayTextTokenPolicy.lineBreakLanguageTag("汉字") == "zh-CN")
+        assertTrue(OverlayTextTokenPolicy.lineBreakLanguageTag("Hello 😀") == null)
+    }
 }

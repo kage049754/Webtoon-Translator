@@ -22,6 +22,11 @@ internal object OverlayTextTokenPolicy {
             }
         }
 
+    /**
+     * Uses locale-sensitive ICU line-break opportunities for CJK text. If a
+     * line-break unit is too wide, the renderer falls back to grapheme-safe
+     * splitting and applies [KinsokuLineBreakPolicy] before emitting a line.
+     */
     fun tokens(text: String): List<String> =
         if (containsCjk(text)) {
             splitGraphemeClusters(text).map { token ->
@@ -30,6 +35,73 @@ internal object OverlayTextTokenPolicy {
         } else {
             text.split(" ")
         }
+
+    /** Locale-sensitive wrapping opportunities; [tokens] remains grapheme-based. */
+    fun lineBreakTokens(text: String): List<String> =
+        if (containsCjk(text)) {
+            splitAtLineBreakBoundaries(text, lineBreakLocale(text))
+        } else {
+            tokens(text)
+        }
+
+    /** Locale tag for Compose/Android paragraph engines to use the target script's CJK rules. */
+    fun lineBreakLanguageTag(text: String): String? =
+        if (containsCjk(text)) lineBreakLocale(text).toLanguageTag() else null
+
+    private fun lineBreakLocale(text: String): Locale = when {
+        containsScript(text, setOf(
+            Character.UnicodeScript.HIRAGANA,
+            Character.UnicodeScript.KATAKANA
+        )) -> Locale.JAPAN
+        containsScript(text, setOf(Character.UnicodeScript.HANGUL)) -> Locale.KOREA
+        containsScript(text, setOf(Character.UnicodeScript.HAN)) -> Locale.CHINA
+        else -> Locale.ROOT
+    }
+
+    private fun containsScript(
+        text: String,
+        scripts: Set<Character.UnicodeScript>
+    ): Boolean = forEachCodePoint(text) { Character.UnicodeScript.of(it) in scripts }
+
+    private fun splitAtLineBreakBoundaries(text: String, locale: Locale): List<String> {
+        if (text.isEmpty()) return emptyList()
+        val iterator = BreakIterator.getLineInstance(locale)
+        iterator.setText(text)
+        val units = mutableListOf<String>()
+        var start = iterator.first()
+        var end = iterator.next()
+        while (end != BreakIterator.DONE) {
+            units += text.substring(start, end)
+            start = end
+            end = iterator.next()
+        }
+        return mergeUnsafeLineBreakUnits(units)
+    }
+
+    /**
+     * ICU may expose a locale's normal line-break set, while comic bubbles use
+     * a stricter Japanese kinsoku policy. Merge any adjacent units whose join
+     * would leave a prohibited character at the start/end of a rendered line.
+     */
+    private fun mergeUnsafeLineBreakUnits(units: List<String>): List<String> {
+        if (units.size < 2) return units
+        val merged = mutableListOf<String>()
+        units.forEach { unit ->
+            val previous = merged.lastOrNull()
+            if (previous == null) {
+                merged += unit
+            } else {
+                val previousCluster = splitGraphemeClusters(previous).lastOrNull().orEmpty()
+                val nextCluster = splitGraphemeClusters(unit).firstOrNull().orEmpty()
+                if (KinsokuLineBreakPolicy.canBreakBetween(previousCluster, nextCluster)) {
+                    merged += unit
+                } else {
+                    merged[merged.lastIndex] = previous + unit
+                }
+            }
+        }
+        return merged
+    }
 
     /**
      * Splits text at logical-character boundaries (Unicode UAX #29).

@@ -381,7 +381,11 @@ class TranslationOverlayView(context: Context) : View(context) {
         val normalized = text.replace(repeatedWhitespaceRegex, " ").trim()
         if (normalized.isBlank()) return emptyList()
         val cjkText = OverlayTextTokenPolicy.containsCjk(normalized)
-        val tokens = OverlayTextTokenPolicy.tokens(normalized)
+        val tokens = if (cjkText) {
+            OverlayTextTokenPolicy.lineBreakTokens(normalized)
+        } else {
+            OverlayTextTokenPolicy.tokens(normalized)
+        }
         val lines = mutableListOf<String>()
         var current = StringBuilder()
 
@@ -389,15 +393,51 @@ class TranslationOverlayView(context: Context) : View(context) {
             val separator = if (cjkText || current.isEmpty()) "" else " "
             val candidate = current.toString() + separator + token
             if (current.isNotEmpty() && textPaint.measureText(candidate) > maxWidth) {
-                lines += current.toString().trim()
-                current = StringBuilder(token.trim())
+                if (cjkText) {
+                    val currentClusters = OverlayTextTokenPolicy.splitGraphemeClusters(current.toString())
+                    val carryStart = KinsokuLineBreakPolicy.carryStartForBreak(currentClusters, token)
+                    when {
+                        carryStart == currentClusters.size -> {
+                            lines += current.toString().trim()
+                            current = StringBuilder(token.trim())
+                        }
+                        carryStart > 0 -> {
+                            lines += currentClusters.take(carryStart).joinToString("").trim()
+                            current = StringBuilder(
+                                currentClusters.drop(carryStart).joinToString("") + token
+                            )
+                        }
+                        else -> current.append(token)
+                    }
+                } else {
+                    lines += current.toString().trim()
+                    current = StringBuilder(token.trim())
+                }
             } else if (current.isEmpty() && textPaint.measureText(token) > maxWidth) {
                 var piece = StringBuilder()
                 for (grapheme in OverlayTextTokenPolicy.splitGraphemeClusters(token)) {
                     val next = piece.toString() + grapheme
                     if (piece.isNotEmpty() && textPaint.measureText(next) > maxWidth) {
-                        lines += piece.toString()
-                        piece = StringBuilder(grapheme)
+                        if (cjkText) {
+                            val pieceClusters = OverlayTextTokenPolicy.splitGraphemeClusters(piece.toString())
+                            val carryStart = KinsokuLineBreakPolicy.carryStartForBreak(pieceClusters, grapheme)
+                            when {
+                                carryStart == pieceClusters.size -> {
+                                    lines += piece.toString()
+                                    piece = StringBuilder(grapheme)
+                                }
+                                carryStart > 0 -> {
+                                    lines += pieceClusters.take(carryStart).joinToString("")
+                                    piece = StringBuilder(
+                                        pieceClusters.drop(carryStart).joinToString("") + grapheme
+                                    )
+                                }
+                                else -> piece.append(grapheme)
+                            }
+                        } else {
+                            lines += piece.toString()
+                            piece = StringBuilder(grapheme)
+                        }
                     } else {
                         piece.append(grapheme)
                     }

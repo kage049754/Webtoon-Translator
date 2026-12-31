@@ -75,7 +75,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
@@ -149,6 +153,7 @@ private fun languageDisplayName(code: String?): String? = code?.let {
         .takeIf(String::isNotBlank)
 }
 
+@OptIn(ExperimentalTextApi::class)
 @Composable
 fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -1225,6 +1230,25 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                     "end" -> TextAlign.End
                                                     else -> TextAlign.Center
                                                 }
+                                                val horizontalLineBreakStyle = remember(displayText, verticalCjk) {
+                                                    val languageTag = if (verticalCjk) {
+                                                        null
+                                                    } else {
+                                                        OverlayTextTokenPolicy.lineBreakLanguageTag(displayText)
+                                                    }
+                                                    if (languageTag == null) {
+                                                        TextStyle.Default
+                                                    } else {
+                                                        TextStyle.Default.copy(
+                                                            localeList = LocaleList(languageTag),
+                                                            lineBreak = LineBreak(
+                                                                strategy = LineBreak.Strategy.HighQuality,
+                                                                strictness = LineBreak.Strictness.Strict,
+                                                                wordBreak = LineBreak.WordBreak.Phrase
+                                                            )
+                                                        )
+                                                    }
+                                                }
                                                 if (verticalCjk) {
                                                     val density = LocalDensity.current
                                                     val fontSizeDp = with(density) { fittedFontSize.sp.toDp().value }
@@ -1307,6 +1331,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                         displayText,
                                                         modifier = Modifier.fillMaxSize(),
                                                         color = Color(OverlayColorPolicy.readableForegroundColor(item.backgroundColor)),
+                                                        style = horizontalLineBreakStyle,
                                                         fontSize = fittedFontSize.sp,
                                                         lineHeight = (fittedFontSize * previewLineSpacing).sp,
                                                         textAlign = alignment,
