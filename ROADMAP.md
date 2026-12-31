@@ -42,7 +42,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
 - [ ] Complete Unicode text layout: vertical writing, CJK line breaking, and mixed scripts (code-point-safe wrapping merged in PR #34; grapheme-cluster-safe wrapping for combining marks and emoji sequences merged in PR #36 and verified by runs #555/#557; vertical writing and physical-device visual verification remain).
 - [ ] Advanced background restoration/inpainting with a safe fallback.
   - [ ] In progress: fit conservative horizontal/vertical linear gradients from a 20-point perimeter sample and render them in both the floating overlay and Image Translation Studio.
-  - [ ] Verify uniform-fill and smooth-gradient reconstruction, horizontal/vertical gradient axis selection, and textured-artwork transparent fallback through JVM tests and Android 16 instrumentation.
+  - [ ] Verify uniform-fill and smooth-gradient reconstruction, horizontal/vertical gradient axis selection, and textured-artwork transparent fallback through JVM tests and Android 16 instrumentation. A deterministic 500-case generated high-frequency texture regression test was added at `9a4739ef1ae00395cf0a2672a5ac84d031c741b7`; CI verification is pending.
   - [ ] Future: texture-aware inpainting that preserves line art and nearby artwork; do not claim this is solved by gradient reconstruction.
 
 
