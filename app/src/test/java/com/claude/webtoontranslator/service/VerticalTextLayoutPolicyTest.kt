@@ -64,6 +64,19 @@ class VerticalTextLayoutPolicyTest {
     }
 
     @Test
+    fun preservesSpacesInsideRotatedLatinRuns() {
+        val clusters = listOf("H", "e", "l", "l", "o", " ", "w", "o", "r", "l", "d")
+        val runs = VerticalTextLayoutPolicy.groupRuns(clusters) {
+            VerticalTextOrientation.ROTATED
+        }
+
+        assertEquals(
+            listOf(VerticalTextRun("Hello world", VerticalTextOrientation.ROTATED)),
+            runs
+        )
+    }
+
+    @Test
     fun enclosingMarkMakesItsEntireGraphemeClusterUpright() {
         val runs = VerticalTextLayoutPolicy.groupRuns(listOf("A\u20DD")) {
             VerticalTextOrientation.ROTATED

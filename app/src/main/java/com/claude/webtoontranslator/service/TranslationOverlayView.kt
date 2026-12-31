@@ -175,7 +175,7 @@ class TranslationOverlayView(context: Context) : View(context) {
             OverlayTextTokenPolicy.containsCjk(item.translatedText)
         ) {
             OverlayTextTokenPolicy.splitGraphemeClusters(item.translatedText)
-                .filter { it.isNotBlank() }
+                .filterNot { cluster -> cluster.all { it == '\n' || it == '\r' } }
         } else {
             emptyList()
         }

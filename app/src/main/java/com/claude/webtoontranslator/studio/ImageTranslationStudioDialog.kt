@@ -1201,7 +1201,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                     OverlayTextTokenPolicy.containsCjk(translated)
                                                 val verticalClusters = if (verticalCjk) {
                                                     OverlayTextTokenPolicy.splitGraphemeClusters(translated)
-                                                        .filter { it.isNotBlank() }
+                                                        .filterNot { cluster -> cluster.all { it == '\n' || it == '\r' } }
                                                 } else {
                                                     emptyList()
                                                 }
