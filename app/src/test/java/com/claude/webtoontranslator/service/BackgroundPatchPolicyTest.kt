@@ -86,4 +86,30 @@ class BackgroundPatchPolicyTest {
         assertEquals(0f, estimate.confidence, 0.001f)
         assertEquals(0f, BackgroundPatchPolicy.opacity(estimate.confidence), 0.001f)
     }
+
+    @Test
+    fun generatedHighFrequencyTextureNeverReceivesAnOpaquePatch() {
+        val random = kotlin.random.Random(0x1A150)
+        repeat(500) {
+            val texture = buildList {
+                for (index in 0 until 12) {
+                    val position = index / 11f
+                    fun color(): Int {
+                        val red = random.nextInt(256)
+                        val green = random.nextInt(256)
+                        val blue = random.nextInt(256)
+                        return 0xFF000000.toInt() or (red shl 16) or (green shl 8) or blue
+                    }
+                    add(BackgroundPatchPolicy.PixelSample(position, 0f, color()))
+                    add(BackgroundPatchPolicy.PixelSample(position, 1f, color()))
+                    add(BackgroundPatchPolicy.PixelSample(0f, position, color()))
+                    add(BackgroundPatchPolicy.PixelSample(1f, position, color()))
+                }
+            }
+
+            val confidence = BackgroundPatchPolicy.estimate(texture).confidence
+            assertTrue("Generated textured ring $it must use transparent fallback", confidence < 0.55f)
+            assertEquals(0f, BackgroundPatchPolicy.opacity(confidence), 0.001f)
+        }
+    }
 }
