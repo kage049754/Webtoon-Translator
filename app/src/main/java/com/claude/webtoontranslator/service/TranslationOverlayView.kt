@@ -183,24 +183,27 @@ class TranslationOverlayView(context: Context) : View(context) {
         textPaint.textAlign = Paint.Align.CENTER
         strokePaint.textAlign = Paint.Align.CENTER
         if (verticalClusters.isNotEmpty()) {
-            val spacing = lineSpacingMultiplier.coerceIn(0.75f, 1.5f)
-            val fittedSize = minOf(
-                initial,
-                maxWidth * 0.88f,
-                maxHeight / (verticalClusters.size * spacing).coerceAtLeast(1f)
-            ).coerceIn(8f, initial)
-            textPaint.textSize = fittedSize
-            strokePaint.textSize = fittedSize
-            strokePaint.strokeWidth = max(1f, fittedSize * 0.045f)
-            val step = textPaint.fontSpacing * spacing
-            val totalHeight = step * verticalClusters.size
-            var baseline = rect.centerY() - totalHeight / 2f - textPaint.ascent()
+            val fitted = findFittingVerticalText(
+                clusters = verticalClusters,
+                maxWidth = maxWidth,
+                maxHeight = maxHeight,
+                initial = initial
+            )
+            textPaint.textSize = fitted.size
+            strokePaint.textSize = fitted.size
+            strokePaint.strokeWidth = max(1f, fitted.size * 0.045f)
+            val firstBaseline = rect.centerY() - fitted.totalHeight / 2f - textPaint.ascent()
+            val firstColumnCenter = rect.centerX() +
+                (fitted.columns.size - 1) * fitted.columnSpacing / 2f
             canvas.save()
             canvas.clipRect(rect)
-            verticalClusters.forEach { cluster ->
-                canvas.drawText(cluster, rect.centerX(), baseline, strokePaint)
-                canvas.drawText(cluster, rect.centerX(), baseline, textPaint)
-                baseline += step
+            fitted.columns.forEachIndexed { columnIndex, column ->
+                val columnCenter = firstColumnCenter - columnIndex * fitted.columnSpacing
+                column.forEachIndexed { rowIndex, cluster ->
+                    val baseline = firstBaseline + rowIndex * fitted.lineStep
+                    canvas.drawText(cluster, columnCenter, baseline, strokePaint)
+                    canvas.drawText(cluster, columnCenter, baseline, textPaint)
+                }
             }
             canvas.restore()
             return
@@ -272,6 +275,62 @@ class TranslationOverlayView(context: Context) : View(context) {
     }
 
     private data class FitResult(val lines: List<String>, val size: Float)
+
+    private data class VerticalFitResult(
+        val columns: List<List<String>>,
+        val size: Float,
+        val lineStep: Float,
+        val columnSpacing: Float,
+        val totalHeight: Float
+    )
+
+    /**
+     * Fits vertical CJK text into top-to-bottom, right-to-left columns.
+     * The grapheme list stays intact; additional columns prevent long dialogue
+     * from being silently clipped at the bottom of a single narrow column.
+     */
+    private fun findFittingVerticalText(
+        clusters: List<String>,
+        maxWidth: Float,
+        maxHeight: Float,
+        initial: Float
+    ): VerticalFitResult {
+        val spacing = lineSpacingMultiplier.coerceIn(0.75f, 1.5f)
+
+        fun candidate(size: Float): VerticalFitResult {
+            textPaint.textSize = size
+            val lineStep = textPaint.fontSpacing * spacing
+            val rowsPerColumn = (maxHeight / lineStep).toInt().coerceAtLeast(1)
+            val columns = VerticalTextLayoutPolicy.columns(clusters, rowsPerColumn)
+            val widestGlyph = clusters.maxOf { textPaint.measureText(it) }.coerceAtLeast(size)
+            val columnSpacing = max(size, widestGlyph) * 1.12f
+            val visibleRows = min(rowsPerColumn, clusters.size)
+            return VerticalFitResult(
+                columns = columns,
+                size = size,
+                lineStep = lineStep,
+                columnSpacing = columnSpacing,
+                totalHeight = visibleRows * lineStep
+            )
+        }
+
+        var low = 8f
+        var high = initial.coerceAtLeast(low)
+        var best = candidate(low)
+        repeat(10) {
+            val middle = (low + high) / 2f
+            val measured = candidate(middle)
+            val fits = measured.columns.size * measured.columnSpacing <= maxWidth &&
+                measured.totalHeight <= maxHeight
+            if (fits) {
+                best = measured
+                low = middle
+            } else {
+                high = middle
+            }
+        }
+        return best
+    }
 
     private fun findFittingText(
         text: String,

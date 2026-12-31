@@ -1193,12 +1193,13 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                 }
                                                 val verticalCjk = writingMode == TextWritingMode.VERTICAL &&
                                                     OverlayTextTokenPolicy.containsCjk(translated)
-                                                val displayText = if (verticalCjk) {
+                                                val verticalClusters = if (verticalCjk) {
                                                     OverlayTextTokenPolicy.splitGraphemeClusters(translated)
-                                                        .joinToString("\n")
+                                                        .filter { it.isNotBlank() }
                                                 } else {
-                                                    translated
+                                                    emptyList()
                                                 }
+                                                val displayText = translated
                                                 val fontSize = TextRegionLayoutPolicy.fontSizeSp(
                                                     text = translated,
                                                     widthDp = overlay.widthDp,
@@ -1216,21 +1217,54 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                     "end" -> TextAlign.End
                                                     else -> TextAlign.Center
                                                 }
-                                                Text(
-                                                    displayText,
-                                                    modifier = Modifier.fillMaxSize(),
-                                                    color = Color(OverlayColorPolicy.readableForegroundColor(item.backgroundColor)),
-                                                    fontSize = fittedFontSize.sp,
-                                                    lineHeight = (fittedFontSize * previewLineSpacing).sp,
-                                                    textAlign = alignment,
-                                                    maxLines = Int.MAX_VALUE,
-                                                    overflow = TextOverflow.Clip,
-                                                    onTextLayout = { layout ->
-                                                        if (layout.hasVisualOverflow && fittedFontSize > 4.5f) {
-                                                            fittedFontSize = (fittedFontSize - 0.5f).coerceAtLeast(4.5f)
+                                                if (verticalCjk) {
+                                                    val rowsPerColumn = (
+                                                        overlay.heightDp /
+                                                            (fittedFontSize * previewLineSpacing).coerceAtLeast(1f)
+                                                        ).toInt().coerceAtLeast(1)
+                                                    val columns = VerticalTextLayoutPolicy.columns(
+                                                        verticalClusters,
+                                                        rowsPerColumn
+                                                    )
+                                                    Row(
+                                                        modifier = Modifier.fillMaxSize(),
+                                                        horizontalArrangement = Arrangement.Center,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        columns.asReversed().forEach { column ->
+                                                            Text(
+                                                                column.joinToString("\n"),
+                                                                color = Color(OverlayColorPolicy.readableForegroundColor(item.backgroundColor)),
+                                                                fontSize = fittedFontSize.sp,
+                                                                lineHeight = (fittedFontSize * previewLineSpacing).sp,
+                                                                textAlign = TextAlign.Center,
+                                                                maxLines = Int.MAX_VALUE,
+                                                                overflow = TextOverflow.Clip,
+                                                                onTextLayout = { layout ->
+                                                                    if (layout.hasVisualOverflow && fittedFontSize > 4.5f) {
+                                                                        fittedFontSize = (fittedFontSize - 0.5f).coerceAtLeast(4.5f)
+                                                                    }
+                                                                }
+                                                            )
                                                         }
                                                     }
-                                                )
+                                                } else {
+                                                    Text(
+                                                        displayText,
+                                                        modifier = Modifier.fillMaxSize(),
+                                                        color = Color(OverlayColorPolicy.readableForegroundColor(item.backgroundColor)),
+                                                        fontSize = fittedFontSize.sp,
+                                                        lineHeight = (fittedFontSize * previewLineSpacing).sp,
+                                                        textAlign = alignment,
+                                                        maxLines = Int.MAX_VALUE,
+                                                        overflow = TextOverflow.Clip,
+                                                        onTextLayout = { layout ->
+                                                            if (layout.hasVisualOverflow && fittedFontSize > 4.5f) {
+                                                                fittedFontSize = (fittedFontSize - 0.5f).coerceAtLeast(4.5f)
+                                                            }
+                                                        }
+                                                    )
+                                                }
                                             }
                                         }
                                     }

@@ -22,8 +22,22 @@ internal object TextRegionLayoutPolicy {
 
         if (vertical) {
             val desired = min(18f, width * 0.78f) * scale
-            val heightFit = height / (count * spacing).coerceAtLeast(1f)
-            return min(desired, heightFit).coerceIn(4.5f, 18f)
+            var low = 4.5f
+            var high = desired.coerceAtLeast(low)
+            var best = low
+            repeat(12) {
+                val candidate = (low + high) / 2f
+                val rowsPerColumn = (height / (candidate * spacing)).toInt().coerceAtLeast(1)
+                val columns = ceil(count.toFloat() / rowsPerColumn).toInt().coerceAtLeast(1)
+                val requiredWidth = columns * candidate * 1.08f
+                if (requiredWidth <= width) {
+                    best = candidate
+                    low = candidate
+                } else {
+                    high = candidate
+                }
+            }
+            return best.coerceIn(4.5f, 18f)
         }
 
         val desired = min(18f, width * 0.34f) * scale
