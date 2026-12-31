@@ -44,6 +44,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -68,6 +69,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -76,6 +78,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -87,6 +90,7 @@ import com.claude.webtoontranslator.ocr.TranslationManager
 import com.claude.webtoontranslator.service.TranslationOverlayView
 import com.claude.webtoontranslator.service.OverlayColorPolicy
 import com.claude.webtoontranslator.service.OverlayTextTokenPolicy
+import com.claude.webtoontranslator.service.VerticalTextLayoutPolicy
 import com.claude.webtoontranslator.service.OverlayReplacementBoundsPolicy
 import com.claude.webtoontranslator.service.BackgroundPatchPolicy
 import com.claude.webtoontranslator.ocr.TextWritingMode
@@ -1226,26 +1230,28 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                         verticalClusters,
                                                         rowsPerColumn
                                                     )
-                                                    Row(
-                                                        modifier = Modifier.fillMaxSize(),
-                                                        horizontalArrangement = Arrangement.Center,
-                                                        verticalAlignment = Alignment.CenterVertically
-                                                    ) {
-                                                        columns.asReversed().forEach { column ->
-                                                            Text(
-                                                                column.joinToString("\n"),
-                                                                color = Color(OverlayColorPolicy.readableForegroundColor(item.backgroundColor)),
-                                                                fontSize = fittedFontSize.sp,
-                                                                lineHeight = (fittedFontSize * previewLineSpacing).sp,
-                                                                textAlign = TextAlign.Center,
-                                                                maxLines = Int.MAX_VALUE,
-                                                                overflow = TextOverflow.Clip,
-                                                                onTextLayout = { layout ->
-                                                                    if (layout.hasVisualOverflow && fittedFontSize > 4.5f) {
-                                                                        fittedFontSize = (fittedFontSize - 0.5f).coerceAtLeast(4.5f)
+                                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                                        Row(
+                                                            modifier = Modifier.fillMaxSize(),
+                                                            horizontalArrangement = Arrangement.Center,
+                                                            verticalAlignment = Alignment.CenterVertically
+                                                        ) {
+                                                            columns.asReversed().forEach { column ->
+                                                                Text(
+                                                                    column.joinToString("\n"),
+                                                                    color = Color(OverlayColorPolicy.readableForegroundColor(item.backgroundColor)),
+                                                                    fontSize = fittedFontSize.sp,
+                                                                    lineHeight = (fittedFontSize * previewLineSpacing).sp,
+                                                                    textAlign = TextAlign.Center,
+                                                                    maxLines = Int.MAX_VALUE,
+                                                                    overflow = TextOverflow.Clip,
+                                                                    onTextLayout = { layout ->
+                                                                        if (layout.hasVisualOverflow && fittedFontSize > 4.5f) {
+                                                                            fittedFontSize = (fittedFontSize - 0.5f).coerceAtLeast(4.5f)
+                                                                        }
                                                                     }
-                                                                }
-                                                            )
+                                                                )
+                                                            }
                                                         }
                                                     }
                                                 } else {
