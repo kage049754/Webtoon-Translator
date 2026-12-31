@@ -69,6 +69,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -91,6 +92,7 @@ import com.claude.webtoontranslator.service.TranslationOverlayView
 import com.claude.webtoontranslator.service.OverlayColorPolicy
 import com.claude.webtoontranslator.service.OverlayTextTokenPolicy
 import com.claude.webtoontranslator.service.VerticalTextLayoutPolicy
+import com.claude.webtoontranslator.service.VerticalTextOrientationResolver
 import com.claude.webtoontranslator.service.OverlayReplacementBoundsPolicy
 import com.claude.webtoontranslator.service.BackgroundPatchPolicy
 import com.claude.webtoontranslator.ocr.TextWritingMode
@@ -1203,6 +1205,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                 } else {
                                                     emptyList()
                                                 }
+                                                val verticalRuns = VerticalTextOrientationResolver.groupRuns(verticalClusters)
                                                 val displayText = translated
                                                 val fontSize = TextRegionLayoutPolicy.fontSizeSp(
                                                     text = translated,
@@ -1222,13 +1225,22 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                     else -> TextAlign.Center
                                                 }
                                                 if (verticalCjk) {
-                                                    val rowsPerColumn = (
-                                                        overlay.heightDp /
-                                                            (fittedFontSize * previewLineSpacing).coerceAtLeast(1f)
-                                                        ).toInt().coerceAtLeast(1)
-                                                    val columns = VerticalTextLayoutPolicy.columns(
-                                                        verticalClusters,
-                                                        rowsPerColumn
+                                                    val density = LocalDensity.current
+                                                    val fontSizeDp = with(density) { fittedFontSize.sp.toDp().value }
+                                                    val lineHeightDp = fontSizeDp * previewLineSpacing
+                                                    fun runExtent(run: VerticalTextRun): Float =
+                                                        if (run.orientation.usesRotatedGlyphs) {
+                                                            maxOf(
+                                                                lineHeightDp,
+                                                                run.text.codePointCount(0, run.text.length) * fontSizeDp * 0.58f
+                                                            )
+                                                        } else {
+                                                            lineHeightDp
+                                                        }
+                                                    val columns = VerticalTextLayoutPolicy.packColumns(
+                                                        verticalRuns,
+                                                        overlay.heightDp,
+                                                        ::runExtent
                                                     )
                                                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                                         Row(
@@ -1237,20 +1249,55 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                             verticalAlignment = Alignment.CenterVertically
                                                         ) {
                                                             columns.asReversed().forEach { column ->
-                                                                Text(
-                                                                    column.joinToString("\n"),
-                                                                    color = Color(OverlayColorPolicy.readableForegroundColor(item.backgroundColor)),
-                                                                    fontSize = fittedFontSize.sp,
-                                                                    lineHeight = (fittedFontSize * previewLineSpacing).sp,
-                                                                    textAlign = TextAlign.Center,
-                                                                    maxLines = Int.MAX_VALUE,
-                                                                    overflow = TextOverflow.Clip,
-                                                                    onTextLayout = { layout ->
-                                                                        if (layout.hasVisualOverflow && fittedFontSize > 4.5f) {
-                                                                            fittedFontSize = (fittedFontSize - 0.5f).coerceAtLeast(4.5f)
+                                                                Column(
+                                                                    modifier = Modifier.width((fontSizeDp * 1.2f).dp),
+                                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                                    verticalArrangement = Arrangement.Center
+                                                                ) {
+                                                                    column.runs.forEach { run ->
+                                                                        val rotated = run.orientation.usesRotatedGlyphs
+                                                                        val runHeight = runExtent(run)
+                                                                        if (rotated) {
+                                                                            Box(
+                                                                                modifier = Modifier
+                                                                                    .width((fontSizeDp * 1.2f).dp)
+                                                                                    .height(runHeight.dp),
+                                                                                contentAlignment = Alignment.Center
+                                                                            ) {
+                                                                                Text(
+                                                                                    run.text,
+                                                                                    modifier = Modifier
+                                                                                        .width(runHeight.dp)
+                                                                                        .height((fontSizeDp * 1.2f).dp)
+                                                                                        .graphicsLayer { rotationZ = 90f },
+                                                                                    color = Color(OverlayColorPolicy.readableForegroundColor(item.backgroundColor)),
+                                                                                    fontSize = fittedFontSize.sp,
+                                                                                    lineHeight = (fittedFontSize * previewLineSpacing).sp,
+                                                                                    textAlign = TextAlign.Center,
+                                                                                    maxLines = 1,
+                                                                                    softWrap = false,
+                                                                                    overflow = TextOverflow.Clip
+                                                                                )
+                                                                            }
+                                                                        } else {
+                                                                            Text(
+                                                                                run.text,
+                                                                                modifier = Modifier.height(lineHeightDp.dp),
+                                                                                color = Color(OverlayColorPolicy.readableForegroundColor(item.backgroundColor)),
+                                                                                fontSize = fittedFontSize.sp,
+                                                                                lineHeight = (fittedFontSize * previewLineSpacing).sp,
+                                                                                textAlign = TextAlign.Center,
+                                                                                maxLines = 1,
+                                                                                overflow = TextOverflow.Clip,
+                                                                                onTextLayout = { layout ->
+                                                                                    if (layout.hasVisualOverflow && fittedFontSize > 4.5f) {
+                                                                                        fittedFontSize = (fittedFontSize - 0.5f).coerceAtLeast(4.5f)
+                                                                                    }
+                                                                                }
+                                                                            )
                                                                         }
                                                                     }
-                                                                )
+                                                                }
                                                             }
                                                         }
                                                     }

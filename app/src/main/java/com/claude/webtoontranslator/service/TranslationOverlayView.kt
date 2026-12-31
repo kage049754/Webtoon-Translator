@@ -179,12 +179,13 @@ class TranslationOverlayView(context: Context) : View(context) {
         } else {
             emptyList()
         }
+        val verticalRuns = VerticalTextOrientationResolver.groupRuns(verticalClusters)
 
         textPaint.textAlign = Paint.Align.CENTER
         strokePaint.textAlign = Paint.Align.CENTER
-        if (verticalClusters.isNotEmpty()) {
+        if (verticalRuns.isNotEmpty()) {
             val fitted = findFittingVerticalText(
-                clusters = verticalClusters,
+                runs = verticalRuns,
                 maxWidth = maxWidth,
                 maxHeight = maxHeight,
                 initial = initial
@@ -192,17 +193,28 @@ class TranslationOverlayView(context: Context) : View(context) {
             textPaint.textSize = fitted.size
             strokePaint.textSize = fitted.size
             strokePaint.strokeWidth = max(1f, fitted.size * 0.045f)
-            val firstBaseline = rect.centerY() - fitted.totalHeight / 2f - textPaint.ascent()
             val firstColumnCenter = rect.centerX() +
                 (fitted.columns.size - 1) * fitted.columnSpacing / 2f
             canvas.save()
             canvas.clipRect(rect)
             fitted.columns.forEachIndexed { columnIndex, column ->
                 val columnCenter = firstColumnCenter - columnIndex * fitted.columnSpacing
-                column.forEachIndexed { rowIndex, cluster ->
-                    val baseline = firstBaseline + rowIndex * fitted.lineStep
-                    canvas.drawText(cluster, columnCenter, baseline, strokePaint)
-                    canvas.drawText(cluster, columnCenter, baseline, textPaint)
+                var cursorY = rect.centerY() - column.extent / 2f
+                column.runs.forEach { run ->
+                    val advance = verticalRunAdvance(run, fitted.lineStep)
+                    val centerY = cursorY + advance / 2f
+                    val baseline = centerY - (textPaint.ascent() + textPaint.descent()) / 2f
+                    if (run.orientation.usesRotatedGlyphs) {
+                        canvas.save()
+                        canvas.rotate(90f, columnCenter, centerY)
+                        canvas.drawText(run.text, columnCenter, baseline, strokePaint)
+                        canvas.drawText(run.text, columnCenter, baseline, textPaint)
+                        canvas.restore()
+                    } else {
+                        canvas.drawText(run.text, columnCenter, baseline, strokePaint)
+                        canvas.drawText(run.text, columnCenter, baseline, textPaint)
+                    }
+                    cursorY += advance
                 }
             }
             canvas.restore()
@@ -277,11 +289,10 @@ class TranslationOverlayView(context: Context) : View(context) {
     private data class FitResult(val lines: List<String>, val size: Float)
 
     private data class VerticalFitResult(
-        val columns: List<List<String>>,
+        val columns: List<VerticalTextColumn>,
         val size: Float,
         val lineStep: Float,
-        val columnSpacing: Float,
-        val totalHeight: Float
+        val columnSpacing: Float
     )
 
     /**
@@ -289,8 +300,15 @@ class TranslationOverlayView(context: Context) : View(context) {
      * The grapheme list stays intact; additional columns prevent long dialogue
      * from being silently clipped at the bottom of a single narrow column.
      */
+    private fun verticalRunAdvance(run: VerticalTextRun, lineStep: Float): Float =
+        if (run.orientation.usesRotatedGlyphs) {
+            max(lineStep, textPaint.measureText(run.text))
+        } else {
+            lineStep
+        }
+
     private fun findFittingVerticalText(
-        clusters: List<String>,
+        runs: List<VerticalTextRun>,
         maxWidth: Float,
         maxHeight: Float,
         initial: Float
@@ -300,17 +318,19 @@ class TranslationOverlayView(context: Context) : View(context) {
         fun candidate(size: Float): VerticalFitResult {
             textPaint.textSize = size
             val lineStep = textPaint.fontSpacing * spacing
-            val rowsPerColumn = (maxHeight / lineStep).toInt().coerceAtLeast(1)
-            val columns = VerticalTextLayoutPolicy.columns(clusters, rowsPerColumn)
-            val widestGlyph = clusters.maxOf { textPaint.measureText(it) }.coerceAtLeast(size)
-            val columnSpacing = max(size, widestGlyph) * 1.12f
-            val visibleRows = min(rowsPerColumn, clusters.size)
+            val columns = VerticalTextLayoutPolicy.packColumns(runs, maxHeight) { run ->
+                verticalRunAdvance(run, lineStep)
+            }
+            val widestUpright = runs
+                .filterNot { it.orientation.usesRotatedGlyphs }
+                .maxOfOrNull { textPaint.measureText(it.text) }
+                ?: size
+            val columnSpacing = max(size, widestUpright) * 1.12f
             return VerticalFitResult(
                 columns = columns,
                 size = size,
                 lineStep = lineStep,
-                columnSpacing = columnSpacing,
-                totalHeight = visibleRows * lineStep
+                columnSpacing = columnSpacing
             )
         }
 
@@ -321,7 +341,7 @@ class TranslationOverlayView(context: Context) : View(context) {
             val middle = (low + high) / 2f
             val measured = candidate(middle)
             val fits = measured.columns.size * measured.columnSpacing <= maxWidth &&
-                measured.totalHeight <= maxHeight
+                measured.columns.all { it.extent <= maxHeight }
             if (fits) {
                 best = measured
                 low = middle
