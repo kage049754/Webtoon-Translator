@@ -92,6 +92,7 @@ import com.claude.webtoontranslator.service.TranslationOverlayView
 import com.claude.webtoontranslator.service.OverlayColorPolicy
 import com.claude.webtoontranslator.service.OverlayTextTokenPolicy
 import com.claude.webtoontranslator.service.VerticalTextLayoutPolicy
+import com.claude.webtoontranslator.service.VerticalTextRun
 import com.claude.webtoontranslator.service.VerticalTextOrientationResolver
 import com.claude.webtoontranslator.service.OverlayReplacementBoundsPolicy
 import com.claude.webtoontranslator.service.BackgroundPatchPolicy

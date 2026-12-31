@@ -72,7 +72,7 @@ internal object VerticalTextLayoutPolicy {
         var offset = 0
         while (offset < cluster.length) {
             val codePoint = cluster.codePointAt(offset)
-            if (Character.getType(codePoint) == Character.ENCLOSING_MARK) {
+            if (Character.getType(codePoint) == Character.ENCLOSING_MARK.toInt()) {
                 return VerticalTextOrientation.UPRIGHT
             }
             offset += Character.charCount(codePoint)
