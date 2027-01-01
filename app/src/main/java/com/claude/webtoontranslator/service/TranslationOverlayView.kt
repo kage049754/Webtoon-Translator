@@ -302,7 +302,7 @@ class TranslationOverlayView(context: Context) : View(context) {
      */
     private fun verticalRunAdvance(run: VerticalTextRun, lineStep: Float): Float =
         if (run.usesRotatedGlyphs) {
-            max(lineStep, textPaint.measureText(run.text))
+            max(lineStep, textPaint.measureText(run.renderText))
         } else {
             lineStep
         }
@@ -322,7 +322,7 @@ class TranslationOverlayView(context: Context) : View(context) {
                 verticalRunAdvance(run, lineStep)
             }
             val widestUpright = runs
-                .filterNot { it.orientation.usesRotatedGlyphs }
+                .filterNot { it.usesRotatedGlyphs }
                 .maxOfOrNull { textPaint.measureText(it.text) }
                 ?: size
             val columnSpacing = max(size, widestUpright) * 1.12f
