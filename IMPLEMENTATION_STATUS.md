@@ -1644,3 +1644,33 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 
 - Pre-build source review caught and corrected a missing `KinsokuLineBreakPolicy` import in the Studio package before CI. This correction is included in the milestone commit below; no unverified compile result is claimed for the preceding source commit.
 - Milestone trigger: current source + import correction + checkpoint are grouped under commit message `chore: verify Japanese kinsoku preview fix [build-apk]`. Expected checks: JVM unit suite, zero-retention guard, Android 16 instrumentation (including the narrow preview regression), then ARM64 APK assembly and artifact verification.
+
+
+## ARISE execution — Japanese kinsoku fix and verified ARM64 APK (2027-01-01)
+
+### Exact source and workflow
+- Repository: `kage049754/Webtoon-Translator`.
+- Branch: `improve/irisora-overlay-polish`.
+- Source HEAD: `19f5410dd0b4e68c590d525b9d3aa675649c9c62`.
+- Workflow #1252 / run ID `53059926980`: terminal success on the exact source HEAD. URL: https://github.com/kage049754/Webtoon-Translator/actions/runs/53059926980.
+- Fast validation job `164513511017`: JVM unit tests passed; zero-retention source guard passed across 68 production Kotlin files and 21 reviewed settings keys.
+- Android 16 emulator job `164513510016`: passed. Downloaded test-results ZIP SHA-256 matched GitHub digest `9607a4db987db2418f6417b24dd3fd28c6c02ebacd35c6999ff684d5de01d907`; ZIP integrity passed. JUnit XML reports 50 tests, 0 failures, 0 errors, 0 skipped. Includes the horizontal Japanese Studio kinsoku regression, overlay kinsoku boundary tests, multilingual OCR and language-identification fixtures.
+- Milestone APK job `164515406929`: passed all steps, including debug APK assembly, optimized ARM64 phone APK assembly, disposable signed release preflight, v2 signature verification, ARM64-only ABI checks, APK size/checksum checks, keystore deletion, and artifact upload.
+
+### Downloaded APK verification
+- Artifact: `irisora-phone-arm64-apk`, ID `18397146045`, 17,913,799 bytes; expires 2027-01-15.
+- GitHub artifact ZIP digest: `sha256:46da6b94fd826887a4f54ed0363e8a5e614d67720a6c03e1b86f22d54b2ad71c`.
+- Downloaded artifact ZIP SHA-256 matched exactly; `unzip -t` passed.
+- APK entry: `app-phone.apk`, 34,801,399 bytes (33.19 MiB). Independent APK SHA-256: `ff52ddc7b0ccc779478ee3e5f8e66e03fd2d9ae77cd5f9b13a30469634722ec2`.
+- Independent APK ZIP integrity passed; native library inventory contains only `arm64-v8a` (4 native libraries).
+- Downloaded test APK is a CI test build, not a production-signed release. The separately generated release-preflight APK passed APK Signature Scheme v2 with a disposable CI key; the key was removed. Production signing remains unconfigured/unverified.
+- APK download: https://github.com/kage049754/Webtoon-Translator/actions/runs/53059926980/artifacts/18397146045.
+
+### Build observations and outstanding verification
+- Release R8 emitted repeated Kotlin metadata parsing warnings while building with AGP 8.9.1 and Kotlin 2.2.21. The build and signature/ABI checks passed, but warning compatibility should be investigated before the next production release; do not suppress the warning without evidence.
+- Physical-device installation and Android 13–16 MediaProjection Stop/lock/unlock/rotation/OEM lifecycle tests remain unverified. Emulator tests do not substitute for this matrix.
+- The disposable CI signing key is not the user's production signing identity. Do not publish this test artifact as a Play Store release.
+
+### Next execution
+- Resume Phase 1 MediaProjection/foreground-service lifecycle audit from the actual code at this HEAD. Inspect `OverlayService.kt`, `ScreenCaptureManager.kt`, ML Kit cancellation/resource-retainer code and current tests. Add only evidence-backed lifecycle fixes/tests; preserve session-only data and per-session online consent.
+- Continue after the lifecycle batch with OCR/performance profiling, texture-aware artwork restoration, dedicated reader UX, accessibility/adaptive layouts, full zero-retention runtime audit, production signing setup, and device-only verification gates. The roadmap remains incomplete.
