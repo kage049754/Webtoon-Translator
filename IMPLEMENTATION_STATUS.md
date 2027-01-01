@@ -1640,3 +1640,7 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Fix batch prepared in this commit: add pure line-level violation detection; make Studio's actual TextLayoutResult callback shrink by 0.5sp (to the existing 4.5sp floor) whenever either visual overflow or a kinsoku violation occurs; add unit coverage and a narrow-width Compose instrumentation regression that exercises the adaptive re-layout path.
 - Privacy/security review: changes are limited to in-memory rendering/layout and tests. No capture, OCR, translation, provider, persistence, logging, or network path changes.
 - Next action: inspect the new push workflow, require unit tests + zero-retention guard + Android 16 instrumentation to pass, diagnose logs and correct any remaining failure. After green, trigger a fresh milestone APK and verify the downloaded artifact/checksum before recording it as current. Physical-device validation and production signing remain open.
+
+
+- Pre-build source review caught and corrected a missing `KinsokuLineBreakPolicy` import in the Studio package before CI. This correction is included in the milestone commit below; no unverified compile result is claimed for the preceding source commit.
+- Milestone trigger: current source + import correction + checkpoint are grouped under commit message `chore: verify Japanese kinsoku preview fix [build-apk]`. Expected checks: JVM unit suite, zero-retention guard, Android 16 instrumentation (including the narrow preview regression), then ARM64 APK assembly and artifact verification.

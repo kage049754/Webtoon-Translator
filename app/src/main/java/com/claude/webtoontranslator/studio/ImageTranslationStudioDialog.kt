@@ -95,6 +95,7 @@ import com.claude.webtoontranslator.ocr.TranslationManager
 import com.claude.webtoontranslator.service.TranslationOverlayView
 import com.claude.webtoontranslator.service.OverlayColorPolicy
 import com.claude.webtoontranslator.service.OverlayTextTokenPolicy
+import com.claude.webtoontranslator.service.KinsokuLineBreakPolicy
 import com.claude.webtoontranslator.service.VerticalTextLayoutPolicy
 import com.claude.webtoontranslator.service.VerticalTextRun
 import com.claude.webtoontranslator.service.VerticalTextOrientationResolver
