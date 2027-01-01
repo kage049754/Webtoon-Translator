@@ -1733,3 +1733,25 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 ### Next action
 - Trigger and verify a fresh ARM64 phone APK for the exact source HEAD `fcd23da1273dbb5973f044e11b45aba51821a47f`.
 - Continue with MediaProjection lifecycle on physical devices, texture-aware artwork restoration, reader UX, OCR/performance profiling, adaptive/accessibility checks, production signing, and remaining release verification. The roadmap is not complete.
+
+
+## ARISE execution — legacy vertical fallback APK verified (2027-01-01)
+
+### Exact source and CI
+- Source HEAD: `bc08a27444a6bfff60a2a184c42e9e0cb4ccdd4b` on `improve/irisora-overlay-polish`.
+- Workflow #1263 / run ID `53138578306`: terminal success on the exact source HEAD. URL: https://github.com/kage049754/Webtoon-Translator/actions/runs/53138578306.
+- Fast validation job `164550966083`: JVM unit tests passed; zero-retention guard passed.
+- Android 16 emulator job `164551674617`: passed. JUnit XML reports 51 tests, 0 failures, 0 errors, 0 skipped. Test report artifact `18401996547`, 250,637 bytes; downloaded ZIP SHA-256 matched GitHub digest `ef65c3c17f2fb8a8d1d8cfffc69f9ffeb7659a958191e07670b90670b342e4d1`; ZIP integrity passed.
+
+### Fresh ARM64 phone APK
+- Milestone APK job `164554006006`: terminal success. Debug and optimized ARM64 phone assembly passed; disposable release preflight built and verified with APK Signature Scheme v2; native ABI and checksum validation passed; disposable keystore removed; optimized phone APK uploaded.
+- Artifact `irisora-phone-arm64-apk`, ID `18400584743`, 17,913,870 bytes; GitHub and downloaded archive SHA-256 `52f7b50ad2cbf4398e74e3b0e41ac13895fa2a763422f106a66493bd17032964`.
+- Downloaded artifact ZIP passed `unzip -t`. APK `app-phone.apk`: 34,801,399 bytes (33.19 MiB), SHA-256 `def864e78eea4e5f3f89483c3984aaba6d2b69ae24b5de1823142309c8540066`; APK ZIP integrity passed.
+- Four native library entries; all are `arm64-v8a`. No other ABI present.
+- The downloaded phone APK is an optimized test build, not a production-signed release. The separate disposable release-preflight APK passed v2 signature verification; its key was removed. Production signing and physical-device install remain open.
+- APK artifact: https://github.com/kage049754/Webtoon-Translator/actions/runs/53138578306/artifacts/18400584743.
+
+### Known warning and remaining gates
+- R8 continues to emit Kotlin metadata parsing warnings during both phone and release minification with AGP 8.9.1 and Kotlin 2.2.21. Builds still succeed, but resolve toolchain compatibility before production release.
+- Android 7–9 fallback behavior is covered by deterministic JVM tests, not by a physical Android 7–9 device. Physical Android 7–9 and Android 13–16 lifecycle, OEM capture, visual page, accessibility, memory and battery validation remain open.
+- Next engineering work: continue MediaProjection lifecycle hardening where code-level gaps are found; then texture-aware restoration, reader UX, OCR/performance profiling, toolchain/R8 compatibility and production signing. The full roadmap remains incomplete.
