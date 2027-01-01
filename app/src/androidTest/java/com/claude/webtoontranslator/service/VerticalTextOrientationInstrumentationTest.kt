@@ -50,9 +50,13 @@ class VerticalTextOrientationInstrumentationTest {
             listOf(
                 VerticalTextRun("、", VerticalTextOrientation.TRANSFORMED_UPRIGHT, "︑"),
                 VerticalTextRun("。", VerticalTextOrientation.TRANSFORMED_UPRIGHT, "︒"),
-                VerticalTextRun("「」『』", VerticalTextOrientation.TRANSFORMED_ROTATED, "﹁﹂﹃﹄")
+                VerticalTextRun("「", VerticalTextOrientation.TRANSFORMED_ROTATED, "﹁"),
+                VerticalTextRun("」", VerticalTextOrientation.TRANSFORMED_ROTATED, "﹂"),
+                VerticalTextRun("『", VerticalTextOrientation.TRANSFORMED_ROTATED, "﹃"),
+                VerticalTextRun("』", VerticalTextOrientation.TRANSFORMED_ROTATED, "﹄")
             ),
             runs
         )
+        assertTrue(runs.none { it.usesRotatedGlyphs })
     }
 }

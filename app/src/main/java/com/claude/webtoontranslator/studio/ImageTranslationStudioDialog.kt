@@ -1255,7 +1255,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                     val fontSizeDp = with(density) { fittedFontSize.sp.toDp().value }
                                                     val lineHeightDp = fontSizeDp * previewLineSpacing
                                                     fun runExtent(run: VerticalTextRun): Float =
-                                                        if (run.orientation.usesRotatedGlyphs) {
+                                                        if (run.usesRotatedGlyphs) {
                                                             maxOf(
                                                                 lineHeightDp,
                                                                 run.text.codePointCount(0, run.text.length) * fontSizeDp * 0.58f
@@ -1281,7 +1281,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                                     verticalArrangement = Arrangement.Center
                                                                 ) {
                                                                     column.runs.forEach { run ->
-                                                                        val rotated = run.orientation.usesRotatedGlyphs
+                                                                        val rotated = run.usesRotatedGlyphs
                                                                         val runHeight = runExtent(run)
                                                                         if (rotated) {
                                                                             Box(

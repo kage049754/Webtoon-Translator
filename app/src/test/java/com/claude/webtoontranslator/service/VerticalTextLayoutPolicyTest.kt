@@ -122,7 +122,7 @@ class VerticalTextLayoutPolicyTest {
             VerticalTextRun("本", VerticalTextOrientation.UPRIGHT)
         )
         val columns = VerticalTextLayoutPolicy.packColumns(runs, maxExtent = 40f) { run ->
-            if (run.orientation.usesRotatedGlyphs) run.text.length * 10f else 10f
+            if (run.usesRotatedGlyphs) run.text.length * 10f else 10f
         }
 
         assertEquals(2, columns.size)
@@ -145,15 +145,25 @@ class VerticalTextLayoutPolicyTest {
     }
 
     @Test
-    fun transformedRotatedBracketsKeepTheirOrientationAndVerticalGlyphForms() {
+    fun transformedRotatedBracketsUseUprightVerticalForms() {
         val runs = VerticalTextLayoutPolicy.groupRuns(listOf("「", "」", "『", "』")) {
             VerticalTextOrientation.TRANSFORMED_ROTATED
         }
 
-        assertEquals(1, runs.size)
-        assertEquals(VerticalTextOrientation.TRANSFORMED_ROTATED, runs.single().orientation)
-        assertEquals("「」『』", runs.single().text)
-        assertEquals("﹁﹂﹃﹄", runs.single().renderText)
+        assertEquals(listOf("「", "」", "『", "』"), runs.map { it.text })
+        assertEquals(listOf("﹁", "﹂", "﹃", "﹄"), runs.map { it.renderText })
+        assertTrue(runs.all { it.orientation == VerticalTextOrientation.TRANSFORMED_ROTATED })
+        assertTrue(runs.none { it.usesRotatedGlyphs })
+    }
+
+    @Test
+    fun unmappedTransformedRotatedCharacterFallsBackToRotation() {
+        val run = VerticalTextLayoutPolicy.groupRuns(listOf("@")) {
+            VerticalTextOrientation.TRANSFORMED_ROTATED
+        }.single()
+
+        assertEquals("@", run.renderText)
+        assertTrue(run.usesRotatedGlyphs)
     }
 
     @Test

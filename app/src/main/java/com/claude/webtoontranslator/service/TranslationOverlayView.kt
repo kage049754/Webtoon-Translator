@@ -204,7 +204,7 @@ class TranslationOverlayView(context: Context) : View(context) {
                     val advance = verticalRunAdvance(run, fitted.lineStep)
                     val centerY = cursorY + advance / 2f
                     val baseline = centerY - (textPaint.ascent() + textPaint.descent()) / 2f
-                    if (run.orientation.usesRotatedGlyphs) {
+                    if (run.usesRotatedGlyphs) {
                         canvas.save()
                         canvas.rotate(90f, columnCenter, centerY)
                         canvas.drawText(run.renderText, columnCenter, baseline, strokePaint)
@@ -301,7 +301,7 @@ class TranslationOverlayView(context: Context) : View(context) {
      * from being silently clipped at the bottom of a single narrow column.
      */
     private fun verticalRunAdvance(run: VerticalTextRun, lineStep: Float): Float =
-        if (run.orientation.usesRotatedGlyphs) {
+        if (run.usesRotatedGlyphs) {
             max(lineStep, textPaint.measureText(run.text))
         } else {
             lineStep

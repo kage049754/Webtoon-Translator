@@ -12,9 +12,6 @@ internal enum class VerticalTextOrientation {
     TRANSFORMED_ROTATED,
     TRANSFORMED_UPRIGHT,
     UPRIGHT;
-
-    val usesRotatedGlyphs: Boolean
-        get() = this == ROTATED || this == TRANSFORMED_ROTATED
 }
 
 internal data class VerticalTextRun(
@@ -23,7 +20,12 @@ internal data class VerticalTextRun(
     val orientation: VerticalTextOrientation,
     /** Unicode vertical presentation form used only for rendering. */
     val renderText: String = text
-)
+) {
+    /** Rotate ordinary R characters and Tr characters lacking a mapped vertical glyph. */
+    val usesRotatedGlyphs: Boolean
+        get() = orientation == VerticalTextOrientation.ROTATED ||
+            (orientation == VerticalTextOrientation.TRANSFORMED_ROTATED && renderText == text)
+}
 
 internal data class VerticalTextColumn(
     val runs: List<VerticalTextRun>,
@@ -112,7 +114,10 @@ internal object VerticalTextLayoutPolicy {
             if (cluster.isEmpty()) return@forEach
             val orientation = orientationForCluster(cluster, orientationForCodePoint)
             val renderText = VerticalTextGlyphTransformPolicy.transform(cluster, orientation)
-            if (orientation.usesRotatedGlyphs) {
+            val needsRotatedFallback =
+                orientation == VerticalTextOrientation.ROTATED ||
+                    (orientation == VerticalTextOrientation.TRANSFORMED_ROTATED && renderText == cluster)
+            if (needsRotatedFallback) {
                 if (rotatedOrientation != null && rotatedOrientation != orientation) {
                     flushRotated()
                 }
