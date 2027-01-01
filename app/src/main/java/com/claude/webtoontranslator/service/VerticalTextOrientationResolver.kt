@@ -10,6 +10,13 @@ import android.icu.lang.UProperty
  * downloaded character data is required.
  */
 internal object VerticalTextOrientationResolver {
+    private val transformedRotatedCodePoints = setOf(
+        0x2018, 0x2019, 0x201C, 0x201D,
+        0xFF08, 0xFF09, 0xFF1A, 0xFF1B,
+        0xFF3B, 0xFF3D, 0xFF3F,
+        0xFF5B, 0xFF5C, 0xFF5D, 0xFF5E, 0xFF5F, 0xFF60,
+        0xFFE3
+    )
     fun groupRuns(clusters: List<String>): List<VerticalTextRun> =
         VerticalTextLayoutPolicy.groupRuns(clusters, ::orientationForCodePoint)
 
@@ -52,13 +59,7 @@ internal object VerticalTextOrientationResolver {
             codePoint == 0x3030 ||
             codePoint == 0x30A0 ||
             codePoint == 0x30FC ||
-            codePoint in setOf(
-                0x2018, 0x2019, 0x201C, 0x201D,
-                0xFF08, 0xFF09, 0xFF1A, 0xFF1B,
-                0xFF3B, 0xFF3D, 0xFF3F,
-                0xFF5B, 0xFF5C, 0xFF5D, 0xFF5E, 0xFF5F, 0xFF60,
-                0xFFE3
-            ) ||
+            codePoint in transformedRotatedCodePoints ||
             codePoint in 0xFE59..0xFE5E
         ) {
             return VerticalTextOrientation.TRANSFORMED_ROTATED
