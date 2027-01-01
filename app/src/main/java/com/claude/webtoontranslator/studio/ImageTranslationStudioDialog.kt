@@ -1291,7 +1291,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                                                 contentAlignment = Alignment.Center
                                                                             ) {
                                                                                 Text(
-                                                                                    run.text,
+                                                                                    run.renderText,
                                                                                     modifier = Modifier
                                                                                         .width(runHeight.dp)
                                                                                         .height((fontSizeDp * 1.2f).dp)
@@ -1307,7 +1307,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                                             }
                                                                         } else {
                                                                             Text(
-                                                                                run.text,
+                                                                                run.renderText,
                                                                                 modifier = Modifier.height(lineHeightDp.dp),
                                                                                 color = Color(OverlayColorPolicy.readableForegroundColor(item.backgroundColor)),
                                                                                 fontSize = fittedFontSize.sp,

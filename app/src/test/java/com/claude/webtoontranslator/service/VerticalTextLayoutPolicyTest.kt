@@ -133,3 +133,46 @@ class VerticalTextLayoutPolicyTest {
     }
 
 }
+
+    @Test
+    fun transformedUprightPunctuationUsesVerticalPresentationForms() {
+        val runs = VerticalTextLayoutPolicy.groupRuns(listOf("、", "。", "！", "？")) {
+            VerticalTextOrientation.TRANSFORMED_UPRIGHT
+        }
+
+        assertEquals(listOf("︑", "︒", "︕", "︖"), runs.map { it.renderText })
+        assertTrue(runs.all { it.orientation == VerticalTextOrientation.TRANSFORMED_UPRIGHT })
+        assertEquals(listOf("、", "。", "！", "？"), runs.map { it.text })
+    }
+
+    @Test
+    fun transformedRotatedBracketsKeepTheirOrientationAndVerticalGlyphForms() {
+        val runs = VerticalTextLayoutPolicy.groupRuns(listOf("「", "」", "『", "』")) {
+            VerticalTextOrientation.TRANSFORMED_ROTATED
+        }
+
+        assertEquals(1, runs.size)
+        assertEquals(VerticalTextOrientation.TRANSFORMED_ROTATED, runs.single().orientation)
+        assertEquals("「」『』", runs.single().text)
+        assertEquals("﹁﹂﹃﹄", runs.single().renderText)
+    }
+
+    @Test
+    fun ordinaryRotatedRunsDoNotMergeWithTransformedRotatedRuns() {
+        val runs = VerticalTextLayoutPolicy.groupRuns(listOf("A", "「", "B")) { codePoint ->
+            if (codePoint == "「".codePointAt(0)) {
+                VerticalTextOrientation.TRANSFORMED_ROTATED
+            } else {
+                VerticalTextOrientation.ROTATED
+            }
+        }
+
+        assertEquals(
+            listOf(
+                VerticalTextRun("A", VerticalTextOrientation.ROTATED),
+                VerticalTextRun("「", VerticalTextOrientation.TRANSFORMED_ROTATED, "﹁"),
+                VerticalTextRun("B", VerticalTextOrientation.ROTATED)
+            ),
+            runs
+        )
+    }

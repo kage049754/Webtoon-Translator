@@ -18,14 +18,57 @@ internal enum class VerticalTextOrientation {
 }
 
 internal data class VerticalTextRun(
+    /** Original text is retained for kinsoku decisions and semantic reading order. */
     val text: String,
-    val orientation: VerticalTextOrientation
+    val orientation: VerticalTextOrientation,
+    /** Unicode vertical presentation form used only for rendering. */
+    val renderText: String = text
 )
 
 internal data class VerticalTextColumn(
     val runs: List<VerticalTextRun>,
     val extent: Float
 )
+
+/** Maps supported UAX #50 transformed punctuation to Unicode vertical presentation forms. */
+internal object VerticalTextGlyphTransformPolicy {
+    private val verticalForms = mapOf(
+        0x3001 to 0xFE11, // IDEOGRAPHIC COMMA
+        0x3002 to 0xFE12, // IDEOGRAPHIC FULL STOP
+        0x0021 to 0xFE15, // EXCLAMATION MARK
+        0x003F to 0xFE16, // QUESTION MARK
+        0x003A to 0xFE13, // COLON
+        0x003B to 0xFE14, // SEMICOLON
+        0x2026 to 0xFE19, // HORIZONTAL ELLIPSIS
+        0x2014 to 0xFE31, // EM DASH
+        0x2013 to 0xFE32, // EN DASH
+        0x3008 to 0xFE3F, // LEFT ANGLE BRACKET
+        0x3009 to 0xFE40, // RIGHT ANGLE BRACKET
+        0x300A to 0xFE3D, // LEFT DOUBLE ANGLE BRACKET
+        0x300B to 0xFE3E, // RIGHT DOUBLE ANGLE BRACKET
+        0x300C to 0xFE41, // LEFT CORNER BRACKET
+        0x300D to 0xFE42, // RIGHT CORNER BRACKET
+        0x300E to 0xFE43, // LEFT WHITE CORNER BRACKET
+        0x300F to 0xFE44, // RIGHT WHITE CORNER BRACKET
+        0x3010 to 0xFE3B, // LEFT BLACK LENTICULAR BRACKET
+        0x3011 to 0xFE3C, // RIGHT BLACK LENTICULAR BRACKET
+        0x3014 to 0xFE39, // LEFT TORTOISE SHELL BRACKET
+        0x3015 to 0xFE3A, // RIGHT TORTOISE SHELL BRACKET
+        0x3016 to 0xFE17, // LEFT WHITE LENTICULAR BRACKET
+        0x3017 to 0xFE18  // RIGHT WHITE LENTICULAR BRACKET
+    )
+
+    fun transform(cluster: String, orientation: VerticalTextOrientation): String {
+        if (
+            orientation != VerticalTextOrientation.TRANSFORMED_UPRIGHT &&
+            orientation != VerticalTextOrientation.TRANSFORMED_ROTATED
+        ) return cluster
+        if (cluster.codePointCount(0, cluster.length) != 1) return cluster
+
+        val verticalCodePoint = verticalForms[cluster.codePointAt(0)] ?: return cluster
+        return String(Character.toChars(verticalCodePoint))
+    }
+}
 
 internal object VerticalTextLayoutPolicy {
     fun groupRuns(
@@ -36,25 +79,41 @@ internal object VerticalTextLayoutPolicy {
 
         val runs = mutableListOf<VerticalTextRun>()
         val rotatedText = StringBuilder()
+        val rotatedRenderText = StringBuilder()
+        var rotatedOrientation: VerticalTextOrientation? = null
 
         fun flushRotated() {
+            val orientation = rotatedOrientation ?: return
             if (rotatedText.isNotEmpty()) {
                 runs += VerticalTextRun(
-                    rotatedText.toString(),
-                    VerticalTextOrientation.ROTATED
+                    text = rotatedText.toString(),
+                    orientation = orientation,
+                    renderText = rotatedRenderText.toString()
                 )
-                rotatedText.setLength(0)
             }
+            rotatedText.setLength(0)
+            rotatedRenderText.setLength(0)
+            rotatedOrientation = null
         }
 
         clusters.forEach { cluster ->
             if (cluster.isEmpty()) return@forEach
             val orientation = orientationForCluster(cluster, orientationForCodePoint)
+            val renderText = VerticalTextGlyphTransformPolicy.transform(cluster, orientation)
             if (orientation.usesRotatedGlyphs) {
+                if (rotatedOrientation != null && rotatedOrientation != orientation) {
+                    flushRotated()
+                }
+                rotatedOrientation = orientation
                 rotatedText.append(cluster)
+                rotatedRenderText.append(renderText)
             } else {
                 flushRotated()
-                runs += VerticalTextRun(cluster, orientation)
+                runs += VerticalTextRun(
+                    text = cluster,
+                    orientation = orientation,
+                    renderText = renderText
+                )
             }
         }
         flushRotated()

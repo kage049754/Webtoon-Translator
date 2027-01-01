@@ -207,12 +207,12 @@ class TranslationOverlayView(context: Context) : View(context) {
                     if (run.orientation.usesRotatedGlyphs) {
                         canvas.save()
                         canvas.rotate(90f, columnCenter, centerY)
-                        canvas.drawText(run.text, columnCenter, baseline, strokePaint)
-                        canvas.drawText(run.text, columnCenter, baseline, textPaint)
+                        canvas.drawText(run.renderText, columnCenter, baseline, strokePaint)
+                        canvas.drawText(run.renderText, columnCenter, baseline, textPaint)
                         canvas.restore()
                     } else {
-                        canvas.drawText(run.text, columnCenter, baseline, strokePaint)
-                        canvas.drawText(run.text, columnCenter, baseline, textPaint)
+                        canvas.drawText(run.renderText, columnCenter, baseline, strokePaint)
+                        canvas.drawText(run.renderText, columnCenter, baseline, textPaint)
                     }
                     cursorY += advance
                 }
