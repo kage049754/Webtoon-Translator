@@ -1711,3 +1711,25 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 ### Next execution
 - Fix and test Android 7–9 UAX #50 fallback classification: classify known Tu/Tr punctuation before generic script/range upright defaults, and verify mapped-vs-rotated fallback behavior with JVM tests.
 - Continue the remaining roadmap: MediaProjection physical-device lifecycle, texture-aware inpainting, reader UX, OCR/performance profiling, accessibility/adaptive layout, production signing, and real-device verification. The roadmap remains incomplete.
+
+
+## ARISE execution — Android 7–9 vertical-orientation fallback coverage (2027-01-01)
+
+### Exact source and CI evidence
+- Repository: `kage049754/Webtoon-Translator`.
+- Branch: `improve/irisora-overlay-polish`.
+- Source HEAD: `fcd23da1273dbb5973f044e11b45aba51821a47f`.
+- Workflow #1261 / run ID `53137569241`: both required validation jobs completed successfully on the exact source HEAD. The milestone APK job was skipped because this code commit did not contain the `[build-apk]` marker; the next documentation checkpoint will trigger a fresh APK build for this source.
+- Fast validation job `164547884446`: JVM unit suite passed; zero-retention guard passed.
+- Android 16 emulator job `164548717768`: passed. Downloaded JUnit XML reports 51 tests, 0 failures, 0 errors, 0 skipped. Artifact `18400949533`, 250,537 bytes; GitHub digest and downloaded ZIP SHA-256 both `209fde4e02aba0065539c78b9d6f70710a796d15feaa4a681bbee3c1d0109f0e`; archive integrity passed.
+
+### Implementation
+- Legacy Android 7–9 fallback now classifies known UAX #50 transformed-upright and transformed-rotated characters before generic script defaults. This includes CJK punctuation, fullwidth forms, quote/bracket classes, and the prolonged Katakana sound mark U+30FC.
+- Common supported characters map to vertical presentation forms; unsupported Tr characters retain the rotated fallback. Original text remains unchanged for kinsoku and semantic reading order.
+- The transformed-rotated lookup set is initialized once, not allocated for every code point.
+- New JVM tests cover Tu/Tr classification, upright Han/Kana versus rotated Latin, emoji handling, and mapped versus unmapped fallback rendering.
+- Android 16 CI verifies the ICU path. The deterministic JVM tests verify the legacy fallback policy, but no Android 7–9 physical device is available in CI; real API 24–28 behavior remains an explicit device-validation gate.
+
+### Next action
+- Trigger and verify a fresh ARM64 phone APK for the exact source HEAD `fcd23da1273dbb5973f044e11b45aba51821a47f`.
+- Continue with MediaProjection lifecycle on physical devices, texture-aware artwork restoration, reader UX, OCR/performance profiling, adaptive/accessibility checks, production signing, and remaining release verification. The roadmap is not complete.
