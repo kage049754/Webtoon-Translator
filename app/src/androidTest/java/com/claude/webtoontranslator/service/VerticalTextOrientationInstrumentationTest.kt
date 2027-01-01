@@ -38,4 +38,21 @@ class VerticalTextOrientationInstrumentationTest {
             runs
         )
     }
+    @Test
+    fun androidIcuAppliesVerticalPresentationFormsToJapanesePunctuation() {
+        assumeTrue(Build.VERSION.SDK_INT >= 29)
+
+        val runs = VerticalTextOrientationResolver.groupRuns(
+            listOf("、", "。", "「", "」", "『", "』")
+        )
+
+        assertEquals(
+            listOf(
+                VerticalTextRun("、", VerticalTextOrientation.TRANSFORMED_UPRIGHT, "︑"),
+                VerticalTextRun("。", VerticalTextOrientation.TRANSFORMED_UPRIGHT, "︒"),
+                VerticalTextRun("「」『』", VerticalTextOrientation.TRANSFORMED_ROTATED, "﹁﹂﹃﹄")
+            ),
+            runs
+        )
+    }
 }

@@ -34,11 +34,17 @@ internal data class VerticalTextColumn(
 internal object VerticalTextGlyphTransformPolicy {
     private val verticalForms = mapOf(
         0x3001 to 0xFE11, // IDEOGRAPHIC COMMA
+        0xFF0C to 0xFE10, // FULLWIDTH COMMA
         0x3002 to 0xFE12, // IDEOGRAPHIC FULL STOP
+        0xFF0E to 0xFE12, // FULLWIDTH FULL STOP
         0x0021 to 0xFE15, // EXCLAMATION MARK
+        0xFF01 to 0xFE15, // FULLWIDTH EXCLAMATION MARK
         0x003F to 0xFE16, // QUESTION MARK
+        0xFF1F to 0xFE16, // FULLWIDTH QUESTION MARK
         0x003A to 0xFE13, // COLON
+        0xFF1A to 0xFE13, // FULLWIDTH COLON
         0x003B to 0xFE14, // SEMICOLON
+        0xFF1B to 0xFE14, // FULLWIDTH SEMICOLON
         0x2026 to 0xFE19, // HORIZONTAL ELLIPSIS
         0x2014 to 0xFE31, // EM DASH
         0x2013 to 0xFE32, // EN DASH
@@ -55,7 +61,13 @@ internal object VerticalTextGlyphTransformPolicy {
         0x3014 to 0xFE39, // LEFT TORTOISE SHELL BRACKET
         0x3015 to 0xFE3A, // RIGHT TORTOISE SHELL BRACKET
         0x3016 to 0xFE17, // LEFT WHITE LENTICULAR BRACKET
-        0x3017 to 0xFE18  // RIGHT WHITE LENTICULAR BRACKET
+        0x3017 to 0xFE18, // RIGHT WHITE LENTICULAR BRACKET
+        0xFF08 to 0xFE35, // FULLWIDTH LEFT PARENTHESIS
+        0xFF09 to 0xFE36, // FULLWIDTH RIGHT PARENTHESIS
+        0xFF3B to 0xFE47, // FULLWIDTH LEFT SQUARE BRACKET
+        0xFF3D to 0xFE48, // FULLWIDTH RIGHT SQUARE BRACKET
+        0xFF5B to 0xFE37, // FULLWIDTH LEFT CURLY BRACKET
+        0xFF5D to 0xFE38  // FULLWIDTH RIGHT CURLY BRACKET
     )
 
     fun transform(cluster: String, orientation: VerticalTextOrientation): String {
