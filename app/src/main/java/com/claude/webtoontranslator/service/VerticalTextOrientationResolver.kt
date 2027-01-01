@@ -27,10 +27,42 @@ internal object VerticalTextOrientationResolver {
                 else -> VerticalTextOrientation.UPRIGHT
             }
         }
-        return fallbackOrientation(codePoint)
+        return fallbackOrientationForCodePoint(codePoint)
     }
 
-    private fun fallbackOrientation(codePoint: Int): VerticalTextOrientation {
+    /**
+     * Conservative UAX #50 fallback for Android 7–9, where Android ICU's
+     * Vertical_Orientation property is unavailable. Classify known Tu/Tr
+     * characters before script-level upright defaults (notably prolonged
+     * Katakana sound mark U+30FC).
+     */
+    internal fun fallbackOrientationForCodePoint(codePoint: Int): VerticalTextOrientation {
+        if (
+            codePoint == 0x3001 || codePoint == 0x3002 ||
+            codePoint == 0xFF01 || codePoint == 0xFF0C ||
+            codePoint == 0xFF0E || codePoint == 0xFF1F ||
+            codePoint in 0xFE50..0xFE52
+        ) {
+            return VerticalTextOrientation.TRANSFORMED_UPRIGHT
+        }
+
+        if (
+            codePoint in 0x3008..0x3011 ||
+            codePoint in 0x3014..0x301F ||
+            codePoint == 0x3030 ||
+            codePoint == 0x30A0 ||
+            codePoint == 0x30FC ||
+            codePoint in setOf(
+                0x2018, 0x2019, 0x201C, 0x201D,
+                0xFF08, 0xFF09, 0xFF1A, 0xFF1B,
+                0xFF3B, 0xFF3D, 0xFF3F,
+                0xFF5B, 0xFF5C, 0xFF5D, 0xFF5E, 0xFF5F, 0xFF60,
+                0xFFE3
+            ) ||
+            codePoint in 0xFE59..0xFE5E
+        ) {
+            return VerticalTextOrientation.TRANSFORMED_ROTATED
+        }
         when (Character.UnicodeScript.of(codePoint)) {
             Character.UnicodeScript.HAN,
             Character.UnicodeScript.HIRAGANA,
@@ -41,7 +73,7 @@ internal object VerticalTextOrientationResolver {
             else -> Unit
         }
 
-        // Common CJK punctuation and fullwidth forms use upright fallback glyphs.
+        // Remaining CJK punctuation/fullwidth forms keep an upright fallback.
         if (
             codePoint in 0x3000..0x303F ||
             codePoint in 0xFE10..0xFE1F ||

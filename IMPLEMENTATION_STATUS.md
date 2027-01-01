@@ -1674,3 +1674,40 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 ### Next execution
 - Resume Phase 1 MediaProjection/foreground-service lifecycle audit from the actual code at this HEAD. Inspect `OverlayService.kt`, `ScreenCaptureManager.kt`, ML Kit cancellation/resource-retainer code and current tests. Add only evidence-backed lifecycle fixes/tests; preserve session-only data and per-session online consent.
 - Continue after the lifecycle batch with OCR/performance profiling, texture-aware artwork restoration, dedicated reader UX, accessibility/adaptive layouts, full zero-retention runtime audit, production signing setup, and device-only verification gates. The roadmap remains incomplete.
+
+
+## ARISE execution — UAX #50 transformed glyph rendering and verified ARM64 APK (2027-01-01)
+
+### Exact source and workflow
+- Repository: `kage049754/Webtoon-Translator`.
+- Branch: `improve/irisora-overlay-polish`.
+- Source HEAD: `16e310e71a88d9abd03ad33d47c96628b9d4e788`.
+- Workflow #1260 / run ID `53135491753`: terminal success on the exact source HEAD. URL: https://github.com/kage049754/Webtoon-Translator/actions/runs/53135491753.
+- Fast validation job `164541267572`: JVM unit tests passed; zero-retention source guard passed across 68 production Kotlin files and 21 reviewed settings keys.
+- Android 16 emulator job `164541898825`: passed. JUnit XML reports 51 tests, 0 failures, 0 errors, 0 skipped. New test `VerticalTextOrientationInstrumentationTest.androidIcuAppliesVerticalPresentationFormsToJapanesePunctuation` passed, alongside Japanese kinsoku, OCR, adaptive layout, importer and accessibility tests.
+- Test report artifact `18400632002`, 262,268 bytes; GitHub digest and downloaded ZIP SHA-256 both `9a72d97679074b3a6c06433f3a9285a882197344cbfd1fe10ef75b7f4e96814a`; ZIP integrity passed.
+
+### Implementation verified
+- `VerticalTextRun` keeps source text separate from `renderText`, preserving original characters for kinsoku and semantic reading order.
+- Supported UAX #50 Tu/Tr punctuation is mapped to vertical presentation forms in both the floating overlay and Image Translation Studio. Mapped Tr glyphs are rendered upright; unsupported Tr glyphs retain the rotated fallback; ordinary R Latin/digit runs remain grouped and rotated.
+- Regression tests cover fullwidth transformed punctuation, Japanese vertical corner brackets, preserving source text, and distinguishing mapped vertical glyphs from rotated fallback.
+- The Android 16 instrumentation test verifies ICU's actual classifications and presentation-form mapping. Android 7–9 fallback classification and physical-page screenshot verification remain unfinished.
+
+### APK build and independent verification
+- Milestone APK job `164544044775`: passed debug assembly, optimized ARM64 phone APK assembly, disposable CI signing preflight, v2 signature verification, ARM64 ABI verification, APK size/checksum validation, keystore removal, and artifact upload.
+- Artifact `irisora-phone-arm64-apk`, ID `18400383281`, 17,914,171 bytes; GitHub digest `sha256:f574077deb198a72ee5792fd122f08b0fcc912d0fdd71b690a62e76005b5918c`.
+- Downloaded artifact ZIP SHA-256 matched GitHub exactly; `unzip -t` passed.
+- APK `app-phone.apk`: 34,801,399 bytes (33.19 MiB); independent SHA-256 `5d702ba0ca4b86c61d47c7294717432cd20d562facf80e4916be2b4d9225ae19`; APK ZIP integrity passed.
+- Native libraries: 4 entries, all `arm64-v8a`. No other ABI present.
+- Disposable release-preflight APK passed APK Signature Scheme v2; disposable CI key was removed. Downloaded `app-phone.apk` is a test build, not a production-signed release. Production signing and physical-device install remain open.
+- APK download: https://github.com/kage049754/Webtoon-Translator/actions/runs/53135491753/artifacts/18400383281.
+
+### Failure and correction
+- Workflow #1259 / run `53134580661` failed Android instrumentation compilation because the new ICU test used `assertTrue` without importing it. The actual log reported the unresolved reference; the import was added in commit `16e310e71a88d9abd03ad33d47c96628b9d4e788`. The corrected exact-head workflow #1260 passed.
+
+### Remaining build/release warning
+- Both optimized phone and disposable release R8 minification emit repeated Kotlin metadata parsing warnings with AGP 8.9.1 and Kotlin 2.2.21. APK build and v2 signature preflight pass, but toolchain/R8 compatibility should be resolved before production release. Do not suppress the warning without evidence.
+
+### Next execution
+- Fix and test Android 7–9 UAX #50 fallback classification: classify known Tu/Tr punctuation before generic script/range upright defaults, and verify mapped-vs-rotated fallback behavior with JVM tests.
+- Continue the remaining roadmap: MediaProjection physical-device lifecycle, texture-aware inpainting, reader UX, OCR/performance profiling, accessibility/adaptive layout, production signing, and real-device verification. The roadmap remains incomplete.
