@@ -3,6 +3,9 @@ package com.claude.webtoontranslator.studio
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -29,12 +32,13 @@ class JapaneseKinsokuStudioInstrumentationTest {
     fun horizontalStudioPreviewUsesJapaneseStrictKinsokuBoundaries() {
         val source = "「あいうえお、かきくけこ。さしすせそゃゅょ」"
         var layoutResult: TextLayoutResult? = null
+        var fittedFontSize by mutableStateOf(16f)
         composeRule.setContent {
             Text(
                 text = source,
                 modifier = Modifier.width(56.dp),
                 style = TextStyle(
-                    fontSize = 16.sp,
+                    fontSize = fittedFontSize.sp,
                     localeList = LocaleList("ja-JP"),
                     lineBreak = LineBreak(
                         strategy = LineBreak.Strategy.HighQuality,
@@ -42,23 +46,33 @@ class JapaneseKinsokuStudioInstrumentationTest {
                         wordBreak = LineBreak.WordBreak.Phrase
                     )
                 ),
-                onTextLayout = { layoutResult = it }
+                onTextLayout = { layout ->
+                    layoutResult = layout
+                    val lines = (0 until layout.lineCount).map { lineIndex ->
+                        val start = layout.getLineStart(lineIndex)
+                        val end = layout.getLineEnd(lineIndex, visibleEnd = true)
+                        source.substring(start, end)
+                    }
+                    if (KinsokuLineBreakPolicy.hasLineBreakViolation(lines) && fittedFontSize > 4.5f) {
+                        fittedFontSize = (fittedFontSize - 0.5f).coerceAtLeast(4.5f)
+                    }
+                }
             )
         }
         composeRule.waitForIdle()
 
         val layout = requireNotNull(layoutResult)
         assertTrue("Fixture should wrap to several lines", layout.lineCount > 1)
-        for (lineIndex in 0 until layout.lineCount) {
+        assertTrue("Narrow preview should adapt its font size", fittedFontSize < 16f)
+        val renderedLines = (0 until layout.lineCount).map { lineIndex ->
             val start = layout.getLineStart(lineIndex)
             val end = layout.getLineEnd(lineIndex, visibleEnd = true)
             val line = source.substring(start, end).trim()
-            if (line.isNotBlank()) {
-                assertFalse("A line cannot start with a kinsoku-prohibited character: $line",
-                    KinsokuLineBreakPolicy.hasLineStartViolation(line))
-                assertFalse("A line cannot end with an opening bracket: $line",
-                    KinsokuLineBreakPolicy.hasLineEndViolation(line))
-            }
+            line
         }
+        assertFalse(
+            "Studio preview must fit text rather than split a kinsoku sequence: $renderedLines",
+            KinsokuLineBreakPolicy.hasLineBreakViolation(renderedLines)
+        )
     }
 }

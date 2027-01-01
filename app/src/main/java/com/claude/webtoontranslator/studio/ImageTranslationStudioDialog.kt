@@ -1338,7 +1338,13 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                                         maxLines = Int.MAX_VALUE,
                                                         overflow = TextOverflow.Clip,
                                                         onTextLayout = { layout ->
-                                                            if (layout.hasVisualOverflow && fittedFontSize > 4.5f) {
+                                                            val renderedLines = (0 until layout.lineCount).map { lineIndex ->
+                                                                val start = layout.getLineStart(lineIndex)
+                                                                val end = layout.getLineEnd(lineIndex, visibleEnd = true)
+                                                                displayText.substring(start, end)
+                                                            }
+                                                            val violatesKinsoku = KinsokuLineBreakPolicy.hasLineBreakViolation(renderedLines)
+                                                            if ((layout.hasVisualOverflow || violatesKinsoku) && fittedFontSize > 4.5f) {
                                                                 fittedFontSize = (fittedFontSize - 0.5f).coerceAtLeast(4.5f)
                                                             }
                                                         }

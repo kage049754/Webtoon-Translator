@@ -48,6 +48,10 @@ internal object KinsokuLineBreakPolicy {
         return start
     }
 
+    fun hasLineBreakViolation(lines: List<String>): Boolean = lines.any { line ->
+        hasLineStartViolation(line) || hasLineEndViolation(line)
+    }
+
     fun hasLineStartViolation(line: String): Boolean =
         firstCodePoint(line.trimStart())?.let { it in prohibitedLineStartCodePoints } == true
 

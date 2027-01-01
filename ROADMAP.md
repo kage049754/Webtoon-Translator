@@ -392,3 +392,10 @@ Always fix regressions and security/lifecycle issues before adding major feature
   - Test artifact `18315630941`, 265,626 bytes; GitHub digest `sha256:a1fb17f4cf10eee3af2c7f6eeb69a4bdc76b66d7b6043319da28feefa32c22b3`. Downloaded archive SHA-256 matched GitHub; `unzip -t` reported no errors.
   - Milestone APK job `163871770613` was skipped on this code/test commit. The latest previously verified APK from run #1246 predates mixed-script orientation and is not the current candidate.
 - Next: trigger the milestone APK build from a documentation checkpoint, verify the current ARM64 artifact (archive digest, APK SHA-256, ZIP integrity, native ABI), then continue with Japanese kinsoku wrapping and transformed punctuation validation.
+
+
+## Japanese kinsoku — adaptive horizontal preview recovery (2027-01-01)
+- [ ] When Studio's horizontal preview is constrained enough that the platform paragraph engine still emits a prohibited Japanese line boundary, reduce the preview font in bounded 0.5sp steps (minimum 4.5sp) and re-layout before displaying the result.
+- [ ] Add pure policy tests for line-level kinsoku detection and an Android Compose instrumentation regression using a deliberately narrow 56dp preview.
+- Acceptance: no rendered line starts with prohibited closing punctuation/small kana or ends with an opening bracket; text remains grapheme-safe; font fitting terminates at the existing 4.5sp floor; ordinary fitting behavior is unchanged.
+- Verification: JVM unit tests, zero-retention source guard, Android 16 Compose instrumentation, then a fresh milestone APK after the corrected branch head is green.

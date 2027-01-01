@@ -21,6 +21,13 @@ class KinsokuLineBreakPolicyTest {
     }
 
     @Test
+    fun detectsRenderedLinesThatViolateKinsoku() {
+        assertTrue(KinsokuLineBreakPolicy.hasLineBreakViolation(listOf("あい", "ゅょ」")))
+        assertTrue(KinsokuLineBreakPolicy.hasLineBreakViolation(listOf("あい「", "うえ")))
+        assertFalse(KinsokuLineBreakPolicy.hasLineBreakViolation(listOf("「あ", "いう、", "え」")))
+    }
+
+    @Test
     fun ordinaryHiraganaBoundaryRemainsBreakable() {
         assertTrue(KinsokuLineBreakPolicy.canBreakBetween("あ", "い"))
     }
