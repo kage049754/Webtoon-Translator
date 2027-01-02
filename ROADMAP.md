@@ -49,6 +49,7 @@ Status labels: **Verified**, **In progress**, **Planned**, **Blocked**. A featur
   - [x] Fit conservative horizontal/vertical linear gradients from a 20-point perimeter sample and render them in both the floating overlay and Image Translation Studio; uncertain/high-frequency textured regions use transparent fallback.
   - [x] Verify uniform-fill and smooth-gradient reconstruction, horizontal/vertical gradient axis selection, and textured-artwork transparent fallback through JVM tests and Android 16 instrumentation. The deterministic 500-case generated high-frequency texture regression test from `9a4739ef1ae00395cf0a2672a5ac84d031c741b7` passed branch-head workflow #1242 / ID `52872068982` (fast validation, zero-retention guard, Android 16 emulator). The updated integration head also passed these gates in #1245 / ID `52923114290`.
   - [ ] Future: texture-aware inpainting that preserves line art and nearby artwork; do not claim this is solved by gradient reconstruction.
+  - [ ] Conservative edge-preservation guard added in commits `fa2fd4f` and `57fea2c`: bound gradient confidence by worst per-sample RGB residual so a single strong perimeter outlier falls back to transparent instead of painting over a likely ink contour. Awaiting JVM/Android CI; this is a safety improvement to gradient reconstruction, not texture-aware inpainting.
 
 
 ## Phase 4 — Reader and batch workflows
