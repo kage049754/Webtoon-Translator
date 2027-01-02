@@ -1808,3 +1808,18 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Earlier workflow #1267 / run `53225247348` and documentation-only workflow #1266 / run `53225199513` were cancelled by newer branch pushes; they are superseded, not failed test runs.
 - The current status checkpoint is a documentation-only commit. If it supersedes #1268, resume by polling the newest run for this branch and require the full fast-validation result before marking the edge guard verified. If it fails, fetch the exact job log, correct the cause, and rerun.
 - Code under test remains commits `fa2fd4fd6368b8d0f8e87de0e8c36730b436154f` and `57fea2c9f222b03167e5cf8c6f0615ec64fcaaca`; the added guard is not yet CI-verified.
+
+
+## ARISE verified — adaptive artwork-edge sampling (2027-01-02)
+
+- Integration branch: `improve/irisora-overlay-polish`; source HEAD: `b532e56f893f458185ce868192ea1d5e7bf92988`.
+- Commit `b532e56f893f458185ce868192ea1d5e7bf92988` replaces the five-sample-per-edge perimeter scan in `TranslationOverlayView.sampleBackground` with adaptive sampling at approximately four-pixel intervals, bounded to 4–128 steps per axis. The maximum number of perimeter samples is bounded; gradient fitting, confidence thresholds, overlay rendering, and Image Translation Studio rendering remain otherwise unchanged.
+- New Android 16 bitmap instrumentation: `TranslationOverlayBackgroundSamplingInstrumentationTest.detectsSinglePixelInkBetweenLegacyPerimeterSamplePositions` proves a single dark contour between legacy sample points forces transparent fallback; `denseSamplingKeepsSmoothBackgroundGradientEligible` proves smooth gradients remain eligible. Both pass.
+- Workflow #1271 / run ID `53262278899` completed successfully on the exact source HEAD: https://github.com/kage049754/Webtoon-Translator/actions/runs/53262278899.
+  - Fast validation job `164943804583`: success; Gradle unit tests and zero-retention guard passed.
+  - Zero-retention guard: 68 production Kotlin files scanned, 21 reviewed settings keys; no prohibited page-content persistence or logging APIs detected.
+  - Android 16 instrumentation job `164944432968`: success; JUnit XML reports 53 tests, 0 failures, 0 errors, 0 skipped.
+  - Test artifact `18451516372`, `irisora-android-test-results`, 247,511 bytes; GitHub SHA-256 `769c382d547ff93e4475701e26fe63c6cd67037c907a229caefab28c5c8b9bb8`. Downloaded archive SHA-256 matched the GitHub digest; `unzip -t` passed. Test report includes both new edge-sampling cases.
+  - Milestone APK job `164946212228` was skipped by design because this test-only commit did not include `[build-apk]`; no APK from #1271 is claimed.
+- This change improves the conservatism of gradient reconstruction; it does not implement texture-aware inpainting. A later restoration algorithm still needs visual-quality fixtures and line-art-preservation evidence. No real-comic screenshot or physical-device result is claimed.
+- Next engineering batch: update AGP to a Kotlin-2.2-compatible R8 release and modernize deprecated Node-20 GitHub Actions to their Node-24 versions. Verify a minified ARM64 milestone APK and inspect the R8 log for disappearance of the Kotlin metadata parsing warnings before marking that toolchain warning resolved.
