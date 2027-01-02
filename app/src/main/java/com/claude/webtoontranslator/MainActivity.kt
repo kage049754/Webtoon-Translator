@@ -40,6 +40,7 @@ import com.claude.webtoontranslator.ocr.OnlineTranslationManager
 import com.claude.webtoontranslator.ocr.OfflineLanguageModelManager
 import com.claude.webtoontranslator.ocr.preserveCancellationOrDefault
 import com.claude.webtoontranslator.service.OverlayService
+import com.claude.webtoontranslator.ui.theme.irisoraColorScheme
 import com.claude.webtoontranslator.util.SettingsDataStore
 import kotlinx.coroutines.launch
 
@@ -142,31 +143,7 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = !useDarkTheme
                 }
             }
-            val scheme = if (useDarkTheme) {
-                darkColorScheme(
-                    primary = Color(0xFFF5F5F5),
-                    onPrimary = Color(0xFF080808),
-                    secondary = Color(0xFFB8B8B8),
-                    background = Color(0xFF080808),
-                    surface = Color(0xFF111111),
-                    surfaceVariant = Color(0xFF202020),
-                    onSurface = Color(0xFFF2F2F2),
-                    onSurfaceVariant = Color(0xFFBDBDBD),
-                    outline = Color(0xFF777777)
-                )
-            } else {
-                lightColorScheme(
-                    primary = Color(0xFF111111),
-                    onPrimary = Color.White,
-                    secondary = Color(0xFF555555),
-                    background = Color(0xFFFFFFFF),
-                    surface = Color(0xFFFFFFFF),
-                    surfaceVariant = Color(0xFFF0F0F0),
-                    onSurface = Color(0xFF1B1822),
-                    onSurfaceVariant = Color(0xFF555555),
-                    outline = Color(0xFF888888)
-                )
-            }
+            val scheme = irisoraColorScheme(useDarkTheme)
             MaterialTheme(colorScheme = scheme) {
                 MainScreen(
                     onStartOverlay = { allowOnline -> startOverlayFlow(allowOnline) },

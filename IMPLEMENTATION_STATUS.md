@@ -1862,3 +1862,38 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
   - The downloaded phone APK is an optimized test APK. It is not a production-signed release; the separate disposable release variant was signed and verified using the temporary key.
 - Toolchain source now also updates `actions/upload-artifact` to v7 in both build and release workflows. v7's checked manifest declares Node 24. Its own branch-head CI verification is pending in the next run; do not mark the full Node 24 migration complete until v7 is exercised by the workflow.
 - Physical-device installation, OEM MediaProjection behavior, and production signing are still open.
+
+
+## ARISE implementation checkpoint — complete monochrome theme palette (2027-01-02)
+
+- Prepared batch parent: `9c08ba6cf55c7c538758e1d1fc13beb9be983063`; workflow #1274 / run `53265028057` is now terminal success on that exact source head. The palette change itself remains prepared and has not yet been pushed.
+- Material Compose BOM `2024.06.00` resolves Material 3 `1.2.1`; the current API includes 36 color roles. Shared `irisoraColorScheme` now explicitly sets all 36 for light and dark modes, including seven surface roles (`surfaceBright`, `surfaceDim`, and five `surfaceContainer*` roles) omitted by the earlier draft.
+- JVM tests enumerate all 36 properties and require equal RGB channels in both schemes. Android instrumentation checks native accent, error, activated-control, normal-control, and highlight colors resolve to neutral grayscale from the app theme.
+- The app manifest applies `Theme.Irisora` to both application and launcher activity. Settings and online-consent dialogs explicitly use MaterialTheme surface/content colors; Studio's Compose surfaces and selection chips use MaterialTheme tokens. No persisted data or translation/provider paths are changed.
+- Legacy `purple_primary` and `purple_dark` resources have no in-repository references in code search; their unused names are removed from `colors.xml`. The native theme accent and control attributes are explicitly grayscale.
+- Required verification after push: JVM unit tests, zero-retention guard, and Android 16 instrumentation. The separate reader-navigation milestone will run the ARM64 APK gate against this palette as well; inspect UI screenshots or device rendering before considering all app surfaces visually complete. The source palette tests verify color values, not the final pixel output of every dialog.
+- Research references: Compose BOM managed dependency mapping for `2024.06.00` lists Material 3 `1.2.1`; official ColorScheme API documents the additional surface roles as present since Material 3 `1.2.0`. https://mvnrepository.com/artifact/androidx.compose/compose-bom/2024.06.00/dependencies and https://developer.android.com/reference/kotlin/androidx/compose/material3/ColorScheme.
+
+
+## ARISE verified — Node 24 actions, APK artifact and #1274 release preflight (2027-01-02)
+
+- Source HEAD: `9c08ba6cf55c7c538758e1d1fc13beb9be983063`, branch `improve/irisora-overlay-polish`.
+- Workflow #1274 / run `53265028057` terminal success: https://github.com/kage049754/Webtoon-Translator/actions/runs/53265028057.
+  - Fast validation job `164952415417`: success (JVM unit tests and zero-retention guard).
+  - Android 16 emulator job `164953124607`: success. Report artifact `18453295135`, 258,830 bytes, GitHub SHA-256 `fa6135af153a6749a9cf466969a274baf7c69833caa71077d457a2bbccef8c37`; downloaded ZIP digest matched and `unzip -t` passed. JUnit XML: 53 tests, 0 failures, 0 errors, 0 skipped.
+  - Milestone APK job `164955151028`: success on all steps: debug APK, optimized ARM64 phone build, disposable CI signing key creation, minified release build, signature/ABI validation, temporary keystore deletion, optimized APK size/checksum check, and v7 artifact upload.
+- Node 24 action verification:
+  - Inspected the checked action manifests: `actions/checkout@v5` declares Node 24; `actions/setup-java@v5` declares Node 24; the pinned `ReactiveCircus/android-emulator-runner` action declares Node 24; `actions/upload-artifact@v7` declares Node 24. `gradle/actions/setup-gradle@v6` is a composite action.
+  - The workflow actually ran the v7 report upload and v7 optimized APK upload successfully, producing artifact IDs `18453295135` and `18452139506`. The signed-release workflow also references upload-artifact v7; its separate production-signing workflow path remains subject to the stable secret-backed release gate.
+- R8/Kotlin 2.2 compatibility was rechecked in the 52,974-character milestone job log:
+  - Both `minifyPhoneWithR8` and `minifyReleaseWithR8` executed; all three Gradle build commands completed successfully.
+  - Counts for `WARNING: R8:`, `error occurred when parsing kotlin metadata`, `Could not parse kotlin metadata`, and `Kotlin metadata parsing`: zero.
+  - Disposable release APK passed APK Signature Scheme v2. Temporary CI certificate SHA-256: `17307f10eb4934ee474adc73ff527c85d212cbe7a98c9fa864fc2b6e87307f7d`. Removal of the disposable keystore passed; this is not the production certificate.
+- Optimized ARM64 phone artifact `irisora-phone-arm64-apk`, ID `18452139506`, ZIP size 17,916,328 bytes; GitHub SHA-256 `82588229db99a5332277c5ca5fa65b01dd99ea7b25e0614250dc1ec7f76d8493`.
+  - Downloaded ZIP SHA-256 matched GitHub and `unzip -t` passed.
+  - Extracted `app-phone.apk`: 34,801,399 bytes (33.19 MiB); SHA-256 `362b1aea5d74a5d9352b3b72ec8c36cf589e0295c31fccb1a6675c0aae220987`; APK ZIP integrity passed.
+  - Four native libraries, all `arm64-v8a`; no other ABI present.
+  - Artifact: https://github.com/kage049754/Webtoon-Translator/actions/runs/53265028057/artifacts/18452139506.
+  - The optimized phone APK is a test build, not production signed. The separate temporary release variant passed v2 signing preflight.
+- Package-size inspection of the APK found two large required native libraries (`libtranslate_jni.so` ~16.36 MB and `libmlkit_google_ocr_pipeline.so` ~11.06 MB). Some ML Kit OCR asset payloads are byte-identical under different model paths; no vendor asset was removed because model/resource path assumptions have not been verified. Keep size reduction evidence-based and preserve supported OCR scripts.
+- Still open: stable production signing, physical-device installation, MediaProjection/OEM matrix, real comic page visual QA, low-end memory/battery profile, and tablet/foldable validation.
