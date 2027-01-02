@@ -1755,3 +1755,36 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - R8 continues to emit Kotlin metadata parsing warnings during both phone and release minification with AGP 8.9.1 and Kotlin 2.2.21. Builds still succeed, but resolve toolchain compatibility before production release.
 - Android 7–9 fallback behavior is covered by deterministic JVM tests, not by a physical Android 7–9 device. Physical Android 7–9 and Android 13–16 lifecycle, OEM capture, visual page, accessibility, memory and battery validation remain open.
 - Next engineering work: continue MediaProjection lifecycle hardening where code-level gaps are found; then texture-aware restoration, reader UX, OCR/performance profiling, toolchain/R8 compatibility and production signing. The full roadmap remains incomplete.
+
+
+## ARISE execution — branch-head recovery, artifact verification, and MediaProjection audit (2027-01-02)
+
+### Current repository state
+- Integration branch: `improve/irisora-overlay-polish`.
+- Verified branch HEAD: `af2fbce6360b7839a7e8dddec3a7179d714069ce`.
+- This HEAD is a documentation-only checkpoint after code commit `bc08a27444a6bfff60a2a184c42e9e0cb4ccdd4b`; no application source changes were introduced by the checkpoint.
+- Three open pull requests were found (#89 branding, #88 foundation/Godhood upgrade, and #1 initial IRISORA foundation). They require separate review/triage; no merge or closure was performed in this pass.
+
+### Latest branch-head CI
+- Workflow #1264 / run ID `53140585222`: terminal success on exact branch HEAD `af2fbce6360b7839a7e8dddec3a7179d714069ce`.
+- Fast validation job `164557203745`: passed.
+- Android 16 emulator job `164557823908`: passed.
+- Milestone APK job `164560213296`: skipped by workflow configuration because this documentation checkpoint did not include the `[build-apk]` trigger. This is not an APK build pass.
+- Android test report artifact `18401593940`, GitHub digest `sha256:80511dc7a026ae3d2e1c6969afe2e245289cfd6504429c5abfabe75cc60389dd`. Downloaded ZIP SHA-256 matched; `unzip -t` passed. JUnit XML: 51 tests, 0 failures, 0 errors, 0 skipped.
+
+### Latest verified ARM64 APK
+- Source code commit: `bc08a27444a6bfff60a2a184c42e9e0cb4ccdd4b` (parent code state of the current docs-only HEAD).
+- Workflow #1263 / run ID `53138578306`, milestone APK job `164554006006`: terminal success; debug and optimized ARM64 builds, disposable release-signing preflight, APK v2 signature verification, ABI/size/checksum checks, key removal and artifact upload passed.
+- Artifact `irisora-phone-arm64-apk`, ID `18400584743`, 17,913,870 bytes; GitHub and downloaded ZIP SHA-256 `52f7b50ad2cbf4398e74e3b0e41ac13895fa2a763422f106a66493bd17032964`; ZIP integrity passed.
+- Extracted `app-phone.apk`: 34,801,399 bytes (33.19 MiB); SHA-256 `def864e78eea4e5f3f89483c3984aaba6d2b69ae24b5de1823142309c8540066`; APK ZIP integrity passed; four native library entries, all `arm64-v8a`.
+- This is an optimized test APK, not production-signed. No physical-device installation is claimed.
+
+### MediaProjection code audit (no unverified completion claim)
+- Reviewed `OverlayService.kt`, `ScreenCaptureManager.kt`, `ProjectionSessionTeardownPolicy.kt`, `InFlightResourceRetainer.kt`, and the teardown policy tests at the current branch HEAD.
+- Confirmed callback registration precedes the single `createVirtualDisplay` call, in line with Android's API 34+ single-use projection token rules. Configuration changes resize the existing virtual display and replace its surface rather than creating a second virtual display. System `onStop` cancels session work before capture teardown; teardown actions are best-effort and idempotent. Capture readers are retired only after in-flight image leases release them.
+- No source change was made from this audit because no deterministic code defect was established from the inspected implementation. Physical Android 13–16 status-bar Stop, lock/unlock, competing projection, process-death, OEM behavior, and API 24–28 fallback remain unverified device gates.
+- Android reference reviewed: https://developer.android.com/about/versions/14/behavior-changes-14 and https://developer.android.com/media/grow/media-projection (single-use projection, callback-before-create, resize/setSurface, and system-stop cleanup guidance).
+
+### Next action
+- Continue with texture-aware artwork restoration: inspect the current perimeter-gradient reconstruction and both renderers, define a conservative line-art-preserving fallback, add deterministic image/policy regression tests, then run fast validation and Android 16 instrumentation. Do not claim texture-aware inpainting until visual fixtures demonstrate preservation of nearby artwork and line edges.
+- Keep production signing, R8/Kotlin metadata compatibility, physical-device MediaProjection matrix, real-page screenshot review, accessibility, memory/battery profiling, and tablet/foldable verification open. The roadmap remains incomplete.
