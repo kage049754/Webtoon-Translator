@@ -1897,3 +1897,13 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
   - The optimized phone APK is a test build, not production signed. The separate temporary release variant passed v2 signing preflight.
 - Package-size inspection of the APK found two large required native libraries (`libtranslate_jni.so` ~16.36 MB and `libmlkit_google_ocr_pipeline.so` ~11.06 MB). Some ML Kit OCR asset payloads are byte-identical under different model paths; no vendor asset was removed because model/resource path assumptions have not been verified. Keep size reduction evidence-based and preserve supported OCR scripts.
 - Still open: stable production signing, physical-device installation, MediaProjection/OEM matrix, real comic page visual QA, low-end memory/battery profile, and tablet/foldable validation.
+
+
+## ARISE failure diagnosis and correction — native theme instrumentation context (2027-01-02)
+
+- Palette source commit `10989a811c017ebb744b388105e11b2988abc522` workflow #1275 / run `53267173967`:
+  - Fast validation job `164959196768` passed; zero-retention source guard scanned 69 Kotlin files and 21 settings keys with no prohibited page-content persistence/logging APIs.
+  - Android 16 job `164959756082` failed only the new `IrisoraNativeThemeColorInstrumentationTest`; JUnit XML from artifact `18453900314` reports 54 tests, 1 failure, 0 errors, 0 skipped. ZIP SHA-256 `2ea79fb34619691be6a387d0bbaefc54557b2eee17ac1a1f698ba5669e9f0dc9` matched GitHub and archive integrity passed.
+- Exact failure: `android.R.attr.colorAccent` (`0x01010435`) resolved from `InstrumentationRegistry.targetContext` with unequal red/green channels (73 versus 93). The test used the instrumentation application context rather than the actual launcher Activity theme. This is a test-context defect; it does not establish that `Theme.Irisora` itself is tinted. The manifest applies `@style/Theme.Irisora` to both application and `MainActivity`, and that style explicitly sets `android:colorAccent` to `@color/accent` (#777777).
+- Correction prepared: run the assertions against `MainActivity` using `ActivityScenario` and obtain styled attributes from the actual Activity. Keep assertions for all five native control/error colors. No app theme value is weakened or removed to make the test pass.
+- Rerun required before the Phase 0 palette subtask may be marked verified. The prepared SAF folder navigation commit remains unpushed until palette CI passes.
