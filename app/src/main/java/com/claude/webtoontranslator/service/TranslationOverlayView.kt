@@ -467,13 +467,25 @@ class TranslationOverlayView(context: Context) : View(context) {
                 val right = (box.right + pad).coerceIn(0, bitmap.width - 1)
                 val top = (box.top - pad).coerceIn(0, bitmap.height - 1)
                 val bottom = (box.bottom + pad).coerceIn(0, bitmap.height - 1)
-                val samples = mutableListOf<BackgroundPatchPolicy.PixelSample>()
-                for (step in 0..4) {
-                    val position = step / 4f
-                    val x = left + ((right - left) * step / 4)
-                    val y = top + ((bottom - top) * step / 4)
+                // Dense, bounded perimeter sampling catches narrow ink contours that
+                // a handful of corner/midpoint samples can miss. The hard cap keeps
+                // work predictable even for large imported pages.
+                val horizontalSteps = (((right - left).coerceAtLeast(1) + 3) / 4)
+                    .coerceIn(4, 128)
+                val verticalSteps = (((bottom - top).coerceAtLeast(1) + 3) / 4)
+                    .coerceIn(4, 128)
+                val samples = ArrayList<BackgroundPatchPolicy.PixelSample>(
+                    2 * (horizontalSteps + verticalSteps + 2)
+                )
+                for (step in 0..horizontalSteps) {
+                    val position = step.toFloat() / horizontalSteps
+                    val x = left + ((right - left) * step / horizontalSteps)
                     samples += BackgroundPatchPolicy.PixelSample(position, 0f, bitmap.getPixel(x, top))
                     samples += BackgroundPatchPolicy.PixelSample(position, 1f, bitmap.getPixel(x, bottom))
+                }
+                for (step in 0..verticalSteps) {
+                    val position = step.toFloat() / verticalSteps
+                    val y = top + ((bottom - top) * step / verticalSteps)
                     samples += BackgroundPatchPolicy.PixelSample(0f, position, bitmap.getPixel(left, y))
                     samples += BackgroundPatchPolicy.PixelSample(1f, position, bitmap.getPixel(right, y))
                 }
