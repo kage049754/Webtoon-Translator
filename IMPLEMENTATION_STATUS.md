@@ -1905,5 +1905,27 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
   - Fast validation job `164959196768` passed; zero-retention source guard scanned 69 Kotlin files and 21 settings keys with no prohibited page-content persistence/logging APIs.
   - Android 16 job `164959756082` failed only the new `IrisoraNativeThemeColorInstrumentationTest`; JUnit XML from artifact `18453900314` reports 54 tests, 1 failure, 0 errors, 0 skipped. ZIP SHA-256 `2ea79fb34619691be6a387d0bbaefc54557b2eee17ac1a1f698ba5669e9f0dc9` matched GitHub and archive integrity passed.
 - Exact failure: `android.R.attr.colorAccent` (`0x01010435`) resolved from `InstrumentationRegistry.targetContext` with unequal red/green channels (73 versus 93). The test used the instrumentation application context rather than the actual launcher Activity theme. This is a test-context defect; it does not establish that `Theme.Irisora` itself is tinted. The manifest applies `@style/Theme.Irisora` to both application and `MainActivity`, and that style explicitly sets `android:colorAccent` to `@color/accent` (#777777).
-- Correction prepared: run the assertions against `MainActivity` using `ActivityScenario` and obtain styled attributes from the actual Activity. Keep assertions for all five native control/error colors. No app theme value is weakened or removed to make the test pass.
-- Rerun required before the Phase 0 palette subtask may be marked verified. The prepared SAF folder navigation commit remains unpushed until palette CI passes.
+- Correction committed as `07c98c395807687d5739c13932c96f1d4a188b73`: assertions now launch `MainActivity` using `ActivityScenario` and obtain styled attributes from the actual Activity. All five native control/error colors are still checked; no app theme value was weakened or removed.
+- Workflow #1276 / run `53268369159` passed the corrected check on API 36 (54 tests, 0 failures/errors/skips), so the Phase 0 Material 3 palette subtask is verified.
+
+
+## ARISE verified — palette test correction (2027-01-02)
+
+- Commit `07c98c395807687d5739c13932c96f1d4a188b73` corrected the #1275 instrumentation false failure by reading framework colors from the actual `MainActivity` theme rather than the instrumentation application context.
+- Workflow #1276 / run `53268369159` completed successfully on exact source HEAD `07c98c395807687d5739c13932c96f1d4a188b73`: https://github.com/kage049754/Webtoon-Translator/actions/runs/53268369159.
+  - Fast validation `164962987397`: passed JVM unit tests and zero-retention guard.
+  - Android 16 job `164963623830`: passed; JUnit report contains 54 tests, 0 failures, 0 errors, 0 skipped. New native-color instrumentation passed for accent, error, activated control, normal control, and control highlight.
+  - Android report artifact `18454370433`, 262,721 bytes; GitHub/downloaded ZIP SHA-256 `ab4bffe2bd8978cc4415a637ef1d92422020e6291bb826555bb1b6c7638584b0`; ZIP integrity passed.
+  - Milestone APK job `164965502881` was skipped as expected for this test-only commit without `[build-apk]`. A fresh APK gate is triggered by the following reader feature commit.
+- Phase 0's 36-role Material 3 palette subtask is marked complete. The overall monochrome brand task remains open pending visual screenshot review of launcher, dialogs, Studio and notifications on representative devices.
+
+## ARISE implementation checkpoint — session-only SAF folder navigation (2027-01-02)
+
+- Feature batch: SAF folder Previous/Next page navigation, prepared on parent `07c98c395807687d5739c13932c96f1d4a188b73`. This is the next code task in Phase 4.
+- State: nullable active page index in the open Image Translation Studio only. It resets when the folder closes, a nested folder is opened, or a new SAF tree is chosen.
+- Natural-order list: reuse the current bounded (500 child items) SAF importer result. Directory entries remain browsable but are excluded from page numbers; file image order is not re-sorted in the navigation policy.
+- Controls: Previous, page count and Next are shown immediately above the preview (not beneath the expandable folder list). They disable while a decode is active and at either boundary; no wrap.
+- Decode and memory ownership: both initial folder-page opens and subsequent navigation use the existing URI builder and one-page ImageSessionImporter decoder with pending-bitmap registration/acceptance. The previous preview stays leased during replacement decoding, so the transition can briefly hold two page bitmaps; after acceptance the prior page is retired. No multi-page cache/list is introduced.
+- Privacy: no persistable URI permission, page copy, archive extraction, disk cache, history, translation persistence, or export is added.
+- JVM policy tests cover directory filtering plus natural-order preservation, previous/next movement, boundaries, and invalid inputs. Verification pending in the next CI: fast tests, zero-retention guard, Android 16 instrumentation, optimized arm64 APK and signed preflight.
+- Physical DocumentsUI/OEM/cloud-provider and real-device navigation remain unverified.

@@ -80,3 +80,18 @@ internal object LocalFolderEntryPolicy {
         return (left.length - leftIndex).compareTo(right.length - rightIndex)
     }
 }
+
+/** Bounded Previous/Next navigation for the active SAF folder image list. */
+internal object LocalFolderReaderNavigationPolicy {
+    /** Folders remain navigable but do not consume a page number. */
+    fun imageEntries(entries: List<LocalFolderEntry>): List<LocalFolderEntry> =
+        entries.filterNot { it.isDirectory }
+
+    /** Returns an adjacent page without wrapping or accepting an invalid direction. */
+    fun targetIndex(currentIndex: Int, pageCount: Int, direction: Int): Int? {
+        if (pageCount <= 0 || currentIndex !in 0 until pageCount) return null
+        if (direction != -1 && direction != 1) return null
+        val target = currentIndex + direction
+        return target.takeIf { it in 0 until pageCount }
+    }
+}

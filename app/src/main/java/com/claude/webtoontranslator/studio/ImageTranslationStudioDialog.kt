@@ -178,6 +178,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
     var localFolderEntries by remember { mutableStateOf<List<LocalFolderEntry>>(emptyList()) }
     var localFolderIsTruncated by remember { mutableStateOf(false) }
     var localFolderVisibleCount by remember { mutableStateOf(50) }
+    var localFolderPageIndex by remember { mutableStateOf<Int?>(null) }
     var previewTransform by remember(image) {
         mutableStateOf(ImagePreviewTransformPolicy.reset())
     }
@@ -265,6 +266,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
         localFolderEntries = emptyList()
         localFolderIsTruncated = false
         localFolderVisibleCount = 50
+        localFolderPageIndex = null
         statusMessage = "Folder browsing closed. No folder access was retained."
     }
 
@@ -278,6 +280,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
             localFolderEntries = emptyList()
             localFolderIsTruncated = false
             localFolderVisibleCount = 50
+            localFolderPageIndex = null
             statusMessage = "Reading folder contents in memory…"
             try {
                 val listing = LocalFolderSessionImporter.listChildren(
@@ -304,19 +307,16 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
         }
     }
 
-    fun openLocalFolderEntry(entry: LocalFolderEntry) {
+    fun loadLocalFolderImage(pageIndex: Int) {
         val treeUri = localFolderTreeUri ?: return
+        val pages = LocalFolderReaderNavigationPolicy.imageEntries(localFolderEntries)
+        val entry = pages.getOrNull(pageIndex) ?: return
         if (isBusy) return
-        if (entry.isDirectory) {
-            val nextLocation = LocalFolderLocation(entry.documentId, entry.displayName)
-            loadLocalFolder(nextLocation, localFolderLocations + nextLocation)
-            return
-        }
 
         activeJob?.cancel()
         activeJob = scope.launch {
             isBusy = true
-            statusMessage = "Opening ${entry.displayName} in memory…"
+            statusMessage = "Opening page ${pageIndex + 1} of ${pages.size} in memory…"
             try {
                 val documentUri = LocalFolderSessionImporter.documentUri(treeUri, entry)
                 val decoded = ImageSessionImporter.decode(
@@ -327,16 +327,19 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                 )
                 currentCoroutineContext().ensureActive()
                 if (!acceptPendingBitmap(decoded)) return@launch
+
+                localFolderPageIndex = pageIndex
                 archiveUri = null
                 archiveIndex = null
                 archiveDisplayName = null
                 archivePageIndex = 0
                 archiveTranslationsByPage = emptyMap()
                 translations = emptyList()
+                batchProgress = null
                 cropMode = false
                 cropStart = null
                 cropEnd = null
-                statusMessage = "Folder page opened. The original file was not copied or changed."
+                statusMessage = "Page ${pageIndex + 1} of ${pages.size} ready. The original folder image was not copied or changed."
             } catch (cancelled: CancellationException) {
                 discardPendingImport()
                 if (!sessionClosed.get()) statusMessage = "Folder page opening cancelled."
@@ -352,6 +355,19 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                 activeJob = null
             }
         }
+    }
+
+    fun openLocalFolderEntry(entry: LocalFolderEntry) {
+        if (entry.isDirectory) {
+            val nextLocation = LocalFolderLocation(entry.documentId, entry.displayName)
+            loadLocalFolder(nextLocation, localFolderLocations + nextLocation)
+            return
+        }
+
+        val pageIndex = LocalFolderReaderNavigationPolicy
+            .imageEntries(localFolderEntries)
+            .indexOfFirst { it.documentId == entry.documentId }
+        if (pageIndex >= 0) loadLocalFolderImage(pageIndex)
     }
 
     fun loadArchivePage(pageIndex: Int) {
@@ -800,6 +816,7 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                     localFolderEntries = emptyList()
                     localFolderIsTruncated = false
                     localFolderVisibleCount = 50
+                    localFolderPageIndex = null
                     val listing = LocalFolderSessionImporter.listChildren(
                         context = context,
                         treeUri = uri,
@@ -1053,6 +1070,50 @@ fun ImageTranslationStudioDialog(onDismiss: () -> Unit) {
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        }
+                    }
+
+                    localFolderPageIndex?.let { pageIndex ->
+                        val folderPages = LocalFolderReaderNavigationPolicy.imageEntries(localFolderEntries)
+                        if (folderPages.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        LocalFolderReaderNavigationPolicy
+                                            .targetIndex(pageIndex, folderPages.size, -1)
+                                            ?.let(::loadLocalFolderImage)
+                                    },
+                                    enabled = !isBusy &&
+                                        LocalFolderReaderNavigationPolicy
+                                            .targetIndex(pageIndex, folderPages.size, -1) != null,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("local-folder-previous")
+                                ) { Text("Previous") }
+                                Text(
+                                    "Page ${pageIndex + 1} of ${folderPages.size}",
+                                    modifier = Modifier.weight(1.2f),
+                                    textAlign = TextAlign.Center,
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                                OutlinedButton(
+                                    onClick = {
+                                        LocalFolderReaderNavigationPolicy
+                                            .targetIndex(pageIndex, folderPages.size, 1)
+                                            ?.let(::loadLocalFolderImage)
+                                    },
+                                    enabled = !isBusy &&
+                                        LocalFolderReaderNavigationPolicy
+                                            .targetIndex(pageIndex, folderPages.size, 1) != null,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("local-folder-next")
+                                ) { Text("Next") }
+                            }
                         }
                     }
 
