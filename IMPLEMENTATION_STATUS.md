@@ -1799,3 +1799,12 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Source commits: `fa2fd4fd6368b8d0f8e87de0e8c36730b436154f` (policy) and `57fea2c9f222b03167e5cf8c6f0615ec64fcaaca` (regression test). Diff review: only `BackgroundPatchPolicy.kt` and its unit test changed; no storage, network, UI lifecycle, or dependency changes.
 - Workflow #1265 / run `53225199513` was superseded and cancelled after the test commit was pushed; it is not a failure or pass. Workflow #1266 / run `53225247348` is queued for exact test commit `57fea2c9f222b03167e5cf8c6f0615ec64fcaaca`; fast-validation job `164825294346` is queued. Resume by polling this run, inspecting logs if it fails, and rerunning after a fix. No verification claim is made for this patch yet.
 - This is a safer gradient-patch fallback, not texture-aware inpainting. Line-art and textured artwork restoration remain unfinished until a content-preserving inpainting implementation and real visual fixtures are verified.
+
+
+## ARISE execution — latest artwork guard CI checkpoint (2027-01-02)
+
+- Current branch HEAD before this checkpoint: `8db6037be6fe0e8cc7b7e11a96abfc2254a6d88e`.
+- Workflow #1268 / run ID `53225325069` targeted that exact HEAD. Its fast-validation job `164825490553` reached the JVM `Run unit tests` step; setup and transient dependency retry helper passed. The job remained in progress at the last poll, so no unit-test or zero-retention result was available yet.
+- Earlier workflow #1267 / run `53225247348` and documentation-only workflow #1266 / run `53225199513` were cancelled by newer branch pushes; they are superseded, not failed test runs.
+- The current status checkpoint is a documentation-only commit. If it supersedes #1268, resume by polling the newest run for this branch and require the full fast-validation result before marking the edge guard verified. If it fails, fetch the exact job log, correct the cause, and rerun.
+- Code under test remains commits `fa2fd4fd6368b8d0f8e87de0e8c36730b436154f` and `57fea2c9f222b03167e5cf8c6f0615ec64fcaaca`; the added guard is not yet CI-verified.
