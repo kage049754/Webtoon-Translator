@@ -71,6 +71,23 @@ class BackgroundPatchPolicyTest {
         assertEquals(0f, BackgroundPatchPolicy.opacity(confidence), 0.001f)
     }
 
+
+    @Test
+    fun singleHighContrastLineArtEdgeForcesTransparentFallback() {
+        val smoothRing = samples(false) { gray(245) }
+        val lineArtRing = smoothRing.toMutableList().apply {
+            this[3] = this[3].copy(color = 0xFF080808.toInt())
+        }
+
+        val estimate = BackgroundPatchPolicy.estimate(lineArtRing)
+
+        assertTrue(
+            "One dark edge sample must not be diluted into an opaque bubble patch",
+            estimate.confidence < 0.55f
+        )
+        assertEquals(0f, BackgroundPatchPolicy.opacity(estimate.confidence), 0.001f)
+    }
+
     @Test fun uncertainGradientUsesReducedPatchOpacity() {
         val samples = listOf(
             0xFFE1E1E1.toInt(), 0xFFEBEBEB.toInt(),
