@@ -1823,3 +1823,13 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
   - Milestone APK job `164946212228` was skipped by design because this test-only commit did not include `[build-apk]`; no APK from #1271 is claimed.
 - This change improves the conservatism of gradient reconstruction; it does not implement texture-aware inpainting. A later restoration algorithm still needs visual-quality fixtures and line-art-preservation evidence. No real-comic screenshot or physical-device result is claimed.
 - Next engineering batch: update AGP to a Kotlin-2.2-compatible R8 release and modernize deprecated Node-20 GitHub Actions to their Node-24 versions. Verify a minified ARM64 milestone APK and inspect the R8 log for disappearance of the Kotlin metadata parsing warnings before marking that toolchain warning resolved.
+
+
+## ARISE execution — R8 compatibility and Node 24 workflow migration (2027-01-02)
+
+- Starting docs/source HEAD: `4613a82dc799d5b9831ec8daea0213cc0adf2a5f` (documentation checkpoint at `4613a82dc799d5b9831ec8daea0213cc0adf2a5f`).
+- Investigated previous minified ARM64 and disposable release build logs: both built successfully, but R8 repeatedly warned that it could not parse Kotlin metadata with AGP 8.9.1 and Kotlin 2.2.21. This warning is not being suppressed.
+- Compatibility research: Android's Kotlin/R8 matrix requires AGP in the 8.10 line and bundled R8 at least 8.10.21 for Kotlin 2.2; AGP 8.10.1 bundles R8 8.10.24. AGP 8.10 supports API 36, Gradle 8.11.1 and JDK 17, so the existing Gradle/JDK settings remain unchanged. References: https://developer.android.com/build/kotlin-support and https://developer.android.com/build/releases/agp-8-10-0-release-notes.
+- Implementation batch (verification pending): root plugin version AGP 8.9.1 → 8.10.1; retain Kotlin Android/Compose plugin 2.2.21 and Gradle 8.11.1. Update `gradle/actions/setup-gradle` from v4 to v6 and `actions/upload-artifact` from v4 to v6 in both build and release workflows, moving those steps to Node 24. Upload Artifact v6 requires Actions runner 2.327.1 or newer; workflows use GitHub-hosted Ubuntu runners. References: https://docs.gradle.org/current/userguide/github-actions.html and https://github.com/actions/upload-artifact/releases/tag/v6.0.0.
+- Required validation: branch-head push workflow plus milestone APK job. Inspect R8 output for the former Kotlin metadata warning; verify optimized ARM64 APK, disposable signed release APK v2 signature and cleanup, artifact ZIP and APK SHA-256, ABI and archive integrity. Do not mark compatibility resolved until these checks complete.
+- No production signing secret is added or changed. Physical-device testing and stable production signing remain outstanding.
