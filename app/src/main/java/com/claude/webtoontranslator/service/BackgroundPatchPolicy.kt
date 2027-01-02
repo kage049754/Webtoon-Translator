@@ -17,6 +17,7 @@ internal object BackgroundPatchPolicy {
         val startColor: Int,
         val endColor: Int,
         val residual: Float,
+        val maxResidual: Float,
         val horizontal: Boolean
     )
 
@@ -32,7 +33,13 @@ internal object BackgroundPatchPolicy {
         val vertical = fit(samples, horizontal = false)
         val horizontal = fit(samples, horizontal = true)
         val best = if (horizontal.residual < vertical.residual) horizontal else vertical
-        val confidence = (1f - best.residual / 72f).coerceIn(0f, 1f)
+        // Average fit error alone can hide a thin line-art edge: one strongly
+        // mismatching perimeter sample is diluted by the other smooth samples.
+        // Bound confidence by the worst per-sample RGB error so a patch is not
+        // painted over a likely ink contour or a sharp texture boundary.
+        val averageConfidence = 1f - best.residual / 72f
+        val edgeConfidence = 1f - best.maxResidual / 96f
+        val confidence = minOf(averageConfidence, edgeConfidence).coerceIn(0f, 1f)
         return Estimate(
             startColor = best.startColor,
             endColor = best.endColor,
@@ -50,6 +57,7 @@ internal object BackgroundPatchPolicy {
         val starts = IntArray(3)
         val ends = IntArray(3)
         var totalResidual = 0.0
+        var maxResidual = 0f
 
         shifts.forEachIndexed { channelIndex, shift ->
             val values = samples.map { channel(it.color, shift).toFloat() }
@@ -62,17 +70,30 @@ internal object BackgroundPatchPolicy {
             val end = (meanValue + slope * (1f - meanPosition)).coerceIn(0f, 255f)
             starts[channelIndex] = start.toInt()
             ends[channelIndex] = end.toInt()
-            totalResidual += positions.indices.sumOf { index ->
+            val channelResiduals = positions.indices.map { index ->
                 val predicted = start + (end - start) * positions[index]
-                abs(values[index] - predicted).toDouble()
-            } / samples.size
+                abs(values[index] - predicted)
+            }
+            totalResidual += channelResiduals.sumOf { it.toDouble() } / samples.size
+            // Store the maximum channel residual per sample after all channels
+            // have been fitted. The final confidence is conservative at edges.
+            if (channelIndex == 2) {
+                maxResidual = positions.indices.maxOf { index ->
+                    shifts.indices.sumOf { component ->
+                        val value = channel(samples[index].color, shifts[component]).toFloat()
+                        val predicted = starts[component] +
+                            (ends[component] - starts[component]) * positions[index]
+                        abs(value - predicted).toDouble()
+                    }.toFloat() / 3f
+                }
+            }
         }
 
         val startColor = 0xFF000000.toInt() or
             (starts[0] shl 16) or (starts[1] shl 8) or starts[2]
         val endColor = 0xFF000000.toInt() or
             (ends[0] shl 16) or (ends[1] shl 8) or ends[2]
-        return Fit(startColor, endColor, (totalResidual / 3.0).toFloat(), horizontal)
+        return Fit(startColor, endColor, (totalResidual / 3.0).toFloat(), maxResidual, horizontal)
     }
 
     fun confidence(samples: List<Int>, medianColor: Int): Float {
