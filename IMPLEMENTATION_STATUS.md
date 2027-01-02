@@ -1788,3 +1788,14 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 ### Next action
 - Continue with texture-aware artwork restoration: inspect the current perimeter-gradient reconstruction and both renderers, define a conservative line-art-preserving fallback, add deterministic image/policy regression tests, then run fast validation and Android 16 instrumentation. Do not claim texture-aware inpainting until visual fixtures demonstrate preservation of nearby artwork and line edges.
 - Keep production signing, R8/Kotlin metadata compatibility, physical-device MediaProjection matrix, real-page screenshot review, accessibility, memory/battery profiling, and tablet/foldable verification open. The roadmap remains incomplete.
+
+
+## ARISE execution — conservative artwork-edge guard (2027-01-02)
+
+- Starting source HEAD: `f4928b80336ee9ed6f140258c66aade29e43b297`.
+- MediaProjection lifecycle code review completed without a deterministic source defect; system-stop callback ordering, one-use projection/virtual-display creation, reader leases, and idempotent teardown were checked. Physical-device system UI/OEM/process-death validation remains open.
+- Implemented a conservative artwork-preservation guard in `BackgroundPatchPolicy`: patch confidence is now bounded by both mean gradient residual and worst per-sample RGB residual. This prevents one strong dark/light perimeter outlier (for example, a thin ink contour crossing the sampled ring) from being diluted by otherwise smooth samples and receiving an opaque replacement patch.
+- Added `singleHighContrastLineArtEdgeForcesTransparentFallback` to `BackgroundPatchPolicyTest`; existing uniform fill, smooth horizontal/vertical gradients, uncertain fill, and 500 generated high-frequency texture cases remain in the suite.
+- Source commits: `fa2fd4fd6368b8d0f8e87de0e8c36730b436154f` (policy) and `57fea2c9f222b03167e5cf8c6f0615ec64fcaaca` (regression test). Diff review: only `BackgroundPatchPolicy.kt` and its unit test changed; no storage, network, UI lifecycle, or dependency changes.
+- Workflow #1265 / run `53225199513` was superseded and cancelled after the test commit was pushed; it is not a failure or pass. Workflow #1266 / run `53225247348` is queued for exact test commit `57fea2c9f222b03167e5cf8c6f0615ec64fcaaca`; fast-validation job `164825294346` is queued. Resume by polling this run, inspecting logs if it fails, and rerunning after a fix. No verification claim is made for this patch yet.
+- This is a safer gradient-patch fallback, not texture-aware inpainting. Line-art and textured artwork restoration remain unfinished until a content-preserving inpainting implementation and real visual fixtures are verified.
