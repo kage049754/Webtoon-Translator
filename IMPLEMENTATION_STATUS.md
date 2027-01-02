@@ -1830,6 +1830,35 @@ This checkpoint supersedes earlier stale SAF branch names and run states above. 
 - Starting docs/source HEAD: `4613a82dc799d5b9831ec8daea0213cc0adf2a5f` (documentation checkpoint at `4613a82dc799d5b9831ec8daea0213cc0adf2a5f`).
 - Investigated previous minified ARM64 and disposable release build logs: both built successfully, but R8 repeatedly warned that it could not parse Kotlin metadata with AGP 8.9.1 and Kotlin 2.2.21. This warning is not being suppressed.
 - Compatibility research: Android's Kotlin/R8 matrix requires AGP in the 8.10 line and bundled R8 at least 8.10.21 for Kotlin 2.2; AGP 8.10.1 bundles R8 8.10.24. AGP 8.10 supports API 36, Gradle 8.11.1 and JDK 17, so the existing Gradle/JDK settings remain unchanged. References: https://developer.android.com/build/kotlin-support and https://developer.android.com/build/releases/agp-8-10-0-release-notes.
-- Implementation batch (verification pending): root plugin version AGP 8.9.1 → 8.10.1; retain Kotlin Android/Compose plugin 2.2.21 and Gradle 8.11.1. Update `gradle/actions/setup-gradle` from v4 to v6 and `actions/upload-artifact` from v4 to v6 in both build and release workflows, moving those steps to Node 24. Upload Artifact v6 requires Actions runner 2.327.1 or newer; workflows use GitHub-hosted Ubuntu runners. References: https://docs.gradle.org/current/userguide/github-actions.html and https://github.com/actions/upload-artifact/releases/tag/v6.0.0.
+- Implementation batch (verification pending): root plugin version AGP 8.9.1 → 8.10.1; retain Kotlin Android/Compose plugin 2.2.21 and Gradle 8.11.1. Update `gradle/actions/setup-gradle` from v4 to v6 and `actions/upload-artifact` from v4 to v7 in both build and release workflows, moving those steps to Node 24. Upload Artifact v6 requires Actions runner 2.327.1 or newer; workflows use GitHub-hosted Ubuntu runners. References: https://docs.gradle.org/current/userguide/github-actions.html and https://github.com/actions/upload-artifact/releases/tag/v6.0.0.
 - Required validation: branch-head push workflow plus milestone APK job. Inspect R8 output for the former Kotlin metadata warning; verify optimized ARM64 APK, disposable signed release APK v2 signature and cleanup, artifact ZIP and APK SHA-256, ABI and archive integrity. Do not mark compatibility resolved until these checks complete.
 - No production signing secret is added or changed. Physical-device testing and stable production signing remain outstanding.
+
+
+## ARISE action-runtime follow-up — upload-artifact v7 (2027-01-02)
+
+- Follow-up prepared on source parent `81f5db36cd62c7a1c4b75dfee8a3934cd40bc880`; pending push until workflow #1273 completes to avoid cancelling its milestone build.
+- Update both build and release workflows from `actions/upload-artifact@v6` to `@v7`. The current v7.0.2 release was checked: its action manifest declares `runs.using: node24`; release notes add HTTP 429 retry handling and `@actions/artifact` 6.3.1. Existing inputs/outputs used by IRISORA remain present (name, path, if-no-files-found, retention-days, artifact-id and artifact-digest).
+- Sources: https://github.com/actions/upload-artifact/releases (v7.0.2) and https://raw.githubusercontent.com/actions/upload-artifact/v7/action.yml (Node 24 manifest and compatible inputs/outputs).
+- CI must validate this version in the next build workflow before the migration checklist can be marked complete.
+
+
+## ARISE verified — AGP/R8 compatibility and ARM64 milestone APK (2027-01-02)
+
+- Source HEAD: `81f5db36cd62c7a1c4b75dfee8a3934cd40bc880` on `improve/irisora-overlay-polish`.
+- Workflow #1273 / run ID `53263260337` completed successfully on that exact HEAD: https://github.com/kage049754/Webtoon-Translator/actions/runs/53263260337.
+  - Fast validation job `164946952584`: passed, including JVM unit tests and zero-retention source guard.
+  - Android 16 emulator job `164947629670`: passed; JUnit XML from artifact `18451218357` reports 53 tests, 0 failures, 0 errors, 0 skipped. The downloaded ZIP SHA-256 matched GitHub digest `737e9c95cd666273f63a2330dad1f7ab0a8f639e63a4b0beea379e276688cdbd`; `unzip -t` passed.
+  - Milestone APK job `164949590709`: passed all steps. Debug build, optimized phone APK build, disposable CI signing key creation, signed release build, v2 signature/ARM64 validation, disposable keystore cleanup, optimized phone APK checksum/size/ABI check, and artifact upload succeeded.
+- R8 verification from the actual 52,858-character milestone job log:
+  - `minifyPhoneWithR8` and `minifyReleaseWithR8` both executed; all three Gradle build commands ended `BUILD SUCCESSFUL`.
+  - Exact counts for `WARNING: R8:`, `error occurred when parsing kotlin metadata`, `Could not parse kotlin metadata`, and `Kotlin metadata parsing`: zero. The prior AGP 8.9.1/Kotlin 2.2 warnings are therefore resolved for the current toolchain.
+  - The temporary release APK passed APK Signature Scheme v2. CI certificate SHA-256: `04a7e6ae1c6fa0f31208f5e868cd915cec1ffdc672d8ef063fa4ab40cdb7b33b`. The disposable validation keystore removal step passed. This is not the stable production certificate.
+- Current optimized ARM64 phone artifact: `irisora-phone-arm64-apk`, ID `18452505762`, 17,916,316-byte ZIP; GitHub SHA-256 `531780b2f0b8fe42a6173d8feb6e97a62e2ffc62039572d9ea18fb7bd6d572f8`.
+  - Downloaded ZIP SHA-256 matched GitHub; `unzip -t` passed.
+  - Extracted `app-phone.apk`: 34,801,399 bytes (33.19 MiB), SHA-256 `6062bcbfe6d60902f29236abb6fbc22d8b21b435cbfb1bb2b8f654c57cd7c42d`; APK ZIP integrity passed.
+  - Four native libraries are present, all under `arm64-v8a`; no other ABI is packaged.
+  - Artifact link: https://github.com/kage049754/Webtoon-Translator/actions/runs/53263260337/artifacts/18452505762.
+  - The downloaded phone APK is an optimized test APK. It is not a production-signed release; the separate disposable release variant was signed and verified using the temporary key.
+- Toolchain source now also updates `actions/upload-artifact` to v7 in both build and release workflows. v7's checked manifest declares Node 24. Its own branch-head CI verification is pending in the next run; do not mark the full Node 24 migration complete until v7 is exercised by the workflow.
+- Physical-device installation, OEM MediaProjection behavior, and production signing are still open.

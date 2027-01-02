@@ -95,7 +95,7 @@ jobs:
 
       - name: Upload Android instrumentation reports
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: irisora-android-test-results
           path: |
@@ -198,7 +198,7 @@ jobs:
           sha256sum "$APK"
 
       - name: Upload optimized phone APK
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: irisora-phone-arm64-apk
           path: app/build/outputs/apk/phone/app-phone.apk
